@@ -1,0 +1,29 @@
+# Changelog
+
+The fold of `git log`: one bullet per commit, under the heading the commit's own type names - `feat`
+is Added, `fix` is Fixed, `docs` is Docs, `test` is Tests, and anything else is Changed. Newest
+first, one line each, so a reader can hold a bullet against the commit it names.
+
+The line ships in the commit that makes the change. A line written then cites no sha, because the
+sha does not exist until the commit does. The two commits that predate this file are not folded
+here: they landed before the rule, and a bullet invented for them would cite a commit nobody wrote
+it in.
+
+`.githooks/pre-commit` refuses a commit that stages no new bullet, and `npm run hooks` arms that
+gate in a clone. `test/changelog.test.js` holds the shape and the descending versions.
+
+Headings are [Keep a Changelog](https://keepachangelog.com/1.1.0/) 1.1.0, and versions are SemVer.
+The site has not shipped, so there is no dated section yet and `package.json` still reads `0.0.0`:
+the first `## [x.y.z] - <date>` lands with the first release, and the suite requires it to match
+that field from then on.
+
+## [Unreleased]
+
+### Added
+
+- pin `marked` at an exact version and commit the lockfile with it, because the plan promises one dependency and a range is a version nobody pinned.
+
+### Docs
+
+- keep a changelog, one bullet per commit, so the history reads without git.
+- add the `LICENSE` the README and `package.json` already claimed, and hold the three places together with a test.
