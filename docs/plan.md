@@ -393,7 +393,9 @@ build from versioned content: `content/projects/*.md` and `content/guides/*.md` 
 - **Build:** `node src/build.js` reads `content/`, writes `dist/` and prints what it wrote.
   `npm test` is `node --test`, so every step in the plan proves itself with a test file.
 - **Presentation:** plain CSS with custom properties. No framework, no bundler, no utility
-  classes. Page templates are functions in `src/render.js` that return strings.
+  classes. Page templates are functions in `src/render.js` that return strings, and the title a
+  page prints is its own name and the site name, in that order, joined by ` - `: a tab names the
+  page and the site, and the identity stays in `content/site.md`.
 - **Routing:** static paths (`/work/<slug>/`, `/guides/<slug>/`), every internal link built
   by one `url()` helper that honours a `--base` flag - a GitHub project page serves under
   `/seven-lynx-dot-com/` until a `CNAME` names a custom domain.
