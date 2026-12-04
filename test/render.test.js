@@ -145,11 +145,17 @@ test('a page with no body is still a page', () => {
   assert.ok(!page.includes('<div class="body">'), 'an empty body block is an empty box a reader scrolls past');
 });
 
-test('the page links nothing yet, because url() arrives with the first link', () => {
-  assert.ok(
-    !PAGE.includes('href='),
-    'the page carries an href before url() exists, so it is a hard-coded path that breaks under --base',
+test('the page prints the shell, and every link in it is built under the base', () => {
+  const base = '/seven-lynx-dot-com/';
+  const page = renderProjectPage(PROJECT, { site: SITE, base });
+  assert.ok(page.includes('<header class="site-header">'), 'the page lost its header, so its landmarks are not here');
+  assert.ok(page.includes('<footer class="site-footer">'), 'the page lost its footer, so it ends mid-thought');
+  assert.deepEqual(
+    [...page.matchAll(/href="([^"]*)"/g)].map((match) => match[1]),
+    [`${base}`, `${base}work/`, `${base}guides/`, `${base}about/`, `${base}contact/`],
+    'a link on the page is not the one url() builds under the base, so it is a path that breaks on the first deploy',
   );
+  assert.ok(PAGE.includes('href="/work/"'), 'with no base the same links are written from `/`, which is what dist/ is previewed at');
 });
 
 test('a field the page prints and the file does not carry is refused by file and key', () => {

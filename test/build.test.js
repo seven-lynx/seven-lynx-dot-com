@@ -19,7 +19,7 @@ import { dirname, join, sep } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { buildSite, main } from '../src/build.js';
+import { buildSite, main, parseArgs } from '../src/build.js';
 
 /** The build as a person runs it, so the spawn below is the documented command and not a copy of it. */
 const BUILD = fileURLToPath(new URL('../src/build.js', import.meta.url));
@@ -115,7 +115,11 @@ test('the file a page becomes is the document the renderer prints, with the site
   assert.ok(html.includes('<title>calotype - seven-lynx</title>'), 'the page title lost the site name the build passes in');
   assert.ok(html.includes('<h2>Overview</h2>'), 'the body was written unrendered, so the page prints its own markdown');
   assert.ok(html.includes('<div class="body">'), 'the body the renderer wraps is missing from the file');
-  assert.ok(!html.includes('href='), 'the build added a link, and url() is not here yet');
+  assert.ok(html.includes('<header class="site-header">'), 'the shell the renderer prints did not reach the file');
+  assert.ok(
+    html.includes('<a class="site-name" href="/">seven-lynx</a>'),
+    'the file carries no link home, and the build is what passes the base every link is written under',
+  );
   assert.match(html, /<\/html>\n$/, 'the file stops before the document does, so the page is cut');
 });
 
@@ -213,5 +217,62 @@ test('node src/build.js exits 1 and names the page it could not print', (t) => {
     String(thrown.stderr),
     /content\/projects\/roam\.md: carries no `title:`, and the page has no name to print at its top/,
     'the refusal does not name the file and the key, which is the whole reason to refuse',
+  );
+});
+
+test('parseArgs reads both forms of --base, and refuses the rest', () => {
+  assert.deepEqual(parseArgs([]), { base: '/' }, 'with no flag the site is built at the root, which is what dist/ is');
+  assert.deepEqual(parseArgs(['--base', '/seven-lynx-dot-com/']), { base: '/seven-lynx-dot-com/' });
+  assert.deepEqual(parseArgs(['--base=/seven-lynx-dot-com/']), { base: '/seven-lynx-dot-com/' });
+  assert.throws(
+    () => parseArgs(['--base']),
+    { name: 'BuildError', message: /^--base: nothing follows it/ },
+    'a flag with no value built the site at a path nobody typed',
+  );
+  assert.throws(
+    () => parseArgs(['--base', '--out', 'x']),
+    { name: 'BuildError', message: /^--base: nothing follows it/ },
+    'a flag swallowed by the next flag is the same mistake as a flag with no value',
+  );
+  assert.throws(
+    () => parseArgs(['--bsae', '/x/']),
+    { name: 'BuildError', message: /^--bsae: is not an argument this command takes/ },
+    'a misspelt flag was ignored, so the build wrote the wrong links and said it worked',
+  );
+});
+
+test('node src/build.js --base writes every link under the path the site is served from', (t) => {
+  const root = site();
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  const stdout = execFileSync(process.execPath, [BUILD, '--base', '/seven-lynx-dot-com/'], {
+    cwd: root,
+    encoding: 'utf8',
+  });
+  assert.match(stdout, /^2 files written to dist$/m, 'the flag cost the command its printout');
+  const html = readFileSync(join(root, 'dist', 'work', 'calotype', 'index.html'), 'utf8');
+  assert.ok(
+    html.includes('href="/seven-lynx-dot-com/work/"'),
+    'the flag did not reach the links the page prints, so the page is served from the root it was not built for',
+  );
+  assert.ok(!html.includes('href="/work/"'), 'one link is written from the root, so the page answers at two paths');
+});
+
+test('node src/build.js --bsae exits 1 and names the flag it does not take', (t) => {
+  const root = site();
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  let thrown;
+  try {
+    execFileSync(process.execPath, [BUILD, '--bsae', '/x/'], { cwd: root, encoding: 'utf8', stdio: 'pipe' });
+  } catch (error) {
+    thrown = error;
+  }
+  assert.ok(thrown !== undefined, 'the command exited 0 on a flag it does not take, so a typo ships the wrong links');
+  assert.equal(thrown.status, 1, 'the command failed with a status a CI job would read as something else');
+  assert.match(
+    String(thrown.stderr),
+    /build: --bsae: is not an argument this command takes/,
+    'the refusal does not name the flag, so the fix is a guessing game',
   );
 });

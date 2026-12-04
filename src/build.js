@@ -6,9 +6,10 @@
 // `content/projects/`, rendered by `renderProjectPage`. The guide half is not here: there is no
 // `renderGuidePage` until the guide page lands in `02-pages/04`, and writing a guide through the
 // project template would print the wrong words instead of failing. The home page, the two indexes,
-// the about page and the 404 arrive with `02-pages/02`-`05`, the stylesheet with `02-pages/06`, and
-// `url()` with the first internal link in `02-pages/01` - no page written here carries an `href`, so
-// the helper would have no caller to prove it.
+// the about page and the 404 arrive with `02-pages/02`-`05`, and the stylesheet with `02-pages/06`.
+// Every page carries the shell - a header, a main and a footer - and every link in it is built by
+// `url()`, so `--base` is the one thing that moves them all: `node src/build.js` at the root, and
+// `node src/build.js --base /seven-lynx-dot-com/` for a project page on GitHub Pages.
 //
 // Every page is read, parsed and rendered before any file is written. A page the parser or the
 // renderer refuses therefore leaves `dist/` as it was, instead of a site with the broken page
@@ -62,9 +63,10 @@ function readPage(path) {
 /**
  * `content/` into `dist/`: the site page, then one page per project, and the paths written, in the
  * order they were written. Every page is rendered before the first file is written, so a refusal
- * costs nothing on disk.
+ * costs nothing on disk. `base` is the path the site is served under, and it reaches every link in
+ * every page through `url()`.
  */
-export function buildSite({ contentRoot = 'content', outRoot = 'dist' } = {}) {
+export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/' } = {}) {
   const sitePath = join(contentRoot, SITE);
   if (!existsSync(sitePath)) {
     throw new BuildError(`${slash(sitePath)}: is not there, and no page title can carry the site name`);
@@ -73,7 +75,7 @@ export function buildSite({ contentRoot = 'content', outRoot = 'dist' } = {}) {
 
   const rendered = pages(contentRoot, PROJECTS).map(({ slug, path }) => ({
     out: join(outRoot, 'work', slug, 'index.html'),
-    html: renderProjectPage(readPage(path), { site }),
+    html: renderProjectPage(readPage(path), { site, base }),
   }));
 
   for (const { out, html } of rendered) {
@@ -84,12 +86,40 @@ export function buildSite({ contentRoot = 'content', outRoot = 'dist' } = {}) {
 }
 
 /**
+ * The command's arguments: the one flag it takes is `--base`, the path the site is served under, in
+ * the form a shell hands over - `--base /seven-lynx-dot-com/` or `--base=/seven-lynx-dot-com/`. A
+ * flag the command does not have is refused rather than ignored, because a build that quietly drops
+ * `--bsae` writes the wrong links and says it worked.
+ */
+export function parseArgs(argv = []) {
+  const args = { base: '/' };
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index];
+    if (arg === '--base') {
+      const value = argv[index + 1];
+      if (value === undefined || value.startsWith('--')) {
+        throw new BuildError('--base: nothing follows it, and the flag takes the path the site is served under');
+      }
+      args.base = value;
+      index += 1;
+      continue;
+    }
+    if (arg.startsWith('--base=')) {
+      args.base = arg.slice('--base='.length);
+      continue;
+    }
+    throw new BuildError(`${arg}: is not an argument this command takes, and --base is the one it has`);
+  }
+  return args;
+}
+
+/**
  * The command: build the tree it is run in - `content/` and `dist/` from the working directory,
  * which is where `node src/build.js` is run - print each file, then the count. `log` is a seam, so
  * what the command says is provable without reading a console.
  */
-export function main({ contentRoot = 'content', outRoot = 'dist', log = console.log } = {}) {
-  const written = buildSite({ contentRoot, outRoot });
+export function main({ contentRoot = 'content', outRoot = 'dist', base = '/', log = console.log } = {}) {
+  const written = buildSite({ contentRoot, outRoot, base });
   for (const file of written) log(file);
   log(`${written.length} file${written.length === 1 ? '' : 's'} written to ${slash(outRoot)}`);
   return written;
@@ -98,7 +128,7 @@ export function main({ contentRoot = 'content', outRoot = 'dist', log = console.
 /** Run as a command, not imported: the name in `content/projects/` is the URL, and a refusal is one line. */
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    main();
+    main(parseArgs(process.argv.slice(2)));
   } catch (error) {
     console.error(`build: ${error.message}`);
     process.exitCode = 1;

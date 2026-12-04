@@ -56,6 +56,12 @@ two together.
 
 The site logo or name links to the home page. Keep the navigation compact and consistent.
 
+Those four links are the whole header: `renderHeader` prints the site's name, linking `/`, and
+`renderPrimaryNav` prints the four in that order inside one `<nav aria-label="Primary">`, and
+`renderFooter` closes the page with the same name and the one-line pitch - no second navigation, and
+no second copy of either word, because both are `content/site.md`'s. `02-pages/01` set the shell, and
+`test/pages.test.js` is where it is held.
+
 ### Suggested routes
 
 ```text
@@ -401,8 +407,12 @@ build from versioned content: `content/projects/*.md` and `content/guides/*.md` 
   page and the site, and the identity stays in `content/site.md`.
 - **Routing:** static paths (`/work/<slug>/`, `/guides/<slug>/`), every internal link built
   by one `url()` helper that honours a `--base` flag - a GitHub project page serves under
-  `/seven-lynx-dot-com/` until a `CNAME` names a custom domain. No page prints an `href` before the
-  first link does, so the helper arrives with that caller in `02-pages/01` rather than ahead of it.
+  `/seven-lynx-dot-com/` until a `CNAME` names a custom domain. The helper is `src/render.js`'s
+  `url()`, and it is the only place an `href` is built; the build reads the flag, so `node
+  src/build.js --base /seven-lynx-dot-com/` writes `/seven-lynx-dot-com/work/<slug>/` into every
+  link and the default `/` is what a preview of `dist/` needs. A flag the command does not have is
+  refused rather than ignored, because a build that drops `--bsae` writes the wrong links and says
+  it worked.
 - **Search:** one generated JSON index of titles, summaries, tags and body text, read by one
   small script. No index service and no network call at page load.
 - **Publishing:** a GitHub Pages workflow builds `dist/` on a push to `main`. `dist/` is never
