@@ -7,7 +7,7 @@ Create a polished, dark-themed portfolio that presents two kinds of work equally
 - **Software:** products, utilities, experiments, and tools you have built.
 - **Guides:** practical, well-organized articles and walkthroughs you have authored.
 
-The site should feel modern and distinctive without looking like a generic developer template. Its visual style can be expressiveâ€”dark surfaces, crisp typography, restrained color, subtle motionâ€”while keeping the work itself easy to scan and understand.
+The site should feel modern and distinctive without looking like a generic developer template. Its visual style can be expressive - dark surfaces, crisp typography, restrained color, subtle motion - while keeping the work itself easy to scan and understand.
 
 **Core principle:** the portfolio should make it obvious what you built, what a visitor can do with it, and where to go next.
 
@@ -38,7 +38,7 @@ The content should sound knowledgeable, direct, and practical. Prefer clear expl
 Possible home-page positioning:
 
 > **I build useful software and write clear guides.**  
-> Explore the tools Iâ€™ve made and the practical notes behind them.
+> Explore the tools I've made and the practical notes behind them.
 
 Treat this as placeholder copy; the final version should reflect your actual work and preferred tone.
 
@@ -46,10 +46,10 @@ Treat this as placeholder copy; the final version should reflect your actual wor
 
 ### Primary navigation
 
-- **Work** â€” software projects and experiments.
-- **Guides** â€” authored guides and articles.
-- **About** â€” background, interests, and working principles.
-- **Contact** â€” a straightforward way to get in touch.
+- **Work** - software projects and experiments.
+- **Guides** - authored guides and articles.
+- **About** - background, interests, and working principles.
+- **Contact** - a straightforward way to get in touch.
 
 The site logo or name links to the home page. Keep the navigation compact and consistent.
 
@@ -57,15 +57,20 @@ The site logo or name links to the home page. Keep the navigation compact and co
 
 ```text
 /
-  /work
-  /work/[project-slug]
-  /guides
-  /guides/[guide-slug]
-  /about
-  /contact
-  /search
-  /404
+  /work/
+  /work/<slug>/
+  /guides/
+  /guides/<slug>/
+  /about/
+  /contact/
+  /search/
+  /404.html
 ```
+
+One `url()` helper builds every internal link (section 12), so the trailing slash is decided here and
+once: an index and a page both end in one, and `/404.html` is the name a static host serves for a
+miss. Nothing is hard-coded absolute, because the site answers under `/seven-lynx-dot-com/` until a
+`CNAME` names a domain.
 
 The individual guide and project pages should be useful landing pages in their own right, not just details available through the home page.
 
@@ -214,7 +219,7 @@ Use one primary accent consistently. Reserve the secondary accent for occasional
 
 ### Typography
 
-Use a strong display style for large headings and a highly readable text face for body copy. If the site uses a monospaced face, keep it for small technical labels, code, or metadataâ€”not paragraphs.
+Use a strong display style for large headings and a highly readable text face for body copy. If the site uses a monospaced face, keep it for small technical labels, code, or metadata - not paragraphs.
 
 ### Layout
 
@@ -341,26 +346,29 @@ written HTML would make adding a guide a copy of a page and a header change an e
 file. Both remain reachable decisions, because the content format above is plain markdown
 with flat front matter, which any generator reads.
 
-## 13. Suggested components
+## 13. Suggested template functions
 
-- `SiteHeader`
-- `PrimaryNavigation`
-- `PageFooter`
-- `Hero`
-- `ProjectCard`
-- `GuideCard`
-- `StatusBadge`
-- `TagList`
-- `SearchInput`
-- `FilterControls`
-- `TableOfContents`
-- `CodeBlock`
-- `ImageFigure`
-- `RelatedContent`
-- `EmptyState`
-- `NotFoundPage`
+Each piece is a function in `src/render.js` that returns a string - no framework, no component tree,
+no client-side hydration - and each is named for what it renders.
 
-Keep components consistent, but allow project and guide cards to emphasize different information.
+- `renderHeader`
+- `renderPrimaryNav`
+- `renderFooter`
+- `renderHero`
+- `renderProjectCard`
+- `renderGuideCard`
+- `renderStatusBadge`
+- `renderTagList`
+- `renderSearchInput`
+- `renderFilterControls`
+- `renderTableOfContents`
+- `renderCodeBlock`
+- `renderImageFigure`
+- `renderRelatedContent`
+- `renderEmptyState`
+- `renderNotFound`
+
+Keep the pieces consistent, but let project and guide cards emphasize different information.
 
 ## 14. Search and discovery
 
@@ -397,6 +405,17 @@ Set practical quality targets:
 - Add a basic content review before publishing changes.
 
 ## 16. Roadmap
+
+### Phase 0: Bootstrap
+
+- Pin marked, and commit the lockfile with it
+- Add the licence the README already claims
+- Start the changelog with its shape
+- Refuse a commit that carries no changelog line
+- Create the GitHub repository and its remote
+- File findings as issues by default
+- Repair the plan and name the decisions
+- Run the suite on every push, and file an issue when main goes red
 
 ### Phase 1: Foundation
 
@@ -472,3 +491,21 @@ The body carries the `file:line` it was found at, the command that showed it, an
 A number carries its corpus and its date, or the issue is a wish with a form around it. Dedupe is a
 search before a title is typed, `.github/ISSUE_TEMPLATE/` asks for those three fields at the point of
 writing, and a finding about another repository's surface is filed there instead of here.
+
+### Every commit carries a line in CHANGELOG.md
+
+One bullet under `## [Unreleased]`, under the heading the commit's own type names: `feat` is Added,
+`fix` is Fixed, `docs` is Docs, `test` is Tests, and anything else is Changed. The line rides the
+commit that makes the change, so the changelog is the fold of the history rather than a summary
+written afterward.
+
+`.githooks/pre-commit` refuses a commit that stages no new bullet, `npm run hooks` arms it in a
+clone, and `.gitattributes` keeps the hook LF, because a CRLF shebang is a hook that never runs.
+`test/changelog.test.js` holds the page's shape and the hook holds its currency: CI checks out a
+single commit, so a test cannot see the history the hook is guarding.
+
+### The licence is MIT, and it is a file
+
+`LICENSE` holds the MIT text for `seven-lynx`. The `license` field in `package.json` and the licence
+line in the README say the same word, and `test/docs.test.js` fails if the three drift apart. A licence
+claim with no file is the one documentation defect a reader sees from the repository page itself.

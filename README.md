@@ -12,6 +12,9 @@ what was built, what a visitor can do with it, and where to go next.
 - `src/` - the build. Node 22 or newer, ESM, one dependency (`marked`) pinned exactly.
 - `test/` - `node --test`. Every step in the plan proves itself with a file here;
   `test/plan.test.js` is the first, and it fails if the plan doc leaves this repository.
+- `CHANGELOG.md` - the fold of the commit log: one bullet per commit, under the heading its type
+  names. `.githooks/pre-commit` refuses a commit that stages no new one, and `npm run hooks` arms
+  that gate in a clone.
 - `.rundown/` - this clone's plan record. Local only, never committed.
 
 ## Build it

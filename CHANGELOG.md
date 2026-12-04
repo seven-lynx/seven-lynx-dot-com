@@ -31,5 +31,8 @@ that field from then on.
 
 ### Docs
 
+- repair the plan doc: the double-encoded dashes it was adopted with, the trailing slash section 5 and section 12 disagreed about, Phase 0 in the roadmap, and the changelog and licence rules in a working-agreements section.
+- name the template functions in section 13 the way section 12 builds them, so the design doc stops describing components this repository does not have.
+
 - keep a changelog, one bullet per commit, so the history reads without git.
 - add the `LICENSE` the README and `package.json` already claimed, and hold the three places together with a test.
