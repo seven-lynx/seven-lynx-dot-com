@@ -29,6 +29,7 @@ that field from then on.
 ### Changed
 
 - create the GitHub repository and its `origin` remote, so issues, pushes and the Pages workflow have somewhere to land.
+- name the site in `content/site.md` - the identity and the pitch line the README already used - so the header, the hero and the tour quote one source instead of three.
 
 ### Docs
 

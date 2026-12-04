@@ -7,6 +7,7 @@ what was built, what a visitor can do with it, and where to go next.
 
 - `docs/plan.md` - the design, the content model, the chosen implementation, and the roadmap.
   Normative: it is where a rule about the site lives.
+- `content/site.md` - the identity and the one-line pitch, the two words every page quotes.
 - `content/projects/<slug>.md`, `content/guides/<slug>.md` - the work. Front matter, a blank
   line, then the page as markdown. Adding work is adding a file.
 - `src/` - the build. Node 22 or newer, ESM, one dependency (`marked`) pinned exactly.

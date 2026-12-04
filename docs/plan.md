@@ -35,12 +35,15 @@ The site should support all four without making visitors work out which section 
 
 The content should sound knowledgeable, direct, and practical. Prefer clear explanations over hype. Each project should explain its value in plain language before presenting implementation details.
 
-Possible home-page positioning:
+The identity and the pitch are one line each, written once and read by every page:
 
-> **I build useful software and write clear guides.**  
-> Explore the tools I've made and the practical notes behind them.
+> **seven-lynx**  
+> Software and guides, presented equally well.
 
-Treat this as placeholder copy; the final version should reflect your actual work and preferred tone.
+`content/site.md` holds those two words as its `title` and `summary`, the same two fields every
+project and every guide carries, so the header, the hero and the tour quote one source instead of
+three: the plan states the line, the content file carries it, and `test/content.test.js` holds the
+two together.
 
 ## 5. Information architecture
 
@@ -258,6 +261,13 @@ Test the actual site at narrow widths and with keyboard-only navigation; a desig
 ## 11. Content model
 
 Keep content structured so new projects and guides can be added consistently.
+
+### Site fields
+
+`content/site.md` is the one content file that is not a page: `title` and `summary` are the
+identity and the one-line pitch, the same two fields a project or a guide carries. Every template
+that needs the site's name or its pitch reads them from there, so the words live in one place and
+`test/content.test.js` holds the plan and the README to it.
 
 ### Project fields
 
