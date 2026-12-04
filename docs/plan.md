@@ -1,0 +1,451 @@
+# seven-lynx
+
+## 1. Overview
+
+Create a polished, dark-themed portfolio that presents two kinds of work equally well:
+
+- **Software:** products, utilities, experiments, and tools you have built.
+- **Guides:** practical, well-organized articles and walkthroughs you have authored.
+
+The site should feel modern and distinctive without looking like a generic developer template. Its visual style can be expressiveâ€”dark surfaces, crisp typography, restrained color, subtle motionâ€”while keeping the work itself easy to scan and understand.
+
+**Core principle:** the portfolio should make it obvious what you built, what a visitor can do with it, and where to go next.
+
+## 2. Goals
+
+- Make software and writing easy to discover from the home page.
+- Give each project a dedicated page with enough context to understand its purpose and status.
+- Make guides readable, searchable, and easy to browse by topic.
+- Work well on desktop, tablet, and mobile.
+- Support frequent additions without requiring a redesign or a complicated publishing process.
+- Keep the visual presentation professional, fast, and accessible.
+
+## 3. Audience
+
+The site may serve several audiences:
+
+- **Potential users:** want to understand what a tool does and how to try it.
+- **Employers or collaborators:** want to assess your work, craft, and technical range.
+- **Readers:** want useful guides they can follow or reference.
+- **Other developers:** want to inspect a project, its implementation, or its documentation.
+
+The site should support all four without making visitors work out which section to visit.
+
+## 4. Positioning and voice
+
+The content should sound knowledgeable, direct, and practical. Prefer clear explanations over hype. Each project should explain its value in plain language before presenting implementation details.
+
+Possible home-page positioning:
+
+> **I build useful software and write clear guides.**  
+> Explore the tools Iâ€™ve made and the practical notes behind them.
+
+Treat this as placeholder copy; the final version should reflect your actual work and preferred tone.
+
+## 5. Information architecture
+
+### Primary navigation
+
+- **Work** â€” software projects and experiments.
+- **Guides** â€” authored guides and articles.
+- **About** â€” background, interests, and working principles.
+- **Contact** â€” a straightforward way to get in touch.
+
+The site logo or name links to the home page. Keep the navigation compact and consistent.
+
+### Suggested routes
+
+```text
+/
+  /work
+  /work/[project-slug]
+  /guides
+  /guides/[guide-slug]
+  /about
+  /contact
+  /search
+  /404
+```
+
+The individual guide and project pages should be useful landing pages in their own right, not just details available through the home page.
+
+## 6. Home-page layout
+
+### 1. Hero
+
+A concise introduction with:
+
+- Your name or portfolio identity.
+- A clear statement about what you build and write.
+- Two primary actions: **Explore my work** and **Read the guides**.
+- Optional availability or focus statement, if relevant.
+
+Keep the hero visually strong but compact. Avoid a large animated scene that pushes the actual work below the fold.
+
+### 2. Featured software
+
+Show one to three featured projects. Each card should contain:
+
+- Project name.
+- One-sentence description.
+- Status label, such as `Released`, `In development`, or `Archived`.
+- A few relevant tags.
+- A visual preview, screenshot, or carefully designed placeholder.
+- A clear link to the project page.
+
+Feature the most representative or polished work, not necessarily the newest project.
+
+### 3. Selected guides
+
+Show a small set of recent or particularly useful guides, with:
+
+- Title.
+- Short summary.
+- Topic or category.
+- Estimated reading time, if you choose to maintain it.
+- Publication or update date.
+
+### 4. About preview
+
+Use a short introduction and link to the full About page. Focus on what you work on and what visitors can expect from your projects and writing.
+
+### 5. Closing call to action
+
+End with one useful next step: browse projects, read guides, or contact you. Avoid repeating every navigation link as a final block.
+
+## 7. Software portfolio
+
+The `/work` page should let visitors scan and filter projects without needing to open each one.
+
+### Project listing
+
+Each project card should show:
+
+- Name and short description.
+- Status.
+- Type, such as application, library, CLI, or experiment.
+- A few technologies or topic tags.
+- Preview image or interface snapshot where available.
+
+Possible filters:
+
+- Project type.
+- Status.
+- Topic or technology.
+
+Avoid a filter system that creates more complexity than the project list needs. If there are only a few projects, simple categories may be enough.
+
+### Project detail page
+
+Recommended sections:
+
+1. **Overview:** what it is and who it is for.
+2. **Status:** released, in development, experimental, or archived.
+3. **What it does:** key capabilities in plain language.
+4. **How to try it:** demo, download, repository, or setup instructions, as appropriate.
+5. **Screenshots or demo:** representative visuals with captions.
+6. **Design and implementation:** relevant decisions, constraints, or technical notes.
+7. **What you learned:** optional, but useful for experiments and case studies.
+8. **Related work:** other projects or guides that help the visitor continue.
+
+Use only links that are available and current. If a project is a concept or work in progress, label it accurately rather than presenting it as released software.
+
+## 8. Guides and writing
+
+The `/guides` page should make the library easy to browse as it grows.
+
+### Guide listing
+
+Include:
+
+- Search by title and summary.
+- Topic categories or tags.
+- Recent and featured guides.
+- Clear dates or update information.
+
+### Guide detail page
+
+A reading-focused layout should include:
+
+- Title and concise introduction.
+- Topic tags and publication or update date.
+- A table of contents for longer guides.
+- Readable line length and strong heading hierarchy.
+- Code blocks, images, diagrams, and callouts where useful.
+- Related guides and relevant software projects at the end.
+
+Keep navigation available but visually quieter than the article. Readers should be able to concentrate on the content, especially on smaller screens.
+
+## 9. Visual direction
+
+### Overall feel
+
+- Dark, refined, and high-contrast.
+- Strong typography and deliberate spacing.
+- A restrained accent color used for links, focus states, and selected elements.
+- Subtle visual texture or grid work only where it supports the content.
+- Cards and borders that help organize information without making the site feel like a dashboard.
+
+Avoid using glowing borders, gradients, and animations on every element. One or two recognizable visual motifs will feel more intentional than a collection of effects.
+
+### Suggested color tokens
+
+These are starting points to test, not final design constraints:
+
+```css
+:root {
+  --color-background: #0b0e13;
+  --color-surface: #121720;
+  --color-surface-raised: #181f2a;
+  --color-border: #273140;
+
+  --color-text: #f2f5f8;
+  --color-text-muted: #a6b0bf;
+
+  --color-accent: #8be3c1;
+  --color-accent-secondary: #9caeff;
+
+  --color-success: #8be3c1;
+  --color-warning: #f0c77b;
+}
+```
+
+Use one primary accent consistently. Reserve the secondary accent for occasional highlights, not every link or button. Check text and interactive-state contrast in the finished design.
+
+### Typography
+
+Use a strong display style for large headings and a highly readable text face for body copy. If the site uses a monospaced face, keep it for small technical labels, code, or metadataâ€”not paragraphs.
+
+### Layout
+
+- Use a centered content area with a comfortable maximum width.
+- Give long-form writing a narrower column than the home page and project grids.
+- Use a consistent spacing scale.
+- Make cards feel related but not identical: project cards need stronger visual previews; guide cards should emphasize titles and summaries.
+
+### Motion and interaction
+
+Keep motion understated and functional:
+
+- Small hover and focus transitions.
+- Optional subtle entrance effects that do not delay access to content.
+- No motion required to understand a link, feature, or status.
+- Respect reduced-motion preferences.
+
+## 10. Responsive behavior and accessibility
+
+The site should be usable with a keyboard, screen reader, and touch input.
+
+Requirements:
+
+- Semantic page landmarks and correctly nested headings.
+- Visible keyboard focus states.
+- Descriptive link text and useful image descriptions.
+- Controls that do not rely on color alone.
+- Sufficient contrast for text, labels, and interactive elements.
+- Responsive navigation that remains clear on small screens.
+- Reduced-motion support.
+- Search and filters that work without a mouse.
+- Code and tables that remain usable on narrow screens.
+
+Test the actual site at narrow widths and with keyboard-only navigation; a design that merely scales down can still be difficult to use.
+
+## 11. Content model
+
+Keep content structured so new projects and guides can be added consistently.
+
+### Project fields
+
+Front matter is a flat `key: value` block between two `---` fences, with exactly two shapes
+beyond a scalar: an inline list, and one level of dotted key for a named group. Nothing else
+is guessed at - a line the parser cannot read stops the build with `file:line`, because a
+field silently dropped is a page that renders without it.
+
+```yaml
+---
+title: "Project title"
+slug: "project-title"
+summary: "A clear, one-sentence description."
+status: "in-development"
+type: "application"
+featured: "false"
+tags: [automation, media]
+links.demo: "https://example.com/demo"
+links.repository: "https://github.com/seven-lynx/project"
+links.documentation: ""
+links.download: ""
+images.1.path: "images/project-preview.webp"
+images.1.alt: "The project's main window, with one job running."
+---
+```
+
+The body under the fence is the page. `## Overview`, `## Status`, `## What it does`,
+`## How to try it`, `## Design and implementation` and `## What I learned` are markdown
+headings, not fields: the table of contents is derived from those headings and the
+related-work block from `tags`, so a section is written once.
+
+### Guide fields
+
+```yaml
+---
+title: "Guide title"
+slug: "guide-title"
+summary: "What the reader will learn."
+published: "YYYY-MM-DD"
+updated: "YYYY-MM-DD"
+featured: "false"
+tags: [tutorial, tooling]
+reading_time: "8"
+table_of_contents: "true"
+---
+```
+
+`reading_time` is a stated number, not a measured one: a guide whose text grows past it gets
+the number corrected in the same edit that grows it.
+
+Use a writing checklist for each item:
+
+- Is the title specific?
+- Does the opening explain what the reader will get?
+- Are prerequisites clear?
+- Are screenshots and diagrams described?
+- Are links and instructions still current?
+- Is the project or guide status accurate?
+
+## 12. Technical and publishing approach
+
+The implementation is chosen, and this section is the record of it. The site is a static
+build from versioned content: `content/projects/*.md` and `content/guides/*.md` go in,
+`dist/` comes out, and nothing runs on a server.
+
+- **Runtime:** Node 22 or newer, ESM, `"type": "module"`.
+- **Dependencies:** one, `marked`, pinned to an exact version. It renders markdown and has no
+  transitive dependencies; everything else - front matter, routing, the search index, the
+  sitemap, the link check - is a module in `src/` with a `node:test` suite beside it.
+- **Build:** `node src/build.js` reads `content/`, writes `dist/` and prints what it wrote.
+  `npm test` is `node --test`, so every step in the plan proves itself with a test file.
+- **Presentation:** plain CSS with custom properties. No framework, no bundler, no utility
+  classes. Page templates are functions in `src/render.js` that return strings.
+- **Routing:** static paths (`/work/<slug>/`, `/guides/<slug>/`), every internal link built
+  by one `url()` helper that honours a `--base` flag - a GitHub project page serves under
+  `/seven-lynx-dot-com/` until a `CNAME` names a custom domain.
+- **Search:** one generated JSON index of titles, summaries, tags and body text, read by one
+  small script. No index service and no network call at page load.
+- **Publishing:** a GitHub Pages workflow builds `dist/` on a push to `main`. `dist/` is never
+  committed: it is the output of a command, not a source.
+
+What was not chosen, and why. A framework (Astro, Eleventy) would move markdown, schemas and
+image resizing into a dependency tree that needs a major migration on a site whose images are
+a handful of screenshots, and it would put a build tool between a person and a page. Hand-
+written HTML would make adding a guide a copy of a page and a header change an edit in every
+file. Both remain reachable decisions, because the content format above is plain markdown
+with flat front matter, which any generator reads.
+
+## 13. Suggested components
+
+- `SiteHeader`
+- `PrimaryNavigation`
+- `PageFooter`
+- `Hero`
+- `ProjectCard`
+- `GuideCard`
+- `StatusBadge`
+- `TagList`
+- `SearchInput`
+- `FilterControls`
+- `TableOfContents`
+- `CodeBlock`
+- `ImageFigure`
+- `RelatedContent`
+- `EmptyState`
+- `NotFoundPage`
+
+Keep components consistent, but allow project and guide cards to emphasize different information.
+
+## 14. Search and discovery
+
+Search should be useful without becoming a major subsystem.
+
+For an initial release, index:
+
+- Titles.
+- Summaries.
+- Tags.
+- Main project descriptions.
+- Guide body text, if feasible.
+
+Useful refinements:
+
+- Filter by `Work` or `Guides`.
+- Show short result excerpts.
+- Support keyboard navigation.
+- Provide a clear empty state and a way back to browsing.
+
+If the content library is initially small, prioritize good categories and related links over complex search.
+
+## 15. Quality, performance, and maintenance
+
+Set practical quality targets:
+
+- Pages should load quickly on ordinary connections.
+- Images should be sized for their display dimensions and use appropriate formats.
+- Avoid heavy animations and unnecessary third-party scripts.
+- Use meaningful page titles and descriptions.
+- Provide a useful not-found page.
+- Check links regularly.
+- Keep project status and guide update dates accurate.
+- Add a basic content review before publishing changes.
+
+## 16. Roadmap
+
+### Phase 1: Foundation
+
+- Write the house rules and the skill router
+- Retune the installed skills to this tree
+- Write the identity and the one-line pitch
+- Inventory the work and fix the status words
+- Settle the content schema
+- Parse front matter from calotype's shape
+- Render one project page with marked
+- Build the whole tree into dist
+
+### Phase 2: Pages
+
+- Set the header, the navigation and the footer
+- Build the home page and the featured strip
+- Build the Work index and the project page
+- Build the Guides index and the guide page
+- Build About, Contact and the not-found page
+- Set the dark visual system and the responsive rules
+
+### Phase 3: Discovery
+
+- Generate the search index from the content
+- Add the filters, the results and the empty state
+- Add related projects and guides by tag
+- Write the metadata, the sitemap and the feed
+- Make every page keyboard reachable and described
+- Check contrast and reduced motion
+
+### Phase 4: Publishing
+
+- Add a local preview server
+- Publish dist with a Pages workflow
+- Check every internal link in dist
+- Publish the first set of projects and guides
+- Close the launch checklist in the plan
+
+## 17. Launch checklist
+
+- [ ] Home page clearly explains what the portfolio contains.
+- [ ] Featured projects have accurate statuses and working links.
+- [ ] Guides have clear titles, summaries, and readable layouts.
+- [ ] Every image has appropriate alternative text or is marked decorative.
+- [ ] Keyboard focus is visible throughout the site.
+- [ ] Pages work at mobile, tablet, and desktop widths.
+- [ ] Contrast and reduced-motion behavior have been checked.
+- [ ] Page titles, descriptions, and not-found behavior are in place.
+- [ ] Contact route works and does not expose unfinished placeholder content.
+- [ ] The site has a simple, repeatable publishing process.
+
+**Recommended first release:** a strong home page, a Work listing with a few carefully documented projects, a Guides index with several useful articles, and complete About and Contact pages. A focused, finished portfolio will make a stronger impression than a large site filled with empty sections.
