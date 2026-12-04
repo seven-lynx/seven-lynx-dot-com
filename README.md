@@ -39,4 +39,4 @@ neither the record nor the guidance can be committed.
 
 ## Licence
 
-MIT.
+MIT - the full text is in `LICENSE`.
