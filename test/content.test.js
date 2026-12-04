@@ -9,7 +9,7 @@
 // and fail in the checkout.
 
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -28,7 +28,11 @@ function frontMatter(markdown, name) {
     if (line.trim() === '') continue;
     const pair = /^([a-z][a-z0-9_]*(?:\.[a-z0-9_]+)*):\s*(.*)$/.exec(line);
     assert.ok(pair !== null, `${name} holds \`${line}\`, which is not a flat \`key: value\` line`);
-    fields.set(pair[1], pair[2].trim());
+    const value = pair[2].trim();
+    // Section 11 writes a value quoted (`status: "in-development"`). The quote is the file's
+    // punctuation, not part of the word, so the field holds what a reader would say out loud.
+    const quoted = /^"([^"]*)"$/.exec(value);
+    fields.set(pair[1], quoted === null ? value : quoted[1]);
   }
   return fields;
 }
@@ -75,4 +79,101 @@ test('every character in the content tree is ASCII, because a mangled dash is si
     const kinds = [...new Set(found)].join(' ');
     assert.equal(found.length, 0, `content/${file} holds ${found.length} non-ASCII character(s): ${kinds}`);
   }
+});
+
+// The inventory (`01-foundation/04`). The work is a file each, and one closed set of status words:
+// the plan states the four, a page carries one of them, and a fifth word fails here rather than
+// rendering as an empty badge on a card. Section 7 of the plan names the release each `released`
+// rests on, so the word is a fact about a tag instead of an impression of the work.
+
+const PROJECTS = fileURLToPath(new URL('../content/projects/', import.meta.url));
+
+/** Every project page, with its front matter parsed: the file's name is its slug. */
+function projects() {
+  assert.ok(existsSync(PROJECTS), 'content/projects/ is not there, so the site presents no work');
+  return readdirSync(PROJECTS)
+    .filter((entry) => entry.endsWith('.md'))
+    .sort()
+    .map((file) => ({
+      file,
+      fields: frontMatter(readFileSync(join(PROJECTS, file), 'utf8'), `content/projects/${file}`),
+    }));
+}
+
+/** The closed set, read from the sentence the plan states it in - never copied from here. */
+function statusWords() {
+  const stated = /`released`,\s*`in-development`,\s*`experimental`\s+or\s+`archived`/.exec(PLAN);
+  assert.ok(stated !== null, 'docs/plan.md never states the status words as one closed set');
+  return [...stated[0].matchAll(/`([a-z-]+)`/g)].map((match) => match[1]);
+}
+
+test('the plan states one closed set of status words, and the second vocabulary is gone', () => {
+  const words = statusWords();
+  assert.equal(new Set(words).size, 4, `the plan states ${words.length} status words, and the set is four`);
+  const stale = ['`Released`', '`In development`', '`Archived`', 'released, in development, experimental, or archived'];
+  for (const label of stale) {
+    assert.ok(!PLAN.includes(label), `docs/plan.md still carries the second vocabulary: ${label}`);
+  }
+});
+
+test('every project page is named for its slug, and carries the fields a card reads', () => {
+  const found = projects();
+  assert.notEqual(found.length, 0, 'content/projects/ holds no markdown, so the work is not inventoried');
+  for (const { file, fields } of found) {
+    for (const key of ['title', 'slug', 'summary', 'status', 'type', 'featured', 'tags']) {
+      assert.ok(
+        fields.get(key) !== undefined && fields.get(key) !== '',
+        `content/projects/${file} carries no \`${key}:\``,
+      );
+    }
+    assert.equal(
+      fields.get('slug'),
+      file.replace(/\.md$/, ''),
+      `content/projects/${file} is named for another slug: ${fields.get('slug')}`,
+    );
+    assert.match(
+      fields.get('featured'),
+      /^(true|false)$/,
+      `content/projects/${file} says \`featured: ${fields.get('featured')}\`, which is not true or false`,
+    );
+    assert.match(
+      fields.get('tags'),
+      /^\[[^\]]+\]$/,
+      `content/projects/${file} does not hold its tags as one inline list`,
+    );
+  }
+});
+
+test('every status is one of the words the plan states', () => {
+  const words = statusWords();
+  for (const { file, fields } of projects()) {
+    const status = fields.get('status');
+    assert.ok(
+      words.includes(status),
+      `content/projects/${file} says \`status: ${status}\`, and the plan states ${words.join(', ')}`,
+    );
+  }
+});
+
+test('every project summary is one sentence, and it fits a card', () => {
+  for (const { file, fields } of projects()) {
+    const summary = fields.get('summary');
+    assert.match(
+      summary,
+      /^[^.!?]+\.$/,
+      `the summary in content/projects/${file} is not one sentence ending in a period`,
+    );
+    assert.ok(
+      summary.length <= 120,
+      `the summary in content/projects/${file} is ${summary.length} characters, and a card holds 120`,
+    );
+  }
+});
+
+test('the featured strip holds one to three projects', () => {
+  const featured = projects().filter(({ fields }) => fields.get('featured') === 'true');
+  assert.ok(
+    featured.length >= 1 && featured.length <= 3,
+    `${featured.length} project(s) are featured, and section 6 shows one to three`,
+  );
 });

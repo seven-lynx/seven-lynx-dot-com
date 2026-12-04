@@ -96,7 +96,7 @@ Show one to three featured projects. Each card should contain:
 
 - Project name.
 - One-sentence description.
-- Status label, such as `Released`, `In development`, or `Archived`.
+- Status label: one of the four values section 11 states, and never a word of its own.
 - A few relevant tags.
 - A visual preview, screenshot, or carefully designed placeholder.
 - A clear link to the project page.
@@ -130,7 +130,7 @@ The `/work` page should let visitors scan and filter projects without needing to
 Each project card should show:
 
 - Name and short description.
-- Status.
+- Status, one of the four values section 11 states.
 - Type, such as application, library, CLI, or experiment.
 - A few technologies or topic tags.
 - Preview image or interface snapshot where available.
@@ -138,17 +138,39 @@ Each project card should show:
 Possible filters:
 
 - Project type.
-- Status.
+- Status, one of the four values section 11 states.
 - Topic or technology.
 
 Avoid a filter system that creates more complexity than the project list needs. If there are only a few projects, simple categories may be enough.
+
+### The inventory
+
+Six projects, and the evidence under each status. A `released` row names the tag it was read
+from, so the claim can be checked instead of believed. `gh release list` printed these on
+2026-12-04, and a row whose evidence goes stale is a status to re-read rather than a word to
+leave standing.
+
+| Project | Status | Evidence |
+|---|---|---|
+| ClipSpindle | `in-development` | no release; the package reads `0.0.0` |
+| Videodyne | `in-development` | `desktop-v0.1.6` is published as a prerelease |
+| calotype | `in-development` | no release; the package reads `0.1.0` |
+| Skyhook | `released` | `v0.6.1`, a published release |
+| Roam | `in-development` | no release |
+| HoundMind | `released` | `v2026.11.16`, a published release |
+
+What this leaves out is a decision, not an oversight. Two repositories are private, and a
+page for either would offer a link nobody can follow, so they are not named here or listed
+there. `git-bonsai` is archived: it stays a public repository rather than a card that reads
+retired. `seven-lynx` is this account's profile README, not software. Any of them can become
+a page on the day it earns one.
 
 ### Project detail page
 
 Recommended sections:
 
 1. **Overview:** what it is and who it is for.
-2. **Status:** released, in development, experimental, or archived.
+2. **Status:** the word the file carries, one of the four in section 11.
 3. **What it does:** key capabilities in plain language.
 4. **How to try it:** demo, download, repository, or setup instructions, as appropriate.
 5. **Screenshots or demo:** representative visuals with captions.
@@ -293,6 +315,15 @@ images.1.path: "images/project-preview.webp"
 images.1.alt: "The project's main window, with one job running."
 ---
 ```
+
+`status` is a closed set, not a free word: `released`, `in-development`, `experimental` or
+`archived`, and a fifth value stops the build instead of rendering an empty badge. The four
+are not synonyms. `released` says a published, non-prerelease release exists, so a version
+tagged as a prerelease is `in-development`. `experimental` is work that exists to find out
+whether an idea works. `archived` is work kept and read rather than maintained. A card and a
+detail page print the word the file carries, so a label cannot drift from the page it
+summarises, and `test/content.test.js` reads the set from this paragraph instead of restating
+it.
 
 The body under the fence is the page. `## Overview`, `## Status`, `## What it does`,
 `## How to try it`, `## Design and implementation` and `## What I learned` are markdown
