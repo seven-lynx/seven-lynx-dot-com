@@ -15,11 +15,12 @@
 // print, because a card with a blank in it is a defect only a reader sees.
 //
 // What is deliberately absent, and which step brings it. There is no stylesheet link and no `href`:
-// the CSS arrives with `02-pages/06`, the chrome with `02-pages/01`, and `url()` - the one helper
-// section 12 names - with the first internal link in `01-foundation/08`, because `04-publishing/03`
-// checks every internal link in `dist/` and a link to a page that does not exist yet is a red gate
-// for four phases. There is no image figure either: `images.N.path` is section 13's
-// `renderImageFigure`, and it lands with the designed project page in `02-pages/03`.
+// the CSS arrives with `02-pages/06`, and the chrome - the first internal link, and with it `url()`,
+// the one helper section 12 names - with `02-pages/01`, because `04-publishing/03` checks every
+// internal link in `dist/` and a link to a page that does not exist yet is a red gate for four
+// phases. The build that writes this document into `dist/` is `01-foundation/08`, and it adds no
+// link either. There is no image figure: `images.N.path` is section 13's `renderImageFigure`, and it
+// lands with the designed project page in `02-pages/03`.
 
 import { marked } from 'marked';
 

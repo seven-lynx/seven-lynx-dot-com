@@ -1,0 +1,106 @@
+// One tree in, one tree out. `buildSite` reads `content/`, writes `dist/` and returns the files it
+// wrote, because `docs/plan.md` section 12 says the command prints what it wrote and a build that
+// says nothing is a build nobody can check.
+//
+// What is built today, and what is still owed. One `dist/work/<slug>/index.html` per page in
+// `content/projects/`, rendered by `renderProjectPage`. The guide half is not here: there is no
+// `renderGuidePage` until the guide page lands in `02-pages/04`, and writing a guide through the
+// project template would print the wrong words instead of failing. The home page, the two indexes,
+// the about page and the 404 arrive with `02-pages/02`-`05`, the stylesheet with `02-pages/06`, and
+// `url()` with the first internal link in `02-pages/01` - no page written here carries an `href`, so
+// the helper would have no caller to prove it.
+//
+// Every page is read, parsed and rendered before any file is written. A page the parser or the
+// renderer refuses therefore leaves `dist/` as it was, instead of a site with the broken page
+// silently missing from it: a build that dies at the sixth card must not look like a build that
+// worked. `test/build.test.js` holds both halves on temp trees, and `node src/build.js` over the
+// real `content/` is the only thing that proves the pages themselves build.
+
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { dirname, join, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+import { parseFrontMatter } from './frontmatter.js';
+import { renderProjectPage } from './render.js';
+
+/** The site's own page, which every page title carries the name of. */
+const SITE = 'site.md';
+
+/** The one directory a page is read from today. `guides/` waits for `renderGuidePage`. */
+const PROJECTS = 'projects';
+
+/** A tree the build cannot work from: no site page, or no work to write. */
+export class BuildError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = 'BuildError';
+  }
+}
+
+/** A path as a message writes it: forward slashes, so Windows and Linux print the same line. */
+function slash(path) {
+  return path.split(sep).join('/');
+}
+
+/** Every `.md` file in one directory of the content tree, by name, so the build order is stable. */
+function pages(contentRoot, kind) {
+  const dir = join(contentRoot, kind);
+  if (!existsSync(dir)) {
+    throw new BuildError(`${slash(dir)}/: is not there, and the build writes the pages live under it`);
+  }
+  return readdirSync(dir)
+    .filter((file) => file.endsWith('.md'))
+    .sort()
+    .map((file) => ({ slug: file.replace(/\.md$/, ''), path: join(dir, file) }));
+}
+
+/** One page, read and parsed under the name a refusal will quote. */
+function readPage(path) {
+  return { file: slash(path), ...parseFrontMatter(readFileSync(path, 'utf8'), { file: slash(path) }) };
+}
+
+/**
+ * `content/` into `dist/`: the site page, then one page per project, and the paths written, in the
+ * order they were written. Every page is rendered before the first file is written, so a refusal
+ * costs nothing on disk.
+ */
+export function buildSite({ contentRoot = 'content', outRoot = 'dist' } = {}) {
+  const sitePath = join(contentRoot, SITE);
+  if (!existsSync(sitePath)) {
+    throw new BuildError(`${slash(sitePath)}: is not there, and no page title can carry the site name`);
+  }
+  const site = readPage(sitePath);
+
+  const rendered = pages(contentRoot, PROJECTS).map(({ slug, path }) => ({
+    out: join(outRoot, 'work', slug, 'index.html'),
+    html: renderProjectPage(readPage(path), { site }),
+  }));
+
+  for (const { out, html } of rendered) {
+    mkdirSync(dirname(out), { recursive: true });
+    writeFileSync(out, html);
+  }
+  return rendered.map(({ out }) => slash(out));
+}
+
+/**
+ * The command: build the tree it is run in - `content/` and `dist/` from the working directory,
+ * which is where `node src/build.js` is run - print each file, then the count. `log` is a seam, so
+ * what the command says is provable without reading a console.
+ */
+export function main({ contentRoot = 'content', outRoot = 'dist', log = console.log } = {}) {
+  const written = buildSite({ contentRoot, outRoot });
+  for (const file of written) log(file);
+  log(`${written.length} file${written.length === 1 ? '' : 's'} written to ${slash(outRoot)}`);
+  return written;
+}
+
+/** Run as a command, not imported: the name in `content/projects/` is the URL, and a refusal is one line. */
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    main();
+  } catch (error) {
+    console.error(`build: ${error.message}`);
+    process.exitCode = 1;
+  }
+}

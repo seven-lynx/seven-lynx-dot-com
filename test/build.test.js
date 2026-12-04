@@ -1,0 +1,217 @@
+// `01-foundation/08`: the whole tree into `dist/`. This file holds it - one page per file in
+// `content/projects/`, the printout, and the refusals - because a build that writes half a site
+// looks exactly like a build that worked.
+//
+// Every tree here is built in a temporary directory and removed again, so the suite never depends on
+// what is in `content/` or on `dist/` existing: `test/content.test.js` sweeps the real pages, and
+// `node src/build.js` over them is the step's own by-hand evidence. The fixtures are pages the
+// parser reads, not `Map`s written by hand, so what these tests prove is the three modules joined.
+//
+// The command is proven twice: `main` through its `log` seam, and `node src/build.js` spawned in a
+// temporary root, because the documented command is `node src/build.js` and a seam is not the path a
+// person runs.
+
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, sep } from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+import { buildSite, main } from '../src/build.js';
+
+/** The build as a person runs it, so the spawn below is the documented command and not a copy of it. */
+const BUILD = fileURLToPath(new URL('../src/build.js', import.meta.url));
+
+/** A path as the build reports it, so an expectation and an output are compared in one alphabet. */
+const slash = (path) => path.split(sep).join('/');
+
+/**
+ * One page as the parser reads it: front matter, a blank line, the body. The fields are written the
+ * way `content/projects/*.md` writes them - quoted scalars and one inline list - so a fixture that
+ * parses here parses there.
+ */
+function page(fields, body = '') {
+  const lines = ['---', ...fields.map(([key, value]) => `${key}: ${value}`), '---'];
+  if (body !== '') lines.push('', body);
+  return `${lines.join('\n')}\n`;
+}
+
+/** The site's own page: the identity every page title carries beside its own name. */
+const SITE = page([
+  ['title', 'seven-lynx'],
+  ['summary', 'Software and guides, presented equally well.'],
+]);
+
+/** One project page carrying every field the renderer prints, minus the keys named in `drop`. */
+function project(slug, drop = []) {
+  const fields = {
+    title: `"${slug}"`,
+    slug: `"${slug}"`,
+    summary: `"One sentence about ${slug}."`,
+    status: '"in-development"',
+    type: '"cli"',
+    featured: '"false"',
+    tags: '[cli, image-generation]',
+    'links.repository': `"https://github.com/seven-lynx/${slug}"`,
+  };
+  for (const key of drop) delete fields[key];
+  return page(Object.entries(fields), `## Overview\n\n${slug} is one page.`);
+}
+
+/** A content tree in a temporary directory: `{ 'content/site.md': '...' }` and nothing else. */
+function tree(files) {
+  const root = mkdtempSync(join(tmpdir(), 'seven-lynx-build-'));
+  for (const [path, text] of Object.entries(files)) {
+    const full = join(root, path);
+    mkdirSync(dirname(full), { recursive: true });
+    writeFileSync(full, text);
+  }
+  return root;
+}
+
+/** A temporary tree with the site page and two projects, which is the smallest whole site there is. */
+function site(files = {}) {
+  return tree({
+    'content/site.md': SITE,
+    'content/projects/calotype.md': project('calotype'),
+    'content/projects/roam.md': project('roam'),
+    ...files,
+  });
+}
+
+test('every project page becomes one file under work/<slug>/index.html', (t) => {
+  const root = site({ 'content/projects/notes.txt': 'not a page, and not a slug\n' });
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  const contentRoot = join(root, 'content');
+  const outRoot = join(root, 'dist');
+  const written = buildSite({ contentRoot, outRoot });
+
+  assert.deepEqual(
+    written,
+    ['calotype', 'roam'].map((slug) => slash(join(outRoot, 'work', slug, 'index.html'))),
+    'the build did not write one file per project, by name, or reported something else as written',
+  );
+  for (const slug of ['calotype', 'roam']) {
+    assert.ok(existsSync(join(outRoot, 'work', slug, 'index.html')), `${slug} was reported and is not there`);
+  }
+  assert.ok(
+    written.every((file) => !file.includes('notes')),
+    'a file that is not markdown became a page, so a stray file is published as work',
+  );
+});
+
+test('the file a page becomes is the document the renderer prints, with the site name in its title', (t) => {
+  const root = site();
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  const outRoot = join(root, 'dist');
+  buildSite({ contentRoot: join(root, 'content'), outRoot });
+  const html = readFileSync(join(outRoot, 'work', 'calotype', 'index.html'), 'utf8');
+
+  assert.match(html, /^<!doctype html>\n<html lang="en">\n/, 'the file is not the document the renderer returns');
+  assert.ok(html.includes('<title>calotype - seven-lynx</title>'), 'the page title lost the site name the build passes in');
+  assert.ok(html.includes('<h2>Overview</h2>'), 'the body was written unrendered, so the page prints its own markdown');
+  assert.ok(html.includes('<div class="body">'), 'the body the renderer wraps is missing from the file');
+  assert.ok(!html.includes('href='), 'the build added a link, and url() is not here yet');
+  assert.match(html, /<\/html>\n$/, 'the file stops before the document does, so the page is cut');
+});
+
+test('a page the renderer refuses stops the build before anything is written', (t) => {
+  const root = site({ 'content/projects/zed.md': project('zed', ['summary']) });
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  const contentRoot = join(root, 'content');
+  const outRoot = join(root, 'dist');
+  assert.throws(
+    () => buildSite({ contentRoot, outRoot }),
+    {
+      name: 'RenderError',
+      message: `${slash(join(contentRoot, 'projects', 'zed.md'))}: carries no \`summary:\`, and the page states no description`,
+    },
+    'a summary the page does not carry is a blank a reader sees, so the build stops here instead',
+  );
+  assert.ok(
+    !existsSync(join(outRoot, 'work')),
+    'the pages before the broken one were written, so a failed build left a site that looks half done',
+  );
+});
+
+test('a tree with no site page, or no work, is refused by the path that is missing', (t) => {
+  const noSite = tree({ 'content/projects/calotype.md': project('calotype') });
+  t.after(() => rmSync(noSite, { recursive: true, force: true }));
+  assert.throws(
+    () => buildSite({ contentRoot: join(noSite, 'content'), outRoot: join(noSite, 'dist') }),
+    { name: 'BuildError', message: /site\.md: is not there, and no page title can carry the site name$/ },
+    'a build with no content/site.md printed pages whose titles carry no site name',
+  );
+
+  const noWork = tree({ 'content/site.md': SITE });
+  t.after(() => rmSync(noWork, { recursive: true, force: true }));
+  assert.throws(
+    () => buildSite({ contentRoot: join(noWork, 'content'), outRoot: join(noWork, 'dist') }),
+    { name: 'BuildError', message: /projects\/: is not there, and the build writes the pages live under it$/ },
+    'a content tree with no projects/ built a site and said nothing, which reads as success',
+  );
+});
+
+test('a second build over the same tree writes the same bytes', (t) => {
+  const root = site();
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  const contentRoot = join(root, 'content');
+  const outRoot = join(root, 'dist');
+  const first = buildSite({ contentRoot, outRoot }).map((file) => readFileSync(file, 'utf8'));
+  const second = buildSite({ contentRoot, outRoot }).map((file) => readFileSync(file, 'utf8'));
+  assert.deepEqual(second, first, 'the build is not reproducible, so a page depends on the run before it');
+});
+
+test('the command prints every file it wrote, and the count', (t) => {
+  const root = site();
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  const contentRoot = join(root, 'content');
+  const outRoot = join(root, 'dist');
+  const lines = [];
+  const written = main({ contentRoot, outRoot, log: (line) => lines.push(line) });
+
+  assert.deepEqual(
+    lines,
+    [...written, `${written.length} files written to ${slash(outRoot)}`],
+    'the printout is not one line per file and then the count, and section 12 says the build prints what it wrote',
+  );
+});
+
+test('node src/build.js writes the tree it is run in', (t) => {
+  const root = site();
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  const stdout = execFileSync(process.execPath, [BUILD], { cwd: root, encoding: 'utf8' });
+  assert.match(stdout, /^dist\/work\/calotype\/index\.html$/m, 'the command did not name the file it wrote');
+  assert.match(stdout, /^2 files written to dist$/m, 'the command did not say how many files it wrote');
+  assert.ok(
+    existsSync(join(root, 'dist', 'work', 'roam', 'index.html')),
+    'run from a tree, the command wrote nothing into it',
+  );
+});
+
+test('node src/build.js exits 1 and names the page it could not print', (t) => {
+  const root = site({ 'content/projects/roam.md': project('roam', ['title']) });
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  let thrown;
+  try {
+    execFileSync(process.execPath, [BUILD], { cwd: root, encoding: 'utf8', stdio: 'pipe' });
+  } catch (error) {
+    thrown = error;
+  }
+  assert.ok(thrown !== undefined, 'the command exited 0 after a page it cannot print, so a broken page ships');
+  assert.equal(thrown.status, 1, 'the command failed with a status a CI job would read as something else');
+  assert.match(
+    String(thrown.stderr),
+    /content\/projects\/roam\.md: carries no `title:`, and the page has no name to print at its top/,
+    'the refusal does not name the file and the key, which is the whole reason to refuse',
+  );
+});

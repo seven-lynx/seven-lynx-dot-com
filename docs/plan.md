@@ -390,15 +390,19 @@ build from versioned content: `content/projects/*.md` and `content/guides/*.md` 
 - **Dependencies:** one, `marked`, pinned to an exact version. It renders markdown and has no
   transitive dependencies; everything else - front matter, routing, the search index, the
   sitemap, the link check - is a module in `src/` with a `node:test` suite beside it.
-- **Build:** `node src/build.js` reads `content/`, writes `dist/` and prints what it wrote.
-  `npm test` is `node --test`, so every step in the plan proves itself with a test file.
+- **Build:** `node src/build.js` reads `content/`, writes `dist/` and prints what it wrote: one
+  `dist/work/<slug>/index.html` per page in `content/projects/`, and `dist/guides/<slug>/index.html`
+  once the guide page brings `renderGuidePage`. A page the parser or the renderer refuses stops the
+  build before any file is written, so a failed build leaves `dist/` as it was rather than as half a
+  site. `npm test` is `node --test`, so every step in the plan proves itself with a test file.
 - **Presentation:** plain CSS with custom properties. No framework, no bundler, no utility
   classes. Page templates are functions in `src/render.js` that return strings, and the title a
   page prints is its own name and the site name, in that order, joined by ` - `: a tab names the
   page and the site, and the identity stays in `content/site.md`.
 - **Routing:** static paths (`/work/<slug>/`, `/guides/<slug>/`), every internal link built
   by one `url()` helper that honours a `--base` flag - a GitHub project page serves under
-  `/seven-lynx-dot-com/` until a `CNAME` names a custom domain.
+  `/seven-lynx-dot-com/` until a `CNAME` names a custom domain. No page prints an `href` before the
+  first link does, so the helper arrives with that caller in `02-pages/01` rather than ahead of it.
 - **Search:** one generated JSON index of titles, summaries, tags and body text, read by one
   small script. No index service and no network call at page load.
 - **Publishing:** a GitHub Pages workflow builds `dist/` on a push to `main`. `dist/` is never

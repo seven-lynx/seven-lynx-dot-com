@@ -26,8 +26,10 @@ npm test               # the suite
 node src/serve.js      # preview dist/ on a local port
 ```
 
-Those three commands are the shape the plan builds toward. Today only `npm test` exists: the
-build arrives with `01-foundation/08-build-whole-tree-dist`, and the preview server with
+`node src/build.js` writes `dist/work/<slug>/index.html` for every page in `content/projects/`,
+prints each file it wrote with the count, and stops on a page it cannot print with the `file:key`
+to fix. Two commands are still owed: `content/guides/` gets its page with `renderGuidePage` in
+`02-pages/04-build-guides-index-guide-page`, and `node src/serve.js` with
 `04-publishing/01-add-local-preview-server`. `npm test` is `node --test`, and it is green from
 the first commit.
 

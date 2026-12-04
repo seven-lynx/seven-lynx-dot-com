@@ -145,7 +145,7 @@ test('a page with no body is still a page', () => {
   assert.ok(!page.includes('<div class="body">'), 'an empty body block is an empty box a reader scrolls past');
 });
 
-test('the page links nothing yet, because url() arrives with the build', () => {
+test('the page links nothing yet, because url() arrives with the first link', () => {
   assert.ok(
     !PAGE.includes('href='),
     'the page carries an href before url() exists, so it is a hard-coded path that breaks under --base',
