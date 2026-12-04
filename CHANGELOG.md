@@ -24,6 +24,10 @@ that field from then on.
 - pin `marked` at an exact version and commit the lockfile with it, because the plan promises one dependency and a range is a version nobody pinned.
 - refuse a commit that stages no changelog line, with a hook armed by `npm run hooks` and a test that runs it in a throwaway repository.
 
+### Changed
+
+- create the GitHub repository and its `origin` remote, so issues, pushes and the Pages workflow have somewhere to land.
+
 ### Docs
 
 - keep a changelog, one bullet per commit, so the history reads without git.
