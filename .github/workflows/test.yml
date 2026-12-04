@@ -1,0 +1,67 @@
+name: test
+
+# The second reader. `npm test` locally is still the gate: CI proves the suite on two platforms and
+# two Node versions, which is what catches a test that pins a path separator or a case-sensitive name.
+# `npm ci` needs the lockfile, which is why `marked` is pinned and committed before this exists.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: ['22', '24']
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  # The automated half of the issue rule in `docs/plan.md` section 18: a red `main` files itself,
+  # because a run page is forgotten and an issue is the store a reader can open. One open issue per
+  # cause, and another red run comments on it rather than opening a second number.
+  file-issue:
+    needs: test
+    if: failure() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Name the run in one open issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          HEAD_SHA: ${{ github.sha }}
+          REPORT: ${{ contains(github.event_name, 'push') && 'a push to main' || github.event_name }}
+        run: |
+          title="bug: the suite is red on main"
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --json number,title \
+            --jq '[.[] | select(.title == "'"$title"'")] | length')
+          {
+            echo "The suite failed on \`main\` after $REPORT."
+            echo
+            echo "- run: $RUN_URL"
+            echo "- commit: \`$HEAD_SHA\`"
+            echo
+            echo "The failing job's log is the evidence. Close this when a green run lands."
+          } > body.md
+          if [ "$existing" != "0" ]; then
+            number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --json number,title \
+              --jq '[.[] | select(.title == "'"$title"'")][0].number')
+            gh issue comment "$number" --repo "$GITHUB_REPOSITORY" --body-file body.md
+            exit 0
+          fi
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --label bug --body-file body.md
