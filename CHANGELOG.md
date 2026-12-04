@@ -22,6 +22,7 @@ that field from then on.
 ### Added
 
 - pin `marked` at an exact version and commit the lockfile with it, because the plan promises one dependency and a range is a version nobody pinned.
+- refuse a commit that stages no changelog line, with a hook armed by `npm run hooks` and a test that runs it in a throwaway repository.
 
 ### Docs
 
