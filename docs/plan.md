@@ -131,7 +131,7 @@ Each project card should show:
 
 - Name and short description.
 - Status, one of the four values section 11 states.
-- Type, such as application, library, CLI, or experiment.
+- Type, one of the four values section 11 states, and never a word of its own.
 - A few technologies or topic tags.
 - Preview image or interface snapshot where available.
 
@@ -293,10 +293,12 @@ that needs the site's name or its pitch reads them from there, so the words live
 
 ### Project fields
 
-Front matter is a flat `key: value` block between two `---` fences, with exactly two shapes
-beyond a scalar: an inline list, and one level of dotted key for a named group. Nothing else
-is guessed at - a line the parser cannot read stops the build with `file:line`, because a
-field silently dropped is a page that renders without it.
+Front matter is a flat `key: value` block between two `---` fences, with exactly three shapes
+beyond a scalar: an inline list (`tags: [a, b]`); a dotted key naming a group
+(`links.repository`); and a numbered key naming one image and one field of it
+(`images.1.path`, `images.1.alt`). Nothing else is guessed at - a line the parser cannot read
+stops the build with `file:line`, because a field silently dropped is a page that renders
+without it.
 
 ```yaml
 ---
@@ -325,10 +327,22 @@ detail page print the word the file carries, so a label cannot drift from the pa
 summarises, and `test/content.test.js` reads the set from this paragraph instead of restating
 it.
 
-The body under the fence is the page. `## Overview`, `## Status`, `## What it does`,
-`## How to try it`, `## Design and implementation` and `## What I learned` are markdown
-headings, not fields: the table of contents is derived from those headings and the
-related-work block from `tags`, so a section is written once.
+`type` is a closed set beside `status`: `application`, `library`, `cli` or `experiment`, and a
+fifth word stops the build the same way a fifth status does. Section 7 filters the Work index by
+it, so a free word there would be a filter with one option.
+
+A project page carries `title`, `slug`, `summary`, `status`, `type`, `featured` and `tags`. A
+project page may also carry `links.demo`, `links.repository`, `links.documentation`,
+`links.download`, `images.N.path` and `images.N.alt`, and a page with nothing to link to or show
+leaves them out. Both lists are read by `test/content.test.js` from this paragraph, so a field
+named here and nowhere else, and a page carrying a field named nowhere, are the same defect: a
+card with a blank where a word should be.
+
+The body under the fence is the page, and its headings are markdown, not fields. The body opens
+on the headings a reader scans: `## Overview`, `## Status`, `## What it does` and
+`## How to try it`. `## Design and implementation` and `## What I learned` follow where the work
+has something to say. The table of contents is derived from whichever of the six are there and
+the related-work block from `tags`, so a section is written once.
 
 ### Guide fields
 
@@ -345,6 +359,14 @@ reading_time: "8"
 table_of_contents: "true"
 ---
 ```
+
+A guide page carries `title`, `slug`, `summary`, `published`, `featured`, `tags`,
+`reading_time` and `table_of_contents`. A guide page may also carry `updated`, and a page nobody
+has revised leaves it out.
+
+A date is `YYYY-MM-DD`, the one format a comparison sorts, and a tag is one lowercase word with
+dashes for spaces. A guide opens on `## Overview` and carries at least two more `##` headings,
+because `table_of_contents` lists a page's own sections and a list of one entry is not a list.
 
 `reading_time` is a stated number, not a measured one: a guide whose text grows past it gets
 the number corrected in the same edit that grows it.

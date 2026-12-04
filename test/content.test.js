@@ -116,11 +116,12 @@ test('the plan states one closed set of status words, and the second vocabulary 
   }
 });
 
-test('every project page is named for its slug, and carries the fields a card reads', () => {
+test('every project page is named for its slug, and carries the fields section 11 states', () => {
   const found = projects();
   assert.notEqual(found.length, 0, 'content/projects/ holds no markdown, so the work is not inventoried');
+  const required = requiredFields('project');
   for (const { file, fields } of found) {
-    for (const key of ['title', 'slug', 'summary', 'status', 'type', 'featured', 'tags']) {
+    for (const key of required) {
       assert.ok(
         fields.get(key) !== undefined && fields.get(key) !== '',
         `content/projects/${file} carries no \`${key}:\``,
@@ -177,3 +178,187 @@ test('the featured strip holds one to three projects', () => {
     `${featured.length} project(s) are featured, and section 6 shows one to three`,
   );
 });
+
+// The schema (`01-foundation/05`). `status` above is the first closed set; the rest of the shape is
+// stated in the same section of the plan, and every set below is read out of the sentence that
+// states it rather than copied here. A field written in two places is a field that drifts, and the
+// drift a reader sees is a card with a blank where the type or the word should be.
+
+/** The backticked words in a captured sentence, in the order the plan says them. */
+function wordsIn(sentence) {
+  return [...sentence.matchAll(/`([^`]+)`/g)].map((match) => match[1]);
+}
+
+/** `A project page carries ...` / `A guide page carries ...`: the required set, from the plan. */
+function requiredFields(kind) {
+  const stated = new RegExp(`A\\s+${kind}\\s+page\\s+carries\\s+([\\s\\S]*?)\\.`).exec(PLAN);
+  assert.ok(stated !== null, `docs/plan.md never states the fields a ${kind} page carries`);
+  const fields = wordsIn(stated[1]);
+  assert.notEqual(fields.length, 0, `docs/plan.md states no field a ${kind} page carries`);
+  return fields;
+}
+
+/** The keys a page may leave out. `images.N.path` stands for any number, so it is read as one. */
+function optionalKeys(kind) {
+  const stated = new RegExp(
+    `A\\s+${kind}\\s+page\\s+may\\s+also\\s+carry\\s+([\\s\\S]*?),\\s*and\\s+a\\s+page`,
+  ).exec(PLAN);
+  assert.ok(stated !== null, `docs/plan.md never states the keys a ${kind} page may leave out`);
+  return wordsIn(stated[1]).map(
+    (key) => new RegExp(`^${key.replace(/\./g, '\\.').replace('N', '\\d+')}$`),
+  );
+}
+
+/** The closed set of project types, read from the sentence the plan states it in. */
+function typeWords() {
+  const stated = /`type` is a closed set beside `status`:([\s\S]*?)\./.exec(PLAN);
+  assert.ok(stated !== null, 'docs/plan.md never states the project types as one closed set');
+  return wordsIn(stated[1]);
+}
+
+/** Every project page with its body, for the checks that read headings rather than fields. */
+function projectPages() {
+  return projects().map(({ file, fields }) => ({
+    file,
+    fields,
+    text: readFileSync(join(PROJECTS, file), 'utf8'),
+  }));
+}
+
+test('the plan states one closed set of project types, and the open-ended list is gone', () => {
+  const words = typeWords();
+  assert.equal(new Set(words).size, 4, `the plan states ${words.length} project types, and the set is four`);
+  assert.ok(
+    !PLAN.includes('such as application, library, CLI, or experiment'),
+    'docs/plan.md still offers the open-ended type list, so section 7 filters by a second vocabulary',
+  );
+});
+
+test('every project type is one of the words the plan states', () => {
+  const words = typeWords();
+  for (const { file, fields } of projects()) {
+    const type = fields.get('type');
+    assert.ok(
+      words.includes(type),
+      `content/projects/${file} says \`type: ${type}\`, and the plan states ${words.join(', ')}`,
+    );
+  }
+});
+
+test('a project page carries no field section 11 does not name', () => {
+  const named = [
+    ...requiredFields('project').map((key) => new RegExp(`^${key}$`)),
+    ...optionalKeys('project'),
+  ];
+  for (const { file, fields } of projects()) {
+    for (const key of fields.keys()) {
+      assert.ok(
+        named.some((matcher) => matcher.test(key)),
+        `content/projects/${file} carries \`${key}:\`, and section 11 names no such field`,
+      );
+    }
+  }
+});
+
+// The guides (`01-foundation/05`). The same section states the fields a guide carries, and the first
+// guide is the file that proves the sentence is written in a shape a page can meet. A guide that
+// arrives carrying a field the plan never named is the same drift as a project page that does.
+
+const GUIDES = fileURLToPath(new URL('../content/guides/', import.meta.url));
+
+/** Every guide page: the file's name is its slug, and the body is kept for its headings. */
+function guides() {
+  if (!existsSync(GUIDES)) return [];
+  return readdirSync(GUIDES)
+    .filter((entry) => entry.endsWith('.md'))
+    .sort()
+    .map((file) => {
+      const text = readFileSync(join(GUIDES, file), 'utf8');
+      return { file, text, fields: frontMatter(text, `content/guides/${file}`) };
+    });
+}
+
+test('the plan states the fields a guide page carries, and the guides carry all of them', () => {
+  const required = requiredFields('guide');
+  const named = [...required.map((key) => new RegExp(`^${key}$`)), ...optionalKeys('guide')];
+  const found = guides();
+  assert.notEqual(found.length, 0, 'content/guides/ holds no markdown, so the writing is not inventoried');
+  for (const { file, fields } of found) {
+    for (const key of required) {
+      assert.ok(
+        fields.get(key) !== undefined && fields.get(key) !== '',
+        `content/guides/${file} carries no \`${key}:\`, and section 11 says a guide page carries it`,
+      );
+    }
+    assert.equal(
+      fields.get('slug'),
+      file.replace(/\.md$/, ''),
+      `content/guides/${file} is named for another slug: ${fields.get('slug')}`,
+    );
+    assert.match(
+      fields.get('featured'),
+      /^(true|false)$/,
+      `content/guides/${file} says \`featured: ${fields.get('featured')}\`, which is not true or false`,
+    );
+    assert.match(
+      fields.get('reading_time'),
+      /^\d+$/,
+      `content/guides/${file} says \`reading_time: ${fields.get('reading_time')}\`, and a reading time is a number of minutes`,
+    );
+    assert.match(
+      fields.get('table_of_contents'),
+      /^(true|false)$/,
+      `content/guides/${file} says \`table_of_contents: ${fields.get('table_of_contents')}\`, which is not true or false`,
+    );
+    for (const key of fields.keys()) {
+      assert.ok(
+        named.some((matcher) => matcher.test(key)),
+        `content/guides/${file} carries \`${key}:\`, and section 11 names no such field`,
+      );
+    }
+  }
+});
+
+test('a guide opens on Overview, and carries a contents list a reader can use', () => {
+  assert.ok(
+    /A guide opens on `## Overview` and carries at least two more `##` headings/.test(PLAN),
+    'docs/plan.md never states the heading a guide opens on, or how many more it carries',
+  );
+  for (const { file, text } of guides()) {
+    const headings = [...text.matchAll(/^##\s+(.+)$/gm)].map((match) => match[1].trim());
+    assert.equal(headings[0], 'Overview', `content/guides/${file} does not open on \`## Overview\``);
+    assert.ok(
+      headings.length >= 3,
+      `content/guides/${file} carries ${headings.length} heading(s), and a contents list of one is not a list`,
+    );
+  }
+});
+
+test('a date is YYYY-MM-DD, and a tag is one lowercase word', () => {
+  assert.ok(PLAN.includes('A date is `YYYY-MM-DD`'), 'docs/plan.md never states the date format');
+  assert.ok(PLAN.includes('a tag is one lowercase word'), 'docs/plan.md never states the shape of a tag');
+  const pages = [
+    ...projectPages().map(({ file, fields }) => ({ where: `content/projects/${file}`, fields })),
+    ...guides().map(({ file, fields }) => ({ where: `content/guides/${file}`, fields })),
+  ];
+  for (const { where, fields } of pages) {
+    const tags = fields.get('tags') ?? '';
+    assert.match(
+      tags,
+      /^\[[a-z0-9-]+(?:, [a-z0-9-]+)*\]$/,
+      `${where} holds \`tags: ${tags}\`, and a tag is one lowercase word with dashes for spaces`,
+    );
+  }
+  for (const { file, fields } of guides()) {
+    for (const key of ['published', 'updated']) {
+      const value = fields.get(key);
+      if (value === undefined) continue;
+      assert.match(
+        value,
+        /^\d{4}-\d{2}-\d{2}$/,
+        `content/guides/${file} says \`${key}: ${value}\`, and a date is \`YYYY-MM-DD\``,
+      );
+    }
+  }
+});
+

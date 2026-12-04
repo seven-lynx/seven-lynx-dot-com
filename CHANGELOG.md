@@ -21,6 +21,7 @@ that field from then on.
 
 ### Added
 
+- settle the content schema: the fields a page carries and the keys it may leave out are read from section 11 of the plan, `type` is a closed set beside `status`, the dotted key is decided as a named group or a numbered image pair, and `content/guides/one-step-one-commit.md` is the first guide, so the guide half is held by a file instead of a sentence.
 - pin `marked` at an exact version and commit the lockfile with it, because the plan promises one dependency and a range is a version nobody pinned.
 - refuse a commit that stages no changelog line, with a hook armed by `npm run hooks` and a test that runs it in a throwaway repository.
 - file findings as issues by default, with a template that asks for the command and its output and a ladder written into the plan so a clone without the rules still knows what to do.
