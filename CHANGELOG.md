@@ -21,6 +21,7 @@ that field from then on.
 
 ### Added
 
+- parse front matter from calotype's shape: `src/frontmatter.js` reads the flat `key: value` block, an inline list, a dotted key and a numbered key, strips the quoting and refuses a line it cannot read with `file:line`, `test/frontmatter.test.js` proves each shape and each refusal, and `test/content.test.js` reads that one module instead of a second copy of the grammar.
 - settle the content schema: the fields a page carries and the keys it may leave out are read from section 11 of the plan, `type` is a closed set beside `status`, the dotted key is decided as a named group or a numbered image pair, and `content/guides/one-step-one-commit.md` is the first guide, so the guide half is held by a file instead of a sentence.
 - pin `marked` at an exact version and commit the lockfile with it, because the plan promises one dependency and a range is a version nobody pinned.
 - refuse a commit that stages no changelog line, with a hook armed by `npm run hooks` and a test that runs it in a throwaway repository.

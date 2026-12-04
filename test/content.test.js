@@ -7,6 +7,11 @@
 // It reads tracked files and nothing else. `.clinerules/` is excluded and untracked - `node
 // rundown.mjs guard` proves it - so CI could not read it, and a test that quoted it would pass here
 // and fail in the checkout.
+//
+// The front matter is read by `src/frontmatter.js` and not by a copy of the grammar kept here: a
+// second reader is a second answer to one question, and the parser the build will use is the one to
+// hold a page to. `test/frontmatter.test.js` proves that module on its own terms; this file proves
+// every page under `content/` meets it.
 
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -14,30 +19,14 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { parseFrontMatter } from '../src/frontmatter.js';
+
 const SITE = readFileSync(new URL('../content/site.md', import.meta.url), 'utf8');
 const PLAN = readFileSync(new URL('../docs/plan.md', import.meta.url), 'utf8');
 const README = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
 const CONTENT = fileURLToPath(new URL('../content/', import.meta.url));
 
-/** The front matter of a content file: the flat `key: value` lines between the two `---` fences. */
-function frontMatter(markdown, name) {
-  const fence = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(markdown);
-  assert.ok(fence !== null, `${name} does not open with a \`---\` fence and close one`);
-  const fields = new Map();
-  for (const line of fence[1].split(/\r?\n/)) {
-    if (line.trim() === '') continue;
-    const pair = /^([a-z][a-z0-9_]*(?:\.[a-z0-9_]+)*):\s*(.*)$/.exec(line);
-    assert.ok(pair !== null, `${name} holds \`${line}\`, which is not a flat \`key: value\` line`);
-    const value = pair[2].trim();
-    // Section 11 writes a value quoted (`status: "in-development"`). The quote is the file's
-    // punctuation, not part of the word, so the field holds what a reader would say out loud.
-    const quoted = /^"([^"]*)"$/.exec(value);
-    fields.set(pair[1], quoted === null ? value : quoted[1]);
-  }
-  return fields;
-}
-
-const FIELDS = frontMatter(SITE, 'content/site.md');
+const FIELDS = parseFrontMatter(SITE, { file: 'content/site.md' }).fields;
 const PITCH = FIELDS.get('summary');
 
 test('content/site.md names the identity', () => {
@@ -96,7 +85,8 @@ function projects() {
     .sort()
     .map((file) => ({
       file,
-      fields: frontMatter(readFileSync(join(PROJECTS, file), 'utf8'), `content/projects/${file}`),
+      fields: parseFrontMatter(readFileSync(join(PROJECTS, file), 'utf8'), { file: `content/projects/${file}` })
+        .fields,
     }));
 }
 
@@ -137,9 +127,8 @@ test('every project page is named for its slug, and carries the fields section 1
       /^(true|false)$/,
       `content/projects/${file} says \`featured: ${fields.get('featured')}\`, which is not true or false`,
     );
-    assert.match(
-      fields.get('tags'),
-      /^\[[^\]]+\]$/,
+    assert.ok(
+      Array.isArray(fields.get('tags')) && fields.get('tags').length > 0,
       `content/projects/${file} does not hold its tags as one inline list`,
     );
   }
@@ -274,7 +263,7 @@ function guides() {
     .sort()
     .map((file) => {
       const text = readFileSync(join(GUIDES, file), 'utf8');
-      return { file, text, fields: frontMatter(text, `content/guides/${file}`) };
+      return { file, text, fields: parseFrontMatter(text, { file: `content/guides/${file}` }).fields };
     });
 }
 
@@ -342,12 +331,15 @@ test('a date is YYYY-MM-DD, and a tag is one lowercase word', () => {
     ...guides().map(({ file, fields }) => ({ where: `content/guides/${file}`, fields })),
   ];
   for (const { where, fields } of pages) {
-    const tags = fields.get('tags') ?? '';
-    assert.match(
-      tags,
-      /^\[[a-z0-9-]+(?:, [a-z0-9-]+)*\]$/,
-      `${where} holds \`tags: ${tags}\`, and a tag is one lowercase word with dashes for spaces`,
-    );
+    const tags = fields.get('tags') ?? [];
+    assert.ok(Array.isArray(tags) && tags.length > 0, `${where} holds no \`tags:\` list, and a card filters by one`);
+    for (const tag of tags) {
+      assert.match(
+        tag,
+        /^[a-z0-9-]+$/,
+        `${where} holds the tag \`${tag}\`, and a tag is one lowercase word with dashes for spaces`,
+      );
+    }
   }
   for (const { file, fields } of guides()) {
     for (const key of ['published', 'updated']) {
