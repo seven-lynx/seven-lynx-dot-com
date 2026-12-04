@@ -1,6 +1,42 @@
 # seven-lynx
 
-Create a polished, dark-themed portfolio that presents two kinds of work equally well:
+Software and guides, presented equally well. A dark, static portfolio that makes it obvious
+what was built, what a visitor can do with it, and where to go next.
 
-The plan is `docs/plan.md`. The record is `node rundown.mjs brief`, and every verb reads
-the show in `.rundown/`, which is local to this clone and never committed.
+## The tour
+
+- `docs/plan.md` - the design, the content model, the chosen implementation, and the roadmap.
+  Normative: it is where a rule about the site lives.
+- `content/projects/<slug>.md`, `content/guides/<slug>.md` - the work. Front matter, a blank
+  line, then the page as markdown. Adding work is adding a file.
+- `src/` - the build. Node 22 or newer, ESM, one dependency (`marked`) pinned exactly.
+- `test/` - `node --test`. Every step in the plan proves itself with a file here;
+  `test/plan.test.js` is the first, and it fails if the plan doc leaves this repository.
+- `.rundown/` - this clone's plan record. Local only, never committed.
+
+## Build it
+
+```powershell
+node src/build.js      # content/ -> dist/
+npm test               # the suite
+node src/serve.js      # preview dist/ on a local port
+```
+
+Those three commands are the shape the plan builds toward. Today only `npm test` exists: the
+build arrives with `01-foundation/08-build-whole-tree-dist`, and the preview server with
+`04-publishing/01-add-local-preview-server`. `npm test` is `node --test`, and it is green from
+the first commit.
+
+## The record
+
+The plan is a document; the steps are local. `node rundown.mjs brief` prints the one step to do
+now, its `Verify:` command, and the skills its words route to. `node rundown.mjs done <id>
+--verify` runs that command, records the event, and lands the diff as one commit.
+
+`.rundown/` holds that record and is excluded from git, so a clone starts with a clean tree and
+an empty log. `node rundown.mjs doctor` checks the record; `node rundown.mjs guard` proves that
+neither the record nor the guidance can be committed.
+
+## Licence
+
+MIT.
