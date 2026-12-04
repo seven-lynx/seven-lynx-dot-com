@@ -23,6 +23,7 @@ that field from then on.
 
 - pin `marked` at an exact version and commit the lockfile with it, because the plan promises one dependency and a range is a version nobody pinned.
 - refuse a commit that stages no changelog line, with a hook armed by `npm run hooks` and a test that runs it in a throwaway repository.
+- file findings as issues by default, with a template that asks for the command and its output and a ladder written into the plan so a clone without the rules still knows what to do.
 
 ### Changed
 

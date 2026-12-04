@@ -449,3 +449,26 @@ Set practical quality targets:
 - [ ] The site has a simple, repeatable publishing process.
 
 **Recommended first release:** a strong home page, a Work listing with a few carefully documented projects, a Guides index with several useful articles, and complete About and Contact pages. A focused, finished portfolio will make a stronger impression than a large site filled with empty sections.
+
+## 18. Working agreements
+
+The rules that are not about how the site looks, and that are the ones most likely to be re-decided by
+accident. They are written here as well as in `.clinerules/` because the rules are local to a clone
+and this file is committed.
+
+### A finding is fixed, stepped, or filed
+
+A typo, a wrong word, a line the step owns: fixed in that step's diff, and named in the commit. A
+defect with a `Verify:` that can fail, in a segment that exists: a new step in that segment. Anything
+else a run noticed and did not fix: a GitHub issue on `seven-lynx/seven-lynx-dot-com`, filed before
+the turn ends.
+
+The third row is the default and not the exception: out of scope is not out of sight. A note in
+`.rundown/events.jsonl` is how the body is drafted and how the issue number gets back into the
+record. It is never where a finding stops, because the log is local to one clone and a reader
+without this machine cannot open it.
+
+The body carries the `file:line` it was found at, the command that showed it, and the output verbatim.
+A number carries its corpus and its date, or the issue is a wish with a form around it. Dedupe is a
+search before a title is typed, `.github/ISSUE_TEMPLATE/` asks for those three fields at the point of
+writing, and a finding about another repository's surface is filed there instead of here.
