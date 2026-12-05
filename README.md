@@ -26,16 +26,18 @@ npm test               # the suite
 node src/serve.js      # preview dist/ on a local port
 ```
 
-`node src/build.js` writes `dist/work/<slug>/index.html` for every page in `content/projects/`,
-prints each file it wrote with the count, and stops on a page it cannot print with the `file:key`
-to fix. Every page carries the shell - the site's name and the four links in a header, a main, and
-a footer holding the identity and the pitch - and every link in it is built by `url()`, so
-`node src/build.js --base /seven-lynx-dot-com/` writes the same tree with every link under that
-path: a GitHub project page is served from there until a `CNAME` names a domain, and the default
-`/` is what a preview of `dist/` wants. A flag the command does not have is refused with one line
-rather than ignored. Two commands are still owed: `content/guides/` gets its page with
-`renderGuidePage` in `02-pages/04-build-guides-index-guide-page`, and `node src/serve.js` with
-`04-publishing/01-add-local-preview-server`. `npm test` is `node --test`, and it is green from
+`node src/build.js` writes `dist/index.html` and `dist/work/<slug>/index.html` for every page in
+`content/projects/`, prints each file it wrote with the count, and stops on a page it cannot print
+with the `file:key` to fix. The home page is section 6 of the plan: the identity as its `h1`, the
+pitch, the two actions, the strip of the one to three projects that say `featured: "true"`, the
+guides the page selects and one next step. Every page carries the shell - the site's name and the
+four links in a header, a main, and a footer holding the identity and the pitch - and every link in
+it is built by `url()`, so `node src/build.js --base /seven-lynx-dot-com/` writes the same tree with
+every link under that path: a GitHub project page is served from there until a `CNAME` names a
+domain, and the default `/` is what a preview of `dist/` wants. A flag the command does not have is
+refused with one line rather than ignored. Two commands are still owed: `content/guides/` gets its
+page with `renderGuidePage` in `02-pages/04-build-guides-index-guide-page`, and `node src/serve.js`
+with `04-publishing/01-add-local-preview-server`. `npm test` is `node --test`, and it is green from
 the first commit.
 
 ## The record

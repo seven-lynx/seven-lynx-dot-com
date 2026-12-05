@@ -127,6 +127,23 @@ Use a short introduction and link to the full About page. Focus on what you work
 
 End with one useful next step: browse projects, read guides, or contact you. Avoid repeating every navigation link as a final block.
 
+### What is set, and what is owed
+
+`02-pages/02` set four of the five parts above, and they are `src/render.js`'s. `renderHero` prints
+the identity as the page's one `h1`, the pitch and the two actions this section names;
+`renderProjectCard` prints every page carrying `featured: "true"`, in the order the build read them,
+with its name linking `/work/<slug>/`, its summary, its status word, its tags and a `card-preview`
+slot that `renderImageFigure` fills from `images.1` in `02-pages/03`; `renderGuideCard` prints the
+guides - the ones the file marks `featured: "true"` first, then the most recent, three at most,
+because a small set is three - and `renderHomePage` joins them, with `node src/build.js` writing the
+page as `dist/index.html`. The closing block is one link to `/contact/`, which is the route the hero
+does not already offer, and the title is the site's one word rather than the site name twice.
+
+Part 4 is not among them. `content/site.md` carries no introduction for an about preview, and
+`/about/` has no words until `02-pages/05`, so the home page does not print the pitch a second time
+to fill the gap: `02-pages/05` owes the preview on the day the About page has something to preview.
+Until then a card carries the placeholder and no image, because `images.1` is `02-pages/03`'s.
+
 ## 7. Software portfolio
 
 The `/work` page should let visitors scan and filter projects without needing to open each one.
@@ -396,11 +413,12 @@ build from versioned content: `content/projects/*.md` and `content/guides/*.md` 
 - **Dependencies:** one, `marked`, pinned to an exact version. It renders markdown and has no
   transitive dependencies; everything else - front matter, routing, the search index, the
   sitemap, the link check - is a module in `src/` with a `node:test` suite beside it.
-- **Build:** `node src/build.js` reads `content/`, writes `dist/` and prints what it wrote: one
-  `dist/work/<slug>/index.html` per page in `content/projects/`, and `dist/guides/<slug>/index.html`
-  once the guide page brings `renderGuidePage`. A page the parser or the renderer refuses stops the
-  build before any file is written, so a failed build leaves `dist/` as it was rather than as half a
-  site. `npm test` is `node --test`, so every step in the plan proves itself with a test file.
+- **Build:** `node src/build.js` reads `content/`, writes `dist/` and prints what it wrote:
+  `dist/index.html` for the home page, one `dist/work/<slug>/index.html` per page in
+  `content/projects/`, and `dist/guides/<slug>/index.html` once the guide page brings
+  `renderGuidePage`. A page the parser or the renderer refuses stops the build before any file is
+  written, so a failed build leaves `dist/` as it was rather than as half a site. `npm test` is
+  `node --test`, so every step in the plan proves itself with a test file.
 - **Presentation:** plain CSS with custom properties. No framework, no bundler, no utility
   classes. Page templates are functions in `src/render.js` that return strings, and the title a
   page prints is its own name and the site name, in that order, joined by ` - `: a tab names the

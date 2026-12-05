@@ -2,11 +2,13 @@
 // wrote, because `docs/plan.md` section 12 says the command prints what it wrote and a build that
 // says nothing is a build nobody can check.
 //
-// What is built today, and what is still owed. One `dist/work/<slug>/index.html` per page in
-// `content/projects/`, rendered by `renderProjectPage`. The guide half is not here: there is no
-// `renderGuidePage` until the guide page lands in `02-pages/04`, and writing a guide through the
-// project template would print the wrong words instead of failing. The home page, the two indexes,
-// the about page and the 404 arrive with `02-pages/02`-`05`, and the stylesheet with `02-pages/06`.
+// What is built today, and what is still owed. `dist/index.html`, the home page, rendered by
+// `renderHomePage`; and one `dist/work/<slug>/index.html` per page in `content/projects/`, rendered
+// by `renderProjectPage`. The guide half is not here: there is no `renderGuidePage` until the guide
+// page lands in `02-pages/04`, and writing a guide through the project template would print the
+// wrong words instead of failing - so `content/guides/` is read for the cards the home page shows
+// and for nothing else. The two indexes, the about page and the 404 arrive with `02-pages/03`-`05`,
+// and the stylesheet with `02-pages/06`.
 // Every page carries the shell - a header, a main and a footer - and every link in it is built by
 // `url()`, so `--base` is the one thing that moves them all: `node src/build.js` at the root, and
 // `node src/build.js --base /seven-lynx-dot-com/` for a project page on GitHub Pages.
@@ -22,13 +24,16 @@ import { dirname, join, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { parseFrontMatter } from './frontmatter.js';
-import { renderProjectPage } from './render.js';
+import { renderHomePage, renderProjectPage } from './render.js';
 
 /** The site's own page, which every page title carries the name of. */
 const SITE = 'site.md';
 
-/** The one directory a page is read from today. `guides/` waits for `renderGuidePage`. */
+/** The directory the work is read from: one page per file, and the strip the home page selects from. */
 const PROJECTS = 'projects';
+
+/** The directory the guides are read from: cards on the home page today, their own pages in `02-pages/04`. */
+const GUIDES = 'guides';
 
 /** A tree the build cannot work from: no site page, or no work to write. */
 export class BuildError extends Error {
@@ -61,10 +66,15 @@ function readPage(path) {
 }
 
 /**
- * `content/` into `dist/`: the site page, then one page per project, and the paths written, in the
+ * `content/` into `dist/`: the home page, then one page per project, and the paths written, in the
  * order they were written. Every page is rendered before the first file is written, so a refusal
  * costs nothing on disk. `base` is the path the site is served under, and it reaches every link in
  * every page through `url()`.
+ *
+ * `content/guides/` is read only when it is there, because the guide cards on the home page are the
+ * one thing this build shows of the guides before `02-pages/04` gives them pages of their own. The
+ * work is not optional: the strip is section 6's, and a tree with nothing featured is refused by the
+ * renderer rather than built without it.
  */
 export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/' } = {}) {
   const sitePath = join(contentRoot, SITE);
@@ -73,10 +83,21 @@ export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/
   }
   const site = readPage(sitePath);
 
-  const rendered = pages(contentRoot, PROJECTS).map(({ slug, path }) => ({
-    out: join(outRoot, 'work', slug, 'index.html'),
-    html: renderProjectPage(readPage(path), { site, base }),
-  }));
+  const projects = pages(contentRoot, PROJECTS).map(({ slug, path }) => ({ slug, page: readPage(path) }));
+  const guides = existsSync(join(contentRoot, GUIDES))
+    ? pages(contentRoot, GUIDES).map(({ path }) => readPage(path))
+    : [];
+
+  const rendered = [
+    {
+      out: join(outRoot, 'index.html'),
+      html: renderHomePage({ site, projects: projects.map(({ page }) => page), guides, base }),
+    },
+    ...projects.map(({ slug, page }) => ({
+      out: join(outRoot, 'work', slug, 'index.html'),
+      html: renderProjectPage(page, { site, base }),
+    })),
+  ];
 
   for (const { out, html } of rendered) {
     mkdirSync(dirname(out), { recursive: true });

@@ -2,8 +2,9 @@
 // the four links section 5 names, the main, the footer with the identity and the pitch - because a
 // page that prints and a page a keyboard cannot walk are the same page from the outside.
 //
-// It is the page suite the rest of `02-pages` appends to: `02-pages/02` puts the home page in it and
-// `02-pages/03` the designed project page, so what is here is the shell and not one page's words.
+// It is the page suite the rest of `02-pages` appends to: `02-pages/02` put the home page in it and
+// `02-pages/03`-`05` the pages still owed, so the shell and the home page are here and the rest is
+// one step away.
 //
 // `url()` is proven here rather than in `test/render.test.js` because a link belongs to a page, and
 // the one thing about a link a test can hold is what it points at: the base the site is served under
@@ -21,9 +22,15 @@ import {
   PRIMARY,
   RenderError,
   renderFooter,
+  renderGuideCard,
   renderHeader,
+  renderHero,
+  renderHomePage,
   renderPrimaryNav,
+  renderProjectCard,
   renderProjectPage,
+  renderStatusBadge,
+  renderTagList,
   url,
 } from '../src/render.js';
 
@@ -201,6 +208,317 @@ test('the navigation alone is the four links, so a page can print it without a h
       '</nav>',
     ].join('\n'),
     'the navigation is one list of four links, in order, and nothing else',
+  );
+});
+
+// The home page (`02-pages/02`). Section 6 is the design and this is where the page it describes is
+// held: the hero with its two actions, the strip of one to three featured projects, the guides the
+// page selects, and one closing action. Every fixture is a string handed to `src/frontmatter.js`, so
+// a card held here is the card the build prints.
+
+/** One project page, with the fields its card prints and `overrides` winning over the defaults. */
+function projectPage(slug, overrides = {}) {
+  const fields = {
+    title: `"${slug}"`,
+    slug: `"${slug}"`,
+    summary: `"One sentence about ${slug}."`,
+    status: '"in-development"',
+    type: '"cli"',
+    featured: '"false"',
+    tags: '[cli, image-generation]',
+    ...overrides,
+  };
+  const file = `content/projects/${slug}.md`;
+  return { file, ...parseFrontMatter(frontMatter(fields), { file }) };
+}
+
+/** One guide page, with the fields its card prints. */
+function guidePage(slug, overrides = {}) {
+  const fields = {
+    title: `"${slug}"`,
+    slug: `"${slug}"`,
+    summary: `"One sentence about ${slug}."`,
+    published: '"2026-12-04"',
+    featured: '"false"',
+    tags: '[workflow, git]',
+    reading_time: '"4"',
+    table_of_contents: '"true"',
+    ...overrides,
+  };
+  const file = `content/guides/${slug}.md`;
+  return { file, ...parseFrontMatter(frontMatter(fields), { file }) };
+}
+
+/** Those fields as the block a page writes: the fence, one `key: value` per line, the closing fence. */
+function frontMatter(fields) {
+  return ['---', ...Object.entries(fields).map(([key, value]) => `${key}: ${value}`), '---', ''].join('\n');
+}
+
+/** Three projects, two of them featured, so a strip can be told from a list of all the work. */
+const HOUNDMIND = projectPage('houndmind', {
+  title: '"HoundMind"',
+  status: '"released"',
+  type: '"application"',
+  featured: '"true"',
+});
+const ROAM = projectPage('roam');
+const SKYHOOK = projectPage('skyhook', {
+  title: '"Skyhook"',
+  status: '"released"',
+  type: '"application"',
+  featured: '"true"',
+});
+
+/** Two guides, the older one featured, so the two halves of the selection rule can be told apart. */
+const OLDER = guidePage('one-step-one-commit', {
+  title: '"One step, one commit"',
+  published: '"2026-11-02"',
+  featured: '"true"',
+});
+const NEWER = guidePage('a-guide-that-is-newer', { title: '"A guide that is newer"', published: '"2026-12-04"' });
+
+/** The home page at the root, and the same page under the path a deployed site is served from. */
+const HOME = renderHomePage({ site: SITE, projects: [HOUNDMIND, ROAM, SKYHOOK], guides: [NEWER, OLDER] });
+const HOME_SERVED = renderHomePage({
+  site: SITE,
+  projects: [HOUNDMIND, ROAM, SKYHOOK],
+  guides: [NEWER, OLDER],
+  base: BASE,
+});
+
+test('the hero is the identity, the pitch and the two actions section 6 names', () => {
+  assert.ok(
+    HOME.includes('<h1 id="hero-title">seven-lynx</h1>'),
+    'the hero prints no h1, so the page has no title in its outline',
+  );
+  assert.ok(
+    HOME.includes('<p class="pitch">Software and guides, presented equally well.</p>'),
+    'the hero does not state the one line content/site.md carries',
+  );
+  assert.ok(
+    HOME.includes('<a class="action" href="/work/">Explore my work</a><a class="action" href="/guides/">Read the guides</a>'),
+    'the hero does not offer the two actions, in the order section 6 states them',
+  );
+  for (const action of ['**Explore my work**', '**Read the guides**']) {
+    assert.ok(
+      PLAN.includes(action),
+      `the hero prints ${action}, and section 6 names no such action, so the block invented one`,
+    );
+  }
+  assert.equal([...HOME.matchAll(/<h1\b/g)].length, 1, 'the page prints two h1s, so its outline has two tops');
+});
+
+test('the featured strip is the one to three pages that say featured, as cards', () => {
+  assert.ok(PLAN.includes('Show one to three featured projects'), 'section 6 no longer says how many the strip holds');
+  assert.ok(
+    HOME.includes('<h2 id="featured-title">Featured software</h2>'),
+    'the strip has no heading, so a reader meets cards with nothing naming them',
+  );
+  assert.equal(
+    [...HOME.matchAll(/<article class="project-card">/g)].length,
+    2,
+    'the strip is not the pages carrying `featured: "true"`, and section 6 shows one to three of them',
+  );
+  assert.ok(HOME.includes('<h3><a href="/work/houndmind/">HoundMind</a></h3>'), 'a card does not link the name to its page');
+  assert.ok(
+    HOME.includes('<p class="summary">One sentence about houndmind.</p>'),
+    'a card does not print the summary the file carries',
+  );
+  assert.ok(
+    HOME.includes(renderStatusBadge('released')),
+    'a card prints a status of its own instead of the word the file wrote',
+  );
+  assert.ok(
+    HOME.includes(renderTagList(['cli', 'image-generation'])),
+    'a card prints the tags another way than the page does, so one field has two renderings',
+  );
+  assert.ok(
+    HOME.includes('<div class="card-preview" data-type="application" aria-hidden="true"></div>'),
+    'a card has no preview slot, and section 6 asks for a preview or a designed placeholder',
+  );
+  assert.ok(!HOME.includes('/work/roam/'), 'a project the file does not feature is in the strip');
+  assert.ok(
+    HOME.indexOf('HoundMind') < HOME.indexOf('Skyhook'),
+    'the strip re-sorted the work, so its order is not the one the build read',
+  );
+});
+
+test('the selected guides are the featured ones first, then the newest, three at most', () => {
+  assert.ok(
+    HOME.includes('<h2 id="guides-title">Selected guides</h2>'),
+    'the guides block has no heading, so the section is unnamed',
+  );
+  assert.ok(
+    HOME.includes('<h3><a href="/guides/one-step-one-commit/">One step, one commit</a></h3>'),
+    'a guide card does not link the title to the guide',
+  );
+  assert.ok(
+    HOME.indexOf('One step, one commit') < HOME.indexOf('A guide that is newer'),
+    'a featured guide did not lead the list, so the selection ignored the word the file wrote',
+  );
+  assert.ok(
+    HOME.includes('<time datetime="2026-11-02">2026-11-02</time>'),
+    'a guide card prints no date, and section 6 asks for the publication date',
+  );
+  assert.ok(
+    HOME.includes('<span class="reading-time">4 min read</span>'),
+    'a guide card prints the reading time as written rather than as a number of minutes',
+  );
+
+  const four = [1, 2, 3, 4].map((day) =>
+    guidePage(`guide-${day}`, { title: `"Guide ${day}"`, published: `"2026-12-0${day}"` }),
+  );
+  const home = renderHomePage({ site: SITE, projects: [HOUNDMIND], guides: four });
+  assert.equal(
+    [...home.matchAll(/<article class="guide-card">/g)].length,
+    3,
+    'the block printed more than three guides, and section 6 asks for a small set',
+  );
+  assert.ok(
+    home.includes('Guide 4') && !home.includes('Guide 1'),
+    'the three are not the newest ones, so the list is not the recent set it says it is',
+  );
+});
+
+test('a site with no guide prints no guides block, and still ends on its one next step', () => {
+  const home = renderHomePage({ site: SITE, projects: [HOUNDMIND] });
+  assert.ok(
+    !home.includes('Selected guides'),
+    'the block is printed with nothing in it, which is an empty box a reader scrolls past',
+  );
+  assert.ok(
+    home.includes('<a class="action" href="/contact/">Get in touch</a>'),
+    'the page ends without the one next step section 6 asks for',
+  );
+});
+
+test('the home page is the three landmarks, and its headings nest', () => {
+  assert.match(HOME, /^<!doctype html>\n<html lang="en">\n/, 'the page does not open on its doctype and language');
+  assert.ok(HOME.includes('<title>seven-lynx</title>'), 'the title says the site name twice, or says something else');
+  assert.ok(
+    HOME.includes('<meta name="description" content="Software and guides, presented equally well.">'),
+    'the head carries no description, so a search result prints the URL instead',
+  );
+  const order = ['<header class="site-header">', '<main>', '</main>', '<footer class="site-footer">'];
+  const positions = order.map((part) => HOME.indexOf(part));
+  assert.ok(!positions.includes(-1), 'a landmark is missing, so the home page is not the shell every page is');
+  assert.deepEqual(
+    [...positions].sort((a, b) => a - b),
+    positions,
+    'the page prints its header, main and footer out of order, so the tab order is not the reading order',
+  );
+  assert.ok(
+    HOME.indexOf('<h2 id="featured-title">') < HOME.indexOf('<h3>'),
+    'a card heading comes before the section heading it sits inside, so the outline is inverted',
+  );
+});
+
+test('every link on the home page is built under the base', () => {
+  assert.deepEqual(
+    links(HOME_SERVED),
+    [
+      BASE,
+      `${BASE}work/`,
+      `${BASE}guides/`,
+      `${BASE}about/`,
+      `${BASE}contact/`,
+      `${BASE}work/`,
+      `${BASE}guides/`,
+      `${BASE}work/houndmind/`,
+      `${BASE}work/skyhook/`,
+      `${BASE}guides/one-step-one-commit/`,
+      `${BASE}guides/a-guide-that-is-newer/`,
+      `${BASE}contact/`,
+    ],
+    'a link on the home page is not built by url(), so it is a path that breaks on the first deploy',
+  );
+  assert.deepEqual(
+    links(HOME),
+    [
+      '/',
+      '/work/',
+      '/guides/',
+      '/about/',
+      '/contact/',
+      '/work/',
+      '/guides/',
+      '/work/houndmind/',
+      '/work/skyhook/',
+      '/guides/one-step-one-commit/',
+      '/guides/a-guide-that-is-newer/',
+      '/contact/',
+    ],
+    'at the root the same links are written from `/`, and nothing else is printed',
+  );
+});
+
+test('a card prints a title that is markup as text', () => {
+  const home = renderHomePage({
+    site: SITE,
+    projects: [projectPage('x', { title: '"<script>alert(1)</script>"', featured: '"true"' })],
+  });
+  assert.ok(
+    home.includes('<h3><a href="/work/x/">&lt;script&gt;alert(1)&lt;/script&gt;</a></h3>'),
+    'a field is text, so a `<` in it is printed and not parsed',
+  );
+  assert.ok(!home.includes('<script>alert(1)</script>'), 'a project title reached the page as markup');
+});
+
+/** The refusal a card earns, as the words it is refused in: a card with a blank in it is the defect. */
+function cardRefusal(render, page) {
+  try {
+    render(page);
+  } catch (error) {
+    if (error instanceof RenderError) return error.message;
+    throw error;
+  }
+  return assert.fail('the card rendered, and this renderer prints no blank where a word should be');
+}
+
+test('the home page and its cards refuse what they cannot print', () => {
+  assert.throws(
+    () => renderHomePage({ site: SITE, projects: [ROAM] }),
+    {
+      name: 'RenderError',
+      message:
+        'renderHomePage: no page in content/projects/ carries `featured: "true"`, and section 6 shows one to three of them',
+    },
+    'a tree with nothing featured printed a strip with nothing in it',
+  );
+  assert.throws(
+    () => renderHomePage({ projects: [HOUNDMIND] }),
+    {
+      name: 'RenderError',
+      message: 'renderHomePage: no site page was passed (content/site.md), and the home page prints the identity',
+    },
+  );
+  assert.throws(
+    () => renderHero({}),
+    {
+      name: 'RenderError',
+      message: 'renderHero: no site page was passed (content/site.md), and the hero prints the identity and the pitch',
+    },
+  );
+  for (const [render, message] of [
+    [renderProjectCard, 'renderProjectCard: the project page carries no `file`, and a refusal has to say where to fix it'],
+    [renderGuideCard, 'renderGuideCard: the guide page carries no `file`, and a refusal has to say where to fix it'],
+  ]) {
+    assert.throws(() => render({}), { name: 'RenderError', message }, 'a card refused without saying where to fix it');
+  }
+
+  const noSlug = projectPage('x', { featured: '"true"' });
+  noSlug.fields.delete('slug');
+  assert.equal(
+    cardRefusal(renderProjectCard, noSlug),
+    'content/projects/x.md: carries no `slug:`, and the card links to the page by it',
+    'a card that cannot link its page stopped without naming the key that is missing',
+  );
+
+  const noDate = guidePage('x');
+  noDate.fields.delete('published');
+  assert.equal(
+    cardRefusal(renderGuideCard, noDate),
+    'content/guides/x.md: carries no `published:`, and the card says when the guide was published',
   );
 });
 
