@@ -897,16 +897,18 @@ hands a hand-written tree each of the four breaks, so every reason is proved by 
 
 ## 17. Launch checklist
 
-- [ ] Home page clearly explains what the portfolio contains.
-- [ ] Featured projects have accurate statuses and working links.
-- [ ] Guides have clear titles, summaries, and readable layouts.
-- [ ] Every image has appropriate alternative text or is marked decorative.
-- [ ] Keyboard focus is visible throughout the site.
-- [ ] Pages work at mobile, tablet, and desktop widths.
-- [ ] Contrast and reduced-motion behavior have been checked.
-- [ ] Page titles, descriptions, and not-found behavior are in place.
-- [ ] Contact route works and does not expose unfinished placeholder content.
-- [ ] The site has a simple, repeatable publishing process.
+- [x] Home page clearly explains what the portfolio contains - `src/render.js` writes the site's name, its pitch, the selected work and the selected guides as one page, and `test/pages.test.js` holds each of those parts on `dist/index.html`.
+- [x] Featured projects have accurate statuses and working links - `content/projects/` carries one page per project, `test/content.test.js` holds each `status` to one of the four words section 11 names, and `src/links.js` resolves every link the pages print.
+- [x] Guides have clear titles, summaries, and readable layouts - `content/guides/` holds four pages whose fields and `##` headings `test/content.test.js` holds, and `test/styles.test.js` proves every class a guide page prints is dressed by the one sheet.
+- [x] Every image has appropriate alternative text or is marked decorative - `test/pages.test.js` refuses an `images.N.path` with no `images.N.alt` beside it, and `test/a11y.test.js` reads every `img` a build wrote; no page prints a figure today because the content tree holds no picture, so section 15's policy is what keeps the next one honest.
+- [x] Keyboard focus is visible throughout the site - `src/styles.css` prints one `:focus-visible` ring in the accent and never removes it, and `test/a11y.test.js` proves the skip link is the first tab stop on every page.
+- [x] Pages work at mobile, tablet, and desktop widths - `src/styles.css` grows the layout in the breakpoints section 10 names, written narrowest first, and `test/styles.test.js` reads them out of the sheet.
+- [x] Contrast and reduced-motion behavior have been checked - `test/a11y.test.js` computes the ratio of every pair from the sheet's own `:root` tokens, and refuses a `transition`, an `animation` or a `@keyframes` outside the one `prefers-reduced-motion` guard.
+- [x] Page titles, descriptions, and not-found behavior are in place - `src/render.js` writes one `<title>` and one description per page, `test/pages.test.js` holds both, and `test/build.test.js` holds `dist/404.html` beside them.
+- [x] Contact route works and does not expose unfinished placeholder content - `content/contact.md` offers an address, `src/render.js` turns it into an action, and `test/content.test.js` refuses the page if it offers neither of the two ways in.
+- [x] The site has a simple, repeatable publishing process - `.github/workflows/pages.yml` builds `dist/` on a push to `main` and hands it to Pages, and `test/publish.test.js` holds that build line and the two permissions it runs under.
+
+All ten were closed on 2026-12-05, against the tree at `b87d16d`: `npm test` runs 217 tests and all 217 pass, `node src/build.js --base /seven-lynx-dot-com/ --origin https://seven-lynx.github.io` writes 22 files, and `node src/links.js` reads 16 pages with 230 internal links and finds none broken. The list is a claim about the tree rather than a promise about it, so `test/plan.test.js` reads it: an unticked box, a line that names no file, or a citation this tree has not got is a red suite.
 
 **Recommended first release:** a strong home page, a Work listing with a few carefully documented projects, a Guides index with several useful articles, and complete About and Contact pages. A focused, finished portfolio will make a stronger impression than a large site filled with empty sections.
 

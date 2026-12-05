@@ -8,8 +8,10 @@
 // rather than against `.rundown/`, which is local: CI clones the repository and not the record.
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 const PLAN = readFileSync(new URL('../docs/plan.md', import.meta.url), 'utf8');
 const README = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
@@ -58,5 +60,38 @@ test('both pages are ASCII, because a mangled dash is a defect a reader sees', (
     const found = [...text].filter((char) => char.codePointAt(0) > 0x7f);
     const kinds = [...new Set(found)].join(' ');
     assert.equal(found.length, 0, `${name} holds ${found.length} non-ASCII character(s): ${kinds}`);
+  }
+});
+
+// `04-publishing/05`: section 17 is the launch checklist, and a checklist of open boxes in a repository
+// that says it is finished is a list nobody read. Each line is closed and each line names the file that
+// proves it, because a tick with nothing behind it is the same claim as no tick at all - and the one
+// thing this file can check is that the citation resolves in the tree it lands in.
+
+/** Section 17's own body, between its heading and the next one, so a box written elsewhere is not a box here. */
+function launchChecklist() {
+  const at = PLAN.indexOf('## 17. Launch checklist');
+  assert.notEqual(at, -1, 'docs/plan.md has no `## 17. Launch checklist` heading, so the checklist cannot be read');
+  const next = PLAN.indexOf('\n## ', at);
+  const body = PLAN.slice(at, next === -1 ? undefined : next);
+  return [...body.matchAll(/^- \[(.)\] (.+)$/gm)].map((match) => ({ box: match[1], line: match[2] }));
+}
+
+test('every line of the launch checklist is closed, and names the file that proves it', () => {
+  const lines = launchChecklist();
+  assert.ok(lines.length >= 10, `section 17 holds ${lines.length} line(s), and the checklist it states has ten`);
+  const root = fileURLToPath(new URL('../', import.meta.url));
+  for (const { box, line } of lines) {
+    assert.equal(box, 'x', `docs/plan.md section 17 still ships an open box: ${line}`);
+    const cited = [...line.matchAll(/`([^`]+)`/g)]
+      .map((match) => match[1])
+      .filter((token) => /^(test|src|content|docs|\.github)\//.test(token));
+    assert.notEqual(cited.length, 0, `section 17's "${line}" names no test or file, so nobody can check it`);
+    for (const token of cited) {
+      assert.ok(
+        existsSync(join(root, token.replace(/\/$/, ''))),
+        `section 17's "${line}" names \`${token}\`, and the tree this test runs in has not got it`,
+      );
+    }
   }
 });

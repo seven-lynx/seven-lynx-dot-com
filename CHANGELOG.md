@@ -62,6 +62,8 @@ that field from then on.
 
 ### Docs
 
+- close the plan's launch checklist, and make the closing something a reader can check: `docs/plan.md` section 17 ticks all ten lines, each one naming the file that proves it, and states the day and the corpus they were closed against - the tree at `b87d16d`, 217 tests, 22 files written, 16 pages and 230 internal links with none broken - rather than the word ready; `test/plan.test.js` reads that section itself and fails on an unticked box, on a line that names no file, or on a citation this tree has not got, so the list cannot drift back to unchecked while the tree says otherwise; the gate was seen red on the ten open boxes first (`docs/plan.md section 17 still ships an open box: Home page clearly explains what the portfolio contains.`), and `npm test` 216 -> 217.
+
 - repair the plan doc: the double-encoded dashes it was adopted with, the trailing slash section 5 and section 12 disagreed about, Phase 0 in the roadmap, and the changelog and licence rules in a working-agreements section.
 - name the template functions in section 13 the way section 12 builds them, so the design doc stops describing components this repository does not have.
 
