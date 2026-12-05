@@ -106,7 +106,10 @@ so `--base /seven-lynx-dot-com/` previews the deployed tree where it answers; it
 wrote and rebuilds nothing. The push itself is `.github/workflows/pages.yml`, and it runs that same line -
 `npm ci`, then the build with `--base /seven-lynx-dot-com/ --origin https://seven-lynx.github.io`, then
 `dist/` uploaded as the Pages artifact and deployed - so the address this paragraph types is the address
-the workflow types. `node src/links.js` checks that tree: every `href`, every `src` and the one `data-index`
+the workflow types. That push happened on 2026-12-05 at `b1da067`: run 47534086619 built and deployed in
+22 seconds, and the address answers - `/work/`, `/guides/`, `sitemap.xml`, `feed.xml` and `robots.txt`
+all reading 200 and a miss reading 404, which is `--origin` doing its work in the deploy as well as the
+preview. `node src/links.js` checks that tree: every `href`, every `src` and the one `data-index`
 the search is fetched from, resolved against the files beside them, with `--base` and `--origin` handed the
 same two values the build was told - so a link written for the root, a page the build did not write and a
 fragment that names no heading are caught before the host serves them, one line each, one of four reasons,

@@ -720,6 +720,14 @@ build from versioned content: `content/projects/*.md` and `content/guides/*.md` 
   It binds `127.0.0.1` and has no flag that widens it, its responses are `no-store`, and it rebuilds
   nothing and watches nothing: what it serves is the tree `node src/build.js` wrote.
 
+The deploy has run once, and the run is the evidence that bullet was missing. `07-deploy` pushed `main` at
+`b1da067` on 2026-12-05; `pages.yml` built and deployed it as run 47534086619 - build 14s, deploy 8s, both
+jobs green - and the artifact answers at `https://seven-lynx.github.io/seven-lynx-dot-com/`, which is the
+address that line types. The setting this file cannot hold was already written, and that is what made the
+push sufficient: `gh api repos/seven-lynx/seven-lynx-dot-com/pages` reads `"build_type":"workflow"`, so
+`configure-pages`'s `enablement` never had to be paid for. `gh run list --workflow pages.yml` names every
+run since, one per push, which is the sentence section 17 now rests on rather than a file nobody executed.
+
 What was not chosen, and why. A framework (Astro, Eleventy) would move markdown, schemas and
 image resizing into a dependency tree that needs a major migration on a site whose images are
 a handful of screenshots, and it would put a build tool between a person and a page. Hand-
@@ -945,7 +953,7 @@ behind it rather than a rule a command can keep.
 - [x] Contrast and reduced-motion behavior have been checked - `test/a11y.test.js` computes the ratio of every pair from the sheet's own `:root` tokens, and refuses a `transition`, an `animation` or a `@keyframes` outside the one `prefers-reduced-motion` guard.
 - [x] Page titles, descriptions, and not-found behavior are in place - `src/render.js` writes one `<title>` and one description per page, `test/pages.test.js` holds both, and `test/build.test.js` holds `dist/404.html` beside them.
 - [x] Contact route works and does not expose unfinished placeholder content - `content/contact.md` offers an address, `src/render.js` turns it into an action, and `test/content.test.js` refuses the page if it offers neither of the two ways in.
-- [x] The site has a simple, repeatable publishing process - `.github/workflows/pages.yml` builds `dist/` on a push to `main` and hands it to Pages, and `test/publish.test.js` holds that build line and the two permissions it runs under.
+- [x] The site has a simple, repeatable publishing process - `.github/workflows/pages.yml` builds `dist/` on a push to `main` and hands it to Pages, and `test/publish.test.js` holds that build line and the two permissions it runs under; the push at `b1da067` on 2026-12-05 ran it as run 47534086619, build and deploy both green, and the artifact answers at `https://seven-lynx.github.io/seven-lynx-dot-com/` with `/work/`, `/guides/`, `sitemap.xml`, `feed.xml` and `robots.txt` all reading 200 and a miss reading 404, so `gh run list --workflow pages.yml` names a run rather than a promise.
 
 All ten were closed on 2026-12-05, against the tree at `b87d16d`: `npm test` runs 217 tests and all 217 pass, `node src/build.js --base /seven-lynx-dot-com/ --origin https://seven-lynx.github.io` writes 22 files, and `node src/links.js` reads 16 pages with 230 internal links and finds none broken. The list is a claim about the tree rather than a promise about it, so `test/plan.test.js` reads it: an unticked box, a line that names no file, or a citation this tree has not got is a red suite.
 
