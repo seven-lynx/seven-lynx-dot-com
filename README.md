@@ -29,6 +29,10 @@ what was built, what a visitor can do with it, and where to go next.
   `/dir/` to their `index.html` and a miss to the site's own `404.html`. `--root` names the tree, `--port`
   the port (`0` for one the machine picks), and `--base` the path it is served from, so the deployed tree
   previews where it is served. It rebuilds nothing: the tree it serves is the one the build wrote.
+- `.github/workflows/` - the two gates. `test.yml` runs the suite on two platforms and two Node versions,
+  and files an issue when `main` goes red; `pages.yml` is the deploy: a push to `main` builds `dist/` with
+  both halves of the address and hands it to Pages, so `dist/` stays out of history and the artifact is
+  the only copy the host receives.
 - `test/` - `node --test`. Every step in the plan proves itself with a file here;
   `test/plan.test.js` is the first, and it fails if the plan doc leaves this repository.
 - `CHANGELOG.md` - the fold of the commit log: one bullet per commit, under the heading its type
@@ -91,8 +95,10 @@ to state. A flag the command does not have is refused
 with one line rather than ignored. `node src/serve.js` previews that tree on `127.0.0.1` before a push -
 `--root` the tree, `--port` the port (`0` for one the machine picks), `--base` the path it is served from,
 so `--base /seven-lynx-dot-com/` previews the deployed tree where it answers; it serves the tree the build
-wrote and rebuilds nothing. `npm test` is `node --test`, and it is green from the
-first commit.
+wrote and rebuilds nothing. The push itself is `.github/workflows/pages.yml`, and it runs that same line -
+`npm ci`, then the build with `--base /seven-lynx-dot-com/ --origin https://seven-lynx.github.io`, then
+`dist/` uploaded as the Pages artifact and deployed - so the address this paragraph types is the address
+the workflow types. `npm test` is `node --test`, and it is green from the first commit.
 
 ## The record
 

@@ -8,6 +8,10 @@
 // words, and it is why the parse tests for `--origin` sit in `test/build.test.js` beside `--base`: one
 // file owns the command's arguments.
 //
+// The deploy is read here for the same reason: `.github/workflows/pages.yml` is the tree's only caller of
+// `--origin`, so the workflow a push to `main` runs is held beside the three files that exist only when a
+// build was told a host. `test/workflow.test.js` holds the suite's own gate; this is the one that publishes.
+//
 // Every tree is temporary and removed again, and every page is a string the parser reads rather than a
 // `Map` written by hand, so what these tests prove is the modules joined - the parser, the renderer's
 // field readers, the three file builders and the build.
@@ -34,6 +38,9 @@ const SITE_URL = `${ORIGIN}${BASE}`;
 /** The line `main` prints when a build was told no origin, so the absence is stated rather than silent. */
 const NO_ORIGIN =
   'sitemap.xml, feed.xml, robots.txt: not written, and --origin is the flag that makes their addresses absolute';
+
+/** The deploy, read as text: the one file in the tree that passes `--origin`, because it is the one with a host. */
+const PAGES = new URL('../.github/workflows/pages.yml', import.meta.url);
 
 /** One page as the parser reads it: front matter, a blank line, the body. */
 function page(fields, body = '') {
@@ -419,4 +426,58 @@ test('a build with no origin writes none of the three, and says which flag would
     withOrigin.includes(slash(join(out, 'sitemap.xml'))),
     'the line and the files disagree about a build that was told a host',
   );
+});
+
+test('the Pages workflow builds dist at the address the site answers at, and never commits it', () => {
+  assert.ok(
+    existsSync(PAGES),
+    '.github/workflows/pages.yml: the deploy section 12 names is not here, so a push to main builds a tree nothing publishes',
+  );
+  const workflow = readFileSync(PAGES, 'utf8');
+
+  // One `node src/build.js` line carries both halves: `--base` alone writes every link under the project
+  // path and no `<loc>` beside it, and `--origin` alone writes a sitemap pointing at a host that does not
+  // serve this repository. Section 15 makes the line the one thing that puts the files on the site.
+  const build = workflow.split(/\r?\n/).find((line) => line.includes('node src/build.js'));
+  assert.ok(build !== undefined, 'no step runs `node src/build.js`, so the artifact holds nothing this tree built');
+  assert.ok(
+    build.includes(`--base ${BASE}`),
+    `the build line does not pass \`--base ${BASE}\`, so every link in the deployed tree lands beside the project path`,
+  );
+  assert.ok(
+    build.includes(`--origin ${ORIGIN}`),
+    `the build line does not pass \`--origin ${ORIGIN}\`, so the deploy carries no sitemap, no feed and no robots.txt`,
+  );
+
+  assert.match(workflow, /^on:\s*$/m, 'the workflow has no `on:` block, so nothing says when it runs');
+  assert.match(workflow, /branches:\s*\[main\]/, 'nothing says a push to main is what publishes');
+  assert.match(
+    workflow,
+    /workflow_dispatch:/,
+    'the deploy cannot be run by hand, so a first run that fails for a setting has no second',
+  );
+  assert.match(
+    workflow,
+    /npm ci/,
+    'the job never installs from the lockfile, so the tree it builds is not the tree this file tests',
+  );
+  assert.match(
+    workflow,
+    /actions\/upload-pages-artifact@v\d+[\s\S]*path:\s*dist/,
+    'the artifact is not `dist`, so the host receives a directory this build never wrote',
+  );
+  assert.match(workflow, /needs:\s*build/, 'the deploy does not wait on the build, so it can publish an older artifact');
+  assert.match(workflow, /pages:\s*write/, 'the deploy job may not write Pages without the permission');
+  assert.match(workflow, /id-token:\s*write/, 'no OIDC token, so Pages cannot be told this artifact came from this run');
+  assert.match(
+    workflow,
+    /name:\s*github-pages/,
+    'the deployment names no environment, so nobody can see where the site is served from',
+  );
+  for (const forbidden of ['git add', 'git commit', 'git push', 'npm install']) {
+    assert.ok(
+      !workflow.includes(forbidden),
+      `the workflow runs \`${forbidden}\`, and dist/ is the output of a command rather than a source`,
+    );
+  }
 });

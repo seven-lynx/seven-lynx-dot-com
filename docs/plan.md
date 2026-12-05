@@ -670,7 +670,20 @@ build from versioned content: `content/projects/*.md` and `content/guides/*.md` 
   wiring takes the document and the loader as arguments, so `npm test` proves both without a browser and
   without a socket.
 - **Publishing:** a GitHub Pages workflow builds `dist/` on a push to `main`. `dist/` is never
-  committed: it is the output of a command, not a source. Before that push, `node src/serve.js`
+  committed: it is the output of a command, not a source. `.github/workflows/pages.yml` is that workflow,
+  in two jobs: `build` checks out, runs `npm ci`, runs
+  `node src/build.js --base /seven-lynx-dot-com/ --origin https://seven-lynx.github.io`, and uploads
+  `dist/` as the `github-pages` artifact; `deploy` hands that artifact to Pages under `pages: write` and
+  `id-token: write`, in the `github-pages` environment, which is where a reader sees the address. The
+  build job holds `contents: read` and nothing else, so the token that renders the markdown cannot
+  publish, and the job that publishes runs no script from the tree. The two flags ride one line because
+  either alone writes half an address, and the deploy is the tree's only caller of `--origin` - which is
+  why `test/publish.test.js` reads the workflow beside the three files that exist only when a build was
+  told a host. `npm test` is not in it: the suite is `test.yml`'s job on the same push, and a deploy ships
+  the tree `main` already holds. Pages is enabled on the repository with `GitHub Actions` as its source,
+  which is a setting and not a file - `gh api -X POST repos/seven-lynx/seven-lynx-dot-com/pages -f
+  build_type=workflow` writes it once, because `configure-pages`'s `enablement` documents a token other
+  than `GITHUB_TOKEN` as its price. Before that push, `node src/serve.js`
   previews `dist/` on the loopback interface - `--root` names the tree (`dist`), `--port` the port
   (`8000`, and `0` for one the machine picks), `--base` the path it is served from, folded by the same
   rule `url()` folds it, so the deployed tree previews at the address it is served at. `/` and `/dir/`
@@ -796,9 +809,11 @@ stamp Atom requires. `dist/robots.txt` welcomes every crawler and names the site
 rather than guessed at.
 
 What is owed, and to whom. `og:image` is not written: this tree holds no picture, and a card with none is
-`summary` rather than an address nothing serves. The Pages workflow does not exist yet, so nothing passes
-`--origin` in a deploy - `04-publishing/02` is the step that writes it, and it passes the origin in the
-same line as `--base`, which is the one thing that puts the sitemap and the feed on the site at all.
+`summary` rather than an address nothing serves. `.github/workflows/pages.yml` is the deploy, and it passes
+the origin in the same line as `--base`, which is the one thing that puts the sitemap, the feed and the
+robots file on the site at all: a push to `main` builds those three into the artifact Pages serves, and a
+build told no origin - the preview's, and every local one - writes none of them and prints the line naming
+the flag.
 "Check links regularly" is `04-publishing/03`'s and is a check over `dist/`, not a sitemap.
 
 ## 16. Roadmap

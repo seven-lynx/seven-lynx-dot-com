@@ -1,0 +1,63 @@
+name: pages
+
+# The deploy. `dist/` is the output of a command, never a source: this workflow builds it on a push to
+# `main` and hands the artifact to Pages, so the host receives a tree no commit carries.
+#
+# `--base` and `--origin` ride one line because the base alone writes every link under the project path
+# and no `<loc>` beside it, and the origin alone writes a sitemap pointing at a host that does not serve
+# this repository. Section 15 makes that line the one thing that puts the three files on the site.
+#
+# `npm test` is not here: the suite is `test.yml`'s job on the same push, and a deploy ships the tree
+# `main` already holds rather than a second opinion about it.
+#
+# Pages is enabled on the repository with `GitHub Actions` as its source, and that is a setting rather
+# than a file: `gh api -X POST repos/seven-lynx/seven-lynx-dot-com/pages -f build_type=workflow` writes
+# it once. The action that could enable it - `configure-pages` with `enablement: true` - documents a
+# requirement for a token other than `GITHUB_TOKEN`, which this workflow has not got.
+
+on:
+  push:
+    branches: [main]
+  # The second run of a first deploy. A repository whose Pages source was never set fails for a reason no
+  # line here can fix, and a person who has fixed it should not need an empty commit to prove it.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time, and never cancelled in flight: a cancelled deployment can leave the
+# environment pointing at an artifact that no longer exists.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Build the tree the site is served from
+        run: node src/build.js --base /seven-lynx-dot-com/ --origin https://seven-lynx.github.io
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  # The deploy is its own job for the permissions: `pages: write` and `id-token: write` are the token's
+  # power to publish, and the build that ran in front of it needs neither.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
