@@ -39,6 +39,13 @@
   --color-accent-strong: #a6f0d4;
   --color-on-accent: #0b0e13;
 
+  /* The third, and it is the boundary of a control rather than a hairline: `--color-border` between a
+   * field and the panel around it measures 1.39:1, and WCAG 1.4.11 asks 3:1 of the line that says where a
+   * text box begins. Measured against both neighbours, this one is 3.48:1 on the field's own fill and
+   * 3.77:1 on the panel behind it, and `.search input` is the only rule that wears it - a card's edge is
+   * decoration and keeps the hairline. `test/a11y.test.js` measures the three rather than remembering them. */
+  --color-border-strong: #64748b;
+
   /* Two families and a mono, all system faces: the page loads no webfont (section 15). The serif is
    * the display style, the sans is body copy, and the mono is a label, a code block or a date - never
    * a paragraph. */
@@ -579,7 +586,7 @@ a.site-name:hover {
   font-family: var(--font-body);
   font-size: var(--text-base);
   background-color: var(--color-surface-raised);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-sm);
 }
 

@@ -409,6 +409,14 @@ Three things are decided there, and they are this section's:
   `--color-accent-strong` for the accent under a pointer, `--color-on-accent` for the word printed on an
   accent fill. `test/styles.test.js` reads the names from this section instead of trusting the sheet to
   remember them, so a token renamed here and not there is a red run and not a page with one grey line.
+
+  `03-discovery/06` measured the pairs and added one more: `--color-border-strong`, the boundary of a
+  control rather than a hairline. `--color-border` between the search field and the panel behind it measures
+  1.39:1, and WCAG 1.4.11 asks 3:1 of the line that says where a text box begins, so the field's border is
+  this shade - 3.48:1 on the field's own fill, 3.77:1 on the panel - and every other use of the hairline
+  stays decoration. The measurements are `test/a11y.test.js`'s: it computes the ratio from the tokens
+  themselves, so a shade nudged here is measured again rather than trusted, and the pair it would fail is a
+  red run with the number in it.
 - **The scales.** One type scale, one spacing scale, one radius scale and two widths - the page, and the
   narrower column long-form writing gets - as custom properties, because a size typed into a rule instead
   is the drift this section asks a page not to have.
@@ -463,7 +471,17 @@ four. `test/a11y.test.js` reads every page a build wrote and holds all of it - o
 out of the outline, the three landmarks and the labelled navigation, a described `img` and the card's
 decorative preview kept out of the tree instead of described twice, a labelled control and a legended
 group of choices, a link with a name, the skip link first in the document, and exactly one mark per page.
-The contrast ratio and the motion budget are `03-discovery/06`'s and are stated below.
+
+The contrast and the motion budget are `03-discovery/06`'s, and both are measured rather than declared.
+Fifteen pairs, computed from the sheet's own tokens: every text pair clears AA - the words 15.13:1 at their
+weakest, the quieter words 7.56:1, the accent 11.85:1, the word on an accent fill 12.75:1, the two status
+shades 11.26:1 and 11.85:1 - and the one boundary that has to clear 3:1 is `--color-border-strong` at
+3.48:1, which is the defect this step found and fixed rather than a ratio that was already right. The motion
+is one hover state and two transitions, 120ms and 160ms, both inside the single
+`@media (prefers-reduced-motion: no-preference)` block, moving only `color`, `background-color`,
+`border-color` and nothing at all when a reader asked for less: no `animation`, no `@keyframes`, no second
+motion block, and no transition over 200ms. A sheet that changes a token now fails with the number that
+moved.
 
 ## 11. Content model
 

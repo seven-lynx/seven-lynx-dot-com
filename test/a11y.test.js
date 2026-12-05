@@ -275,3 +275,170 @@ test('the navigation says which page a reader is on, and which section they are 
     assert.equal(marks, 1, `${path} marks ${marks} links current, so the mark says nothing about where a reader is`);
   }
 });
+
+// The measurements (`03-discovery/06`): the contrast every pair the sheet prints actually has, and the
+// motion budget. The ratios are computed from the sheet's own `:root` tokens rather than typed here, so a
+// token nudged in `src/styles.css` is measured again instead of believed, and the WCAG numbers - 4.5 for
+// body text, 3 for a large one or a boundary - are the whole of the rule.
+//
+// The sheet's motion is one transition and one hover state, all of it inside
+// `@media (prefers-reduced-motion: no-preference)`. That guard is why a reader who asked for less motion
+// gets a page with none, so what is proved is that nothing escapes it, that nothing animates at all, and
+// that no transition outlives a fifth of a second.
+
+/** The sheet, read once, because every check below is a fact about this file rather than about a page. */
+const SHEET = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+
+/** The declarations of the block every colour is decided in, so a check reads tokens and not rules. */
+function rootBlock() {
+  const at = SHEET.indexOf(':root {');
+  assert.notEqual(at, -1, 'src/styles.css declares no `:root`, so no colour is a token');
+  const open = SHEET.indexOf('{', at);
+  return SHEET.slice(open + 1, SHEET.indexOf('}', open));
+}
+
+/** Every colour token the sheet declares, as `{ name: '#rrggbb' }`. */
+function tokens() {
+  return Object.fromEntries(
+    [...rootBlock().matchAll(/(--color-[a-z-]+):\s*(#[0-9a-fA-F]{6})/g)].map(([, name, hex]) => [name, hex]),
+  );
+}
+
+/** The WCAG relative luminance of a `#rrggbb` colour, which is what the ratio below is built on. */
+function luminance(hex) {
+  const [red, green, blue] = [1, 3, 5]
+    .map((at) => parseInt(hex.slice(at, at + 2), 16) / 255)
+    .map((value) => (value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+/** The contrast ratio between two colours, lighter over darker, as WCAG states it. */
+function contrast(left, right) {
+  const [light, dark] = [luminance(left), luminance(right)].sort((first, second) => second - first);
+  return (light + 0.05) / (dark + 0.05);
+}
+
+/**
+ * The pairs the sheet actually prints, and the least ratio each has to clear: `4.5` is AA for body text and
+ * `3` for a large one or the boundary that identifies a text field (WCAG 1.4.3 and 1.4.11). The order is the
+ * reading order of a page - the words, the quieter words, the accent a link and a focus ring are, the two
+ * status shades, the word printed on an accent fill, and the one boundary that carries a control.
+ */
+const PAIRS = [
+  ['the words on the page', '--color-text', '--color-background', 4.5],
+  ['the words on a card', '--color-text', '--color-surface', 4.5],
+  ['the words on a raised card', '--color-text', '--color-surface-raised', 4.5],
+  ['the quieter words on the page', '--color-text-muted', '--color-background', 4.5],
+  ['the quieter words on a card', '--color-text-muted', '--color-surface', 4.5],
+  ['the quieter words on a raised card', '--color-text-muted', '--color-surface-raised', 4.5],
+  ['a link on the page', '--color-accent', '--color-background', 4.5],
+  ['a link on a card', '--color-accent', '--color-surface', 4.5],
+  ['a link under a pointer', '--color-accent-strong', '--color-background', 4.5],
+  ['a quote rule beside its words', '--color-accent-secondary', '--color-background', 3],
+  ['a warning status', '--color-warning', '--color-surface', 4.5],
+  ['a success status', '--color-success', '--color-surface', 4.5],
+  ['the word on an accent fill', '--color-on-accent', '--color-accent', 4.5],
+  ['the search field boundary', '--color-border-strong', '--color-surface-raised', 3],
+  ['the search field boundary against its panel', '--color-border-strong', '--color-surface', 3],
+];
+
+test('every pair the sheet prints clears the ratio its size asks for', () => {
+  const colours = tokens();
+  for (const [what, over, under, least] of PAIRS) {
+    assert.ok(colours[over] !== undefined, `src/styles.css declares no \`${over}\`, so ${what} has no colour`);
+    assert.ok(colours[under] !== undefined, `src/styles.css declares no \`${under}\`, so ${what} sits on nothing`);
+    const measured = contrast(colours[over], colours[under]);
+    assert.ok(
+      measured >= least,
+      `${what} measures ${measured.toFixed(2)}:1 and the least is ${least}:1, so a reader with ordinary sight has to work for it`,
+    );
+  }
+});
+
+test('the one boundary that carries a control is the token that clears the ratio', () => {
+  const at = SHEET.indexOf('\n.search input {');
+  assert.notEqual(at, -1, 'src/styles.css dresses no `.search input`, so the one control on the site is whatever the browser drew');
+  const body = SHEET.slice(SHEET.indexOf('{', at) + 1, SHEET.indexOf('}', at));
+  assert.match(
+    body,
+    /border: 1px solid var\(--color-border-strong\);/,
+    'the search field is drawn with the hairline token, and a boundary under 3:1 is a field a reader cannot find',
+  );
+  const colours = tokens();
+  assert.ok(
+    contrast(colours['--color-border'], colours['--color-surface-raised']) < 3,
+    '`--color-border` now clears 3:1, so the two tokens are one token and the strong one has no job left',
+  );
+});
+
+/** The one `@media (prefers-reduced-motion: ...)` block: what it queries, the text inside it, and the rest. */
+function guard() {
+  const opener = '\n@media (prefers-reduced-motion';
+  const at = SHEET.indexOf(opener);
+  assert.notEqual(
+    at,
+    -1,
+    'src/styles.css owns no `prefers-reduced-motion` block, so a reader who asked for less motion gets all of it',
+  );
+  const open = SHEET.indexOf('{', at);
+  let depth = 0;
+  let index = open;
+  for (; index < SHEET.length; index += 1) {
+    if (SHEET[index] === '{') depth += 1;
+    else if (SHEET[index] === '}') {
+      depth -= 1;
+      if (depth === 0) break;
+    }
+  }
+  return {
+    query: SHEET.slice(at, open),
+    body: SHEET.slice(open + 1, index),
+    rest: SHEET.slice(0, at) + SHEET.slice(index + 1),
+  };
+}
+
+test('no motion rule escapes the reduced-motion guard, and nothing animates at all', () => {
+  const { query, rest } = guard();
+  assert.match(
+    query,
+    /no-preference/,
+    'the one motion block is not the `no-preference` guard, so a reader who asked for less motion is not asked',
+  );
+  const second = SHEET.indexOf('\n@media (prefers-reduced-motion', SHEET.indexOf('\n@media (prefers-reduced-motion') + 1);
+  assert.equal(second, -1, 'the sheet owns more than one reduced-motion block, and two answers to one question is one guard too many');
+  for (const motion of ['transition:', 'animation:', '@keyframes']) {
+    assert.ok(
+      !rest.includes(motion),
+      `\`${motion}\` is written outside the reduced-motion guard, so it runs for a reader who asked for none`,
+    );
+  }
+  assert.ok(
+    !/\banimation\s*[:-]/.test(SHEET),
+    'the sheet animates something, and section 9 allows one transition and one hover state',
+  );
+});
+
+test('every transition is short, and moves only what the sheet names', () => {
+  const MOVES = ['color', 'background-color', 'border-color', 'transform', 'opacity', 'box-shadow'];
+  const declared = [...guard().body.matchAll(/transition:([^;]+);/g)].map((match) => match[1].trim());
+  assert.ok(declared.length > 0, 'the guard declares no transition, so the block that earns no motion is empty');
+  for (const value of declared) {
+    for (const part of value.split(',').map((piece) => piece.trim())) {
+      const [property, ...rest] = part.split(/\s+/);
+      assert.ok(
+        MOVES.includes(property),
+        `a transition moves \`${property}\`, and section 9 allows ${MOVES.join(', ')} - a transition of \`all\` moves what nobody designed`,
+      );
+      const duration = rest.find((piece) => /^[\d.]+m?s$/.test(piece));
+      assert.ok(
+        duration !== undefined,
+        `\`transition: ${value}\` declares no duration, so the length of the change is a browser default nobody chose`,
+      );
+      const milliseconds = duration.endsWith('ms') ? Number(duration.slice(0, -2)) : Number(duration.slice(0, -1)) * 1000;
+      assert.ok(
+        milliseconds <= 200,
+        `a transition runs for ${milliseconds}ms, and a change a reader has to wait for is a change that delayed the words`,
+      );
+    }
+  }
+});
