@@ -926,6 +926,14 @@ behind it rather than a rule a command can keep.
 - Refuse an image the policy does not allow, before the build writes a page
 - State what the site will not do, one line per refusal naming its replacement
 
+### Phase 6: Deploy
+
+- Name the deploy slice in the roadmap, so a finding the record cannot hold has a home a reader can see
+- Push `main`, so the first deploy runs and section 17's tick has a run behind it
+- Record the deploy where the claim is made, so the plan names the run and the address it answered at
+- Push the record, so the evidence is not one clone's
+- Close the issue the deploy answers, with the run in its closing comment
+
 ## 17. Launch checklist
 
 - [x] Home page clearly explains what the portfolio contains - `src/render.js` writes the site's name, its pitch, the selected work and the selected guides as one page, and `test/pages.test.js` holds each of those parts on `dist/index.html`.
