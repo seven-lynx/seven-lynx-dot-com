@@ -80,6 +80,38 @@ function launchChecklist() {
   return [...body.matchAll(/^- \[(.)\] (.+)$/gm)].map((match) => ({ box: match[1], line: match[2] }));
 }
 
+// `06-authoring/05`: the plan says what the site does and never what it refuses, so "no analytics, no
+// comments, no CMS, no newsletter" was a decision nobody wrote down - and `.clinerules` reads as if a
+// dependency decision were recorded in this file. Section 19 is the list, and each line names the file
+// or the rule that does the refusing: a refusal with nothing behind it is a preference.
+
+/** One section of the plan by its whole heading, up to the next `## `, so a list is read alone. */
+function fromHeading(heading) {
+  const at = PLAN.indexOf(heading);
+  assert.notEqual(at, -1, `docs/plan.md has no \`${heading}\` section`);
+  const next = PLAN.indexOf('\n## ', at);
+  return PLAN.slice(at, next === -1 ? undefined : next);
+}
+
+test('the plan says what the site will not do, and every refusal names what replaces it', () => {
+  const body = fromHeading('## 19. Will not do');
+  const refusals = [...body.matchAll(/^- (.+)$/gm)].map((match) => match[1]);
+  assert.ok(refusals.length >= 4, `section 19 holds ${refusals.length} refusal(s), and the site keeps at least four`);
+  for (const refusal of refusals) {
+    assert.match(
+      refusal,
+      /`[^`]+`/,
+      `section 19's "${refusal}" names no file or rule, so a reader cannot check what replaces the thing refused`,
+    );
+  }
+  for (const word of ['analytics', 'comments', 'CMS', 'newsletter']) {
+    assert.ok(
+      body.toLowerCase().includes(word.toLowerCase()),
+      `section 19 never refuses ${word}, and the list was written for a reader who asked about it`,
+    );
+  }
+});
+
 test('every line of the launch checklist is closed, and names the file that proves it', () => {
   const lines = launchChecklist();
   assert.ok(lines.length >= 10, `section 17 holds ${lines.length} line(s), and the checklist it states has ten`);

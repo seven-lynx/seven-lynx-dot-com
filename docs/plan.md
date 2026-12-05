@@ -983,3 +983,20 @@ single commit, so a test cannot see the history the hook is guarding.
 `LICENSE` holds the MIT text for `seven-lynx`. The `license` field in `package.json` and the licence
 line in the README say the same word, and `test/docs.test.js` fails if the three drift apart. A licence
 claim with no file is the one documentation defect a reader sees from the repository page itself.
+
+## 19. Will not do
+
+A refusal is a decision, and a decision nobody wrote down is one that gets re-decided by accident. Each
+line below names the file or the rule that does the refusing, because a refusal with nothing behind it
+is a preference. `test/plan.test.js` reads this section: one line per refusal, and every line names
+something a reader can open.
+
+- **Analytics of any kind.** No page loads a script that reports a reader: `dist/query.js` is the only file the site serves as code, `test/search.test.js` holds it as the one `<script>` any page prints, and a number about a reader is not worth the request that collects it.
+- **Comments.** A guide is a file in `content/guides/`, so the conversation about it belongs where the file is - the repository's issues, the ladder section 18 states - rather than a form the site would have to receive.
+- **A CMS, an editor or a preview UI.** `content/` is markdown in version control and adding work is adding a file, `docs/authoring.md`, so the editor is whatever a person already writes in and `node src/build.js` is the preview.
+- **A newsletter, or an email address collected at all.** `content/contact.md` offers the ways to reach a person and nothing on the site asks for an address in return, because there is no server to store one and no list to serve.
+- **A server, a database or a function.** Every page is a file `node src/build.js` wrote, and `src/serve.js` is a preview of that tree on the loopback interface - so the site answers with files or it does not answer.
+- **A second client script.** `dist/query.js` is the only JavaScript the site serves, and section 12 makes a second one a decision for this plan rather than an install; a line here is what that decision would have to retire.
+- **A search service.** `dist/search-index.json` is built by the same command that writes the pages and read by `dist/query.js` in the browser, so a query never leaves the page it was typed on and no index leaves this repository.
+- **A third-party font, icon set or CDN.** A page loads `dist/styles.css` and nothing else over the network, because `renderHead` links the sheet through `url()` and this repository is where that file lives, so a reader's browser talks to one host.
+- **A date this repository does not have.** A status is read from a release tag and an `updated` field is written by an edit; nothing infers either from a commit, which is why section 7 names the day its inventory was read rather than leaving a year to guess at.
