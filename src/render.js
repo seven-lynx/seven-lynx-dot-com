@@ -179,6 +179,19 @@ export function url(path, base = ROOT) {
   return prefix === ROOT ? `/${tail}` : `${prefix}/${tail}`;
 }
 
+/**
+ * One absolute address: `url()` with the origin the build was told in front of it, for the three things
+ * that cannot take a path - a `canonical` link, a sitemap `<loc>` and a feed `<id>`. It is `url()` and
+ * nothing else when no origin was given, and `src/build.js` writes those three only when one was, so this
+ * adds a scheme and a host rather than a second way to join a base. The trailing slash a person types
+ * after a host is folded away here, because `url()` starts every link with one.
+ */
+export function absoluteUrl(path, base = ROOT, origin = '') {
+  const link = url(path, base);
+  if (origin === '') return link;
+  return `${String(origin).replace(/\/+$/, '')}${link}`;
+}
+
 /** The one file the sheet is served as, from the site root: `src/styles.css` written to `dist/styles.css`. */
 const STYLE = '/styles.css';
 
@@ -188,6 +201,9 @@ const INDEX = '/search-index.json';
 /** The one script the site serves: `src/query.js` written to `dist/query.js`, and linked by one page. */
 const SCRIPT = '/query.js';
 
+/** The one feed the site publishes: `dist/feed.xml`, written by the build and named in every head. */
+const FEED = '/feed.xml';
+
 /**
  * The document's opening: the doctype, the language, the head, and the one stylesheet link. Every page is
  * this block and then the shell, so the head is written once instead of eight times - a link one page
@@ -196,9 +212,17 @@ const SCRIPT = '/query.js';
  * `title` is the whole title, because section 12 joins a page's own name to the site name and the home
  * page's own name is the site name; `description` is the line a search result prints. The href is
  * `url()`'s, so `--base` reaches the sheet the way it reaches every other link in the document.
+ *
+ * `path`, `siteName` and `origin` are `03-discovery/04`'s and they are one decision: with an origin the
+ * head states where the page canonically lives (`canonical`), what it is when it is shared (`og:*`) and
+ * where the feed is, all of them absolute; with no origin it prints exactly the head it printed before,
+ * because a `canonical` under a base and no host names nothing a crawler can fetch. `type` is `article`
+ * for a guide and a project page and `website` for the rest - a page that is one piece of writing says
+ * so. There is no `og:image`: this tree holds no picture, and a card with none is `summary`.
  */
-export function renderHead({ title, description, base = ROOT } = {}) {
-  return [
+export function renderHead({ title, description, base = ROOT, path = '', siteName = '', origin = '', type = 'website' } = {}) {
+  const canonical = path === '' || origin === '' ? '' : absoluteUrl(path, base, origin);
+  const head = [
     '<!doctype html>',
     '<html lang="en">',
     '<head>',
@@ -206,9 +230,22 @@ export function renderHead({ title, description, base = ROOT } = {}) {
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<title>${escapeHtml(title)}</title>`,
     `<meta name="description" content="${escapeHtml(description)}">`,
-    `<link rel="stylesheet" href="${escapeHtml(url(STYLE, base))}">`,
-    '</head>',
   ];
+  if (canonical !== '') {
+    head.push(
+      `<link rel="canonical" href="${escapeHtml(canonical)}">`,
+      `<meta property="og:type" content="${escapeHtml(type)}">`,
+      `<meta property="og:title" content="${escapeHtml(title)}">`,
+      `<meta property="og:description" content="${escapeHtml(description)}">`,
+      `<meta property="og:url" content="${escapeHtml(canonical)}">`,
+    );
+    if (siteName !== '') head.push(`<meta property="og:site_name" content="${escapeHtml(siteName)}">`);
+    head.push(
+      `<link rel="alternate" type="application/atom+xml" href="${escapeHtml(url(FEED, base))}" title="${escapeHtml(title)}">`,
+    );
+  }
+  head.push(`<link rel="stylesheet" href="${escapeHtml(url(STYLE, base))}">`, '</head>');
+  return head;
 }
 
 /**
@@ -467,7 +504,7 @@ export function renderAboutPreview({ about, base = ROOT } = {}) {
  * page's own name is the site name, so `seven-lynx - seven-lynx` would be that rule applied to a page
  * that has no other name.
  */
-export function renderHomePage({ site, projects = [], guides = [], about, base = ROOT } = {}) {
+export function renderHomePage({ site, projects = [], guides = [], about, base = ROOT, origin = '' } = {}) {
   if (site?.file === undefined) {
     throw new RenderError('renderHomePage: no site page was passed (content/site.md), and the home page prints the identity');
   }
@@ -488,7 +525,7 @@ export function renderHomePage({ site, projects = [], guides = [], about, base =
   const selected = selectedGuides(guides);
 
   const page = [
-    ...renderHead({ title: siteTitle, description: pitch, base }),
+    ...renderHead({ title: siteTitle, description: pitch, base, path: '/', siteName: siteTitle, origin }),
     '<body>',
     renderHeader({ site, base }),
     '<main>',
@@ -711,7 +748,7 @@ export function renderRelatedContent(page, { kind = 'work', projects = [], guide
  * foot is picked from; a caller that passes neither gets no block, so a page rendered on its own is the
  * page it was before that block arrived.
  */
-export function renderProjectPage(project, { site, base = ROOT, projects = [], guides = [] } = {}) {
+export function renderProjectPage(project, { site, base = ROOT, projects = [], guides = [], origin = '' } = {}) {
   if (project?.file === undefined) {
     throw new RenderError('renderProjectPage: the project page carries no `file`, and a refusal has to say where to fix it');
   }
@@ -744,9 +781,13 @@ export function renderProjectPage(project, { site, base = ROOT, projects = [], g
   article.push('</article>');
 
   const related = renderRelatedContent(project, { kind: 'work', projects, guides, base });
+  // Which address this page is canonical at. Read only when the build was told an origin, so a caller
+  // that passes none gets the page it got before rather than a new refusal from the head.
+  const path =
+    origin === '' ? '' : `/work/${word(project, 'slug', 'the page is served at the slug its file carries')}/`;
 
   return [
-    ...renderHead({ title: `${title} - ${siteTitle}`, description: summary, base }),
+    ...renderHead({ title: `${title} - ${siteTitle}`, description: summary, base, path, siteName: siteTitle, origin, type: 'article' }),
     '<body>',
     renderHeader({ site, base }),
     '<main>',
@@ -851,7 +892,7 @@ export function renderEmptyState({ path = GUIDES.path, label = EMPTY_ACTION, bas
  * left this one alone. The description in the head is the site's one line, because the index has no
  * prose of its own and a page with no description prints its URL in a result.
  */
-export function renderWorkPage({ site, projects = [], base = ROOT } = {}) {
+export function renderWorkPage({ site, projects = [], base = ROOT, origin = '' } = {}) {
   if (site?.file === undefined) {
     throw new RenderError('renderWorkPage: no site page was passed (content/site.md), and the index title carries the site name');
   }
@@ -871,7 +912,7 @@ export function renderWorkPage({ site, projects = [], base = ROOT } = {}) {
     .join('');
 
   return [
-    ...renderHead({ title: `${WORK.label} - ${siteTitle}`, description: pitch, base }),
+    ...renderHead({ title: `${WORK.label} - ${siteTitle}`, description: pitch, base, path: '/work/', siteName: siteTitle, origin }),
     '<body>',
     renderHeader({ site, base }),
     '<main>',
@@ -904,7 +945,7 @@ export function renderWorkPage({ site, projects = [], base = ROOT } = {}) {
  * The description in the head is the site's one line, because a listing with no prose of its own prints
  * its URL in a search result.
  */
-export function renderGuidesPage({ site, guides = [], base = ROOT } = {}) {
+export function renderGuidesPage({ site, guides = [], base = ROOT, origin = '' } = {}) {
   if (site?.file === undefined) {
     throw new RenderError('renderGuidesPage: no site page was passed (content/site.md), and the index title carries the site name');
   }
@@ -929,7 +970,7 @@ export function renderGuidesPage({ site, guides = [], base = ROOT } = {}) {
   const noun = GUIDES.label.toLowerCase();
 
   return [
-    ...renderHead({ title: `${GUIDES.label} - ${siteTitle}`, description: pitch, base }),
+    ...renderHead({ title: `${GUIDES.label} - ${siteTitle}`, description: pitch, base, path: '/guides/', siteName: siteTitle, origin }),
     '<body>',
     renderHeader({ site, base }),
     '<main>',
@@ -967,7 +1008,7 @@ export function renderGuidesPage({ site, guides = [], base = ROOT } = {}) {
  * is `renderRelatedContent`, which `03-discovery/03` wrote: `guides` and `projects` are the other pages the
  * build read, and a caller that passes neither gets the page this function printed without them.
  */
-export function renderGuidePage(guide, { site, base = ROOT, projects = [], guides = [] } = {}) {
+export function renderGuidePage(guide, { site, base = ROOT, projects = [], guides = [], origin = '' } = {}) {
   if (guide?.file === undefined) {
     throw new RenderError('renderGuidePage: the guide page carries no `file`, and a refusal has to say where to fix it');
   }
@@ -1016,9 +1057,12 @@ export function renderGuidePage(guide, { site, base = ROOT, projects = [], guide
   article.push('</article>');
 
   const related = renderRelatedContent(guide, { kind: 'guides', projects, guides, base });
+  // The address this page is canonical at, read for the reason `renderProjectPage` reads its own.
+  const path =
+    origin === '' ? '' : `/guides/${word(guide, 'slug', 'the page is served at the slug its file carries')}/`;
 
   return [
-    ...renderHead({ title: `${title} - ${siteTitle}`, description: summary, base }),
+    ...renderHead({ title: `${title} - ${siteTitle}`, description: summary, base, path, siteName: siteTitle, origin, type: 'article' }),
     '<body>',
     renderHeader({ site, base }),
     '<main>',
@@ -1043,7 +1087,7 @@ export function renderGuidePage(guide, { site, base = ROOT, projects = [], guide
  * interests and working principles: a page that borrowed a card's fields to look like work is a page
  * that says nothing about the person who wrote it.
  */
-export function renderAboutPage(about, { site, base = ROOT } = {}) {
+export function renderAboutPage(about, { site, base = ROOT, origin = '' } = {}) {
   if (about?.file === undefined) {
     throw new RenderError('renderAboutPage: the about page carries no `file`, and a refusal has to say where to fix it');
   }
@@ -1066,7 +1110,7 @@ export function renderAboutPage(about, { site, base = ROOT } = {}) {
   article.push('</article>');
 
   return [
-    ...renderHead({ title: `${title} - ${siteTitle}`, description: summary, base }),
+    ...renderHead({ title: `${title} - ${siteTitle}`, description: summary, base, path: '/about/', siteName: siteTitle, origin }),
     '<body>',
     renderHeader({ site, base }),
     '<main>',
@@ -1089,7 +1133,7 @@ export function renderAboutPage(about, { site, base = ROOT } = {}) {
  * The words around those actions are the file's: a template that invented a channel would offer an
  * address nobody can write to.
  */
-export function renderContactPage(contact, { site, base = ROOT } = {}) {
+export function renderContactPage(contact, { site, base = ROOT, origin = '' } = {}) {
   if (contact?.file === undefined) {
     throw new RenderError('renderContactPage: the contact page carries no `file`, and a refusal has to say where to fix it');
   }
@@ -1125,7 +1169,7 @@ export function renderContactPage(contact, { site, base = ROOT } = {}) {
   article.push('</article>');
 
   return [
-    ...renderHead({ title: `${title} - ${siteTitle}`, description: summary, base }),
+    ...renderHead({ title: `${title} - ${siteTitle}`, description: summary, base, path: '/contact/', siteName: siteTitle, origin }),
     '<body>',
     renderHeader({ site, base }),
     '<main>',

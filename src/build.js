@@ -18,7 +18,10 @@
 // a search field that answers nothing; and `dist/search-index.json`, written by `searchIndex` from the
 // same pages rather than from a second reading of the tree, because section 12 makes search one
 // generated index of what the pages already say and a copy of a title is a search that disagrees with
-// the page it links to. Every route the navigation links is required -
+// the page it links to. With `--origin`, the build also writes `dist/sitemap.xml`, `dist/feed.xml` and
+// `dist/robots.txt` from `src/publish.js`: the three files that tell a crawler what the site is, and the
+// three that cannot be written without an absolute address, so a build at the root writes none of them
+// and says which flag would. Every route the navigation links is required -
 // `content/projects/`, `content/guides/`, `content/about.md` and `content/contact.md` - because a route
 // that answers with a 404 is worse than a build that stops and says which path is missing.
 // Every page carries the shell - a header, a main and a footer - and every link in it is built by
@@ -36,6 +39,7 @@ import { dirname, join, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { parseFrontMatter } from './frontmatter.js';
+import { ORIGIN, feed, robots, sitemap } from './publish.js';
 import {
   renderAboutPage,
   renderContactPage,
@@ -85,6 +89,16 @@ const SCRIPT = fileURLToPath(new URL('./query.js', import.meta.url));
 
 /** The name it is served as, which is the path the Guides index's `<script>` carries: `/query.js`. */
 const SCRIPT_NAME = 'query.js';
+
+/**
+ * The three files a crawler reads, named where the other file names live, and written only when the build
+ * was told an origin: a `<loc>` and an `<id>` are absolute or they are nothing, and `src/publish.js` says
+ * so in its own words. `03-discovery/04` is where that was decided, and the line `main` prints with no
+ * origin is the flag named rather than the files missing.
+ */
+const SITEMAP_NAME = 'sitemap.xml';
+const FEED_NAME = 'feed.xml';
+const ROBOTS_NAME = 'robots.txt';
 
 /** A tree the build cannot work from: no site page, or no work to write. */
 export class BuildError extends Error {
@@ -144,7 +158,7 @@ function single(contentRoot, name) {
  * missing rather than by a directory, and `/404.html` is written last among the pages because it is the
  * one route with no content behind it.
  */
-export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/' } = {}) {
+export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/', origin = '' } = {}) {
   const sitePath = join(contentRoot, SITE);
   if (!existsSync(sitePath)) {
     throw new BuildError(`${slash(sitePath)}: is not there, and no page title can carry the site name`);
@@ -165,31 +179,31 @@ export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/
   const rendered = [
     {
       out: join(outRoot, 'index.html'),
-      text: renderHomePage({ site, projects: work, guides: library, about, base }),
+      text: renderHomePage({ site, projects: work, guides: library, about, base, origin }),
     },
     {
       out: join(outRoot, 'work', 'index.html'),
-      text: renderWorkPage({ site, projects: work, base }),
+      text: renderWorkPage({ site, projects: work, base, origin }),
     },
     ...projects.map(({ slug, page }) => ({
       out: join(outRoot, 'work', slug, 'index.html'),
-      text: renderProjectPage(page, { site, base, projects: work, guides: library }),
+      text: renderProjectPage(page, { site, base, projects: work, guides: library, origin }),
     })),
     {
       out: join(outRoot, 'guides', 'index.html'),
-      text: renderGuidesPage({ site, guides: library, base }),
+      text: renderGuidesPage({ site, guides: library, base, origin }),
     },
     ...guides.map(({ slug, page }) => ({
       out: join(outRoot, 'guides', slug, 'index.html'),
-      text: renderGuidePage(page, { site, base, projects: work, guides: library }),
+      text: renderGuidePage(page, { site, base, projects: work, guides: library, origin }),
     })),
     {
       out: join(outRoot, 'about', 'index.html'),
-      text: renderAboutPage(about, { site, base }),
+      text: renderAboutPage(about, { site, base, origin }),
     },
     {
       out: join(outRoot, 'contact', 'index.html'),
-      text: renderContactPage(contact, { site, base }),
+      text: renderContactPage(contact, { site, base, origin }),
     },
     {
       out: join(outRoot, '404.html'),
@@ -199,6 +213,25 @@ export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/
       out: join(outRoot, 'search-index.json'),
       text: `${JSON.stringify(searchIndex({ projects: work, guides: library, base }), null, 2)}\n`,
     },
+    // The three files that need an absolute address. A build without an origin writes none of them, because
+    // a sitemap of paths and a feed of paths are files the crawler and the reader they are written for
+    // cannot use - and `main` says which flag writes them instead of leaving their absence to be noticed.
+    ...(origin === ''
+      ? []
+      : [
+          {
+            out: join(outRoot, SITEMAP_NAME),
+            text: sitemap({ projects: work, guides: library, base, origin }),
+          },
+          {
+            out: join(outRoot, FEED_NAME),
+            text: feed({ site, guides: library, base, origin }),
+          },
+          {
+            out: join(outRoot, ROBOTS_NAME),
+            text: robots({ base, origin }),
+          },
+        ]),
   ];
 
   for (const { out, text } of rendered) {
@@ -272,9 +305,14 @@ function copyImages(contentRoot, outRoot) {
  * the form a shell hands over - `--base /seven-lynx-dot-com/` or `--base=/seven-lynx-dot-com/`. A
  * flag the command does not have is refused rather than ignored, because a build that quietly drops
  * `--bsae` writes the wrong links and says it worked.
+ *
+ * `--origin` is the second, and it is the other half of an address: the base says the path, and the
+ * origin says the scheme and the host, so `https://seven-lynx.github.io` and `/seven-lynx-dot-com/`
+ * together are where the site is. It is refused unless it is one of those two schemes and a host with
+ * no path, because a sitemap `<loc>` built from a half-address is a file a crawler cannot use.
  */
 export function parseArgs(argv = []) {
-  const args = { base: '/' };
+  const args = { base: '/', origin: '' };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === '--base') {
@@ -290,18 +328,55 @@ export function parseArgs(argv = []) {
       args.base = arg.slice('--base='.length);
       continue;
     }
-    throw new BuildError(`${arg}: is not an argument this command takes, and --base is the one it has`);
+    if (arg === '--origin') {
+      const value = argv[index + 1];
+      if (value === undefined || value.startsWith('--')) {
+        throw new BuildError(
+          '--origin: nothing follows it, and the flag takes the scheme and the host the site is served from',
+        );
+      }
+      args.origin = origin(value);
+      index += 1;
+      continue;
+    }
+    if (arg.startsWith('--origin=')) {
+      args.origin = origin(arg.slice('--origin='.length));
+      continue;
+    }
+    throw new BuildError(`${arg}: is not an argument this command takes, and --base and --origin are the two it has`);
   }
   return args;
 }
 
 /**
+ * One `--origin` value, or a refusal saying what an origin is. The rule is `src/publish.js`'s, exported
+ * from there because that module is what needs an absolute address; this is the flag refusing in the
+ * command's own words rather than letting a value through to a file that cannot use it.
+ */
+function origin(value) {
+  if (!ORIGIN.test(String(value ?? ''))) {
+    throw new BuildError(
+      `${value}: is not an origin, and the flag takes a scheme and a host with no path - \`--origin https://seven-lynx.github.io\``,
+    );
+  }
+  return value;
+}
+
+/**
  * The command: build the tree it is run in - `content/` and `dist/` from the working directory,
  * which is where `node src/build.js` is run - print each file, then the count. `log` is a seam, so
- * what the command says is provable without reading a console.
+ * what the command says is provable without reading a console. `origin` is the second half of the
+ * site's address and it is optional: with one, the build also writes the sitemap, the feed and
+ * `robots.txt`; without one it prints the line naming the flag, because three files of paths are three
+ * files the reader they exist for cannot use.
  */
-export function main({ contentRoot = 'content', outRoot = 'dist', base = '/', log = console.log } = {}) {
-  const written = buildSite({ contentRoot, outRoot, base });
+export function main({ contentRoot = 'content', outRoot = 'dist', base = '/', origin = '', log = console.log } = {}) {
+  const written = buildSite({ contentRoot, outRoot, base, origin });
+  if (origin === '') {
+    log(
+      `${SITEMAP_NAME}, ${FEED_NAME}, ${ROBOTS_NAME}: not written, and --origin is the flag that makes their addresses absolute`,
+    );
+  }
   for (const file of written) log(file);
   log(`${written.length} file${written.length === 1 ? '' : 's'} written to ${slash(outRoot)}`);
   return written;

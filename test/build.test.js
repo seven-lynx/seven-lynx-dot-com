@@ -24,6 +24,14 @@ import { buildSite, main, parseArgs } from '../src/build.js';
 /** The build as a person runs it, so the spawn below is the documented command and not a copy of it. */
 const BUILD = fileURLToPath(new URL('../src/build.js', import.meta.url));
 
+/**
+ * The one line `main` prints when the build was told no origin: the three files it did not write and the
+ * flag that would have made their addresses absolute. `03-discovery/04` decided that a build without a
+ * host writes none of them, and this is the sentence that keeps the absence from being silent.
+ */
+const NO_ORIGIN =
+  'sitemap.xml, feed.xml, robots.txt: not written, and --origin is the flag that makes their addresses absolute';
+
 /** A path as the build reports it, so an expectation and an output are compared in one alphabet. */
 const slash = (path) => path.split(sep).join('/');
 
@@ -456,8 +464,8 @@ test('the command prints every file it wrote, and the count', (t) => {
 
   assert.deepEqual(
     lines,
-    [...written, `${written.length} files written to ${slash(outRoot)}`],
-    'the printout is not one line per file and then the count, and section 12 says the build prints what it wrote',
+    [NO_ORIGIN, ...written, `${written.length} files written to ${slash(outRoot)}`],
+    'the printout is not the line naming --origin, then one line per file and then the count, and section 12 says the build prints what it wrote',
   );
 });
 
@@ -495,9 +503,13 @@ test('node src/build.js exits 1 and names the page it could not print', (t) => {
 });
 
 test('parseArgs reads both forms of --base, and refuses the rest', () => {
-  assert.deepEqual(parseArgs([]), { base: '/' }, 'with no flag the site is built at the root, which is what dist/ is');
-  assert.deepEqual(parseArgs(['--base', '/seven-lynx-dot-com/']), { base: '/seven-lynx-dot-com/' });
-  assert.deepEqual(parseArgs(['--base=/seven-lynx-dot-com/']), { base: '/seven-lynx-dot-com/' });
+  assert.deepEqual(
+    parseArgs([]),
+    { base: '/', origin: '' },
+    'with no flag the site is built at the root, which is what dist/ is, and no origin is named',
+  );
+  assert.deepEqual(parseArgs(['--base', '/seven-lynx-dot-com/']), { base: '/seven-lynx-dot-com/', origin: '' });
+  assert.deepEqual(parseArgs(['--base=/seven-lynx-dot-com/']), { base: '/seven-lynx-dot-com/', origin: '' });
   assert.throws(
     () => parseArgs(['--base']),
     { name: 'BuildError', message: /^--base: nothing follows it/ },
@@ -513,6 +525,29 @@ test('parseArgs reads both forms of --base, and refuses the rest', () => {
     { name: 'BuildError', message: /^--bsae: is not an argument this command takes/ },
     'a misspelt flag was ignored, so the build wrote the wrong links and said it worked',
   );
+});
+
+test('parseArgs reads --origin in both forms, and refuses a value that is not one', () => {
+  const ORIGIN = 'https://seven-lynx.github.io';
+  assert.deepEqual(parseArgs(['--origin', ORIGIN]), { base: '/', origin: ORIGIN });
+  assert.deepEqual(parseArgs([`--origin=${ORIGIN}`]), { base: '/', origin: ORIGIN });
+  assert.deepEqual(
+    parseArgs(['--base', '/seven-lynx-dot-com/', '--origin', ORIGIN]),
+    { base: '/seven-lynx-dot-com/', origin: ORIGIN },
+    'the two halves of the address did not arrive together',
+  );
+  assert.throws(
+    () => parseArgs(['--origin']),
+    { name: 'BuildError', message: /^--origin: nothing follows it/ },
+    'a flag with no value let the build write a sitemap with no host in it',
+  );
+  for (const value of ['seven-lynx.github.io', 'https://seven-lynx.github.io/', 'https://seven-lynx.github.io/x/', 'ftp://x']) {
+    assert.throws(
+      () => parseArgs(['--origin', value]),
+      { name: 'BuildError', message: /is not an origin, and the flag takes a scheme and a host with no path/ },
+      `\`${value}\` was accepted as an origin, and a path belongs to --base`,
+    );
+  }
 });
 
 test('node src/build.js --base writes every link under the path the site is served from', (t) => {

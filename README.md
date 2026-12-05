@@ -22,6 +22,9 @@ what was built, what a visitor can do with it, and where to go next.
 - `src/query.js` - the one client script: the rule that decides which entries of the search index a
   reader's words keep, and the wiring that hides the cards they do not. The build copies it to
   `dist/query.js` and the Guides index is the one page that loads it.
+- `src/publish.js` - the three files that tell a crawler what the site is: `dist/sitemap.xml`, the guides
+  as `dist/feed.xml` (Atom, newest first), and `dist/robots.txt` naming the sitemap. Built from the pages
+  the build already read, and written only when the command is told the origin the site answers at.
 - `test/` - `node --test`. Every step in the plan proves itself with a file here;
   `test/plan.test.js` is the first, and it fails if the plan doc leaves this repository.
 - `CHANGELOG.md` - the fold of the commit log: one bullet per commit, under the heading its type
@@ -33,6 +36,7 @@ what was built, what a visitor can do with it, and where to go next.
 
 ```powershell
 node src/build.js      # content/ -> dist/
+node src/build.js --base /seven-lynx-dot-com/ --origin https://seven-lynx.github.io   # the deployed tree
 npm test               # the suite
 node src/serve.js      # preview dist/ on a local port
 ```
@@ -70,7 +74,13 @@ the four links in a header, a main, and a footer holding the identity and the pi
 it is built by `url()`, the stylesheet's included, so `node src/build.js --base /seven-lynx-dot-com/`
 writes the same tree with
 every link under that path: a GitHub project page is served from there until a `CNAME` names a domain,
-and the default `/` is what a preview of `dist/` wants. A flag the command does not have is refused
+and the default `/` is what a preview of `dist/` wants. That command told half an address; `--origin`
+is the other half, and with it the build also writes `dist/sitemap.xml`, `dist/feed.xml` and
+`dist/robots.txt` from `src/publish.js` - every route with its absolute address, the guides as Atom
+newest first, and the sitemap named where a crawler looks. Without an origin it writes none of the three
+and prints the line naming the flag, because a `<loc>` of a path is a file a crawler cannot use; every
+page's head carries the same decision, stating its canonical and `og:` address only when there is a host
+to state. A flag the command does not have is refused
 with one line rather than ignored. One command is still owed: `node src/serve.js` with
 `04-publishing/01-add-local-preview-server`. `npm test` is `node --test`, and it is green from the
 first commit.

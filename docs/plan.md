@@ -601,6 +601,12 @@ build from versioned content: `content/projects/*.md` and `content/guides/*.md` 
   read. A page the parser or the renderer refuses stops the build before any file is written, so a
   failed build leaves `dist/` as it was rather than as half a site. `npm test` is `node --test`, so
   every step in the plan proves itself with a test file.
+
+  Three of those files are `03-discovery/04`'s and they are conditional, because the reader they exist
+  for cannot use them without a host: `dist/sitemap.xml`, `dist/feed.xml` and `dist/robots.txt`, built by
+  `src/publish.js` from the pages the build has already read. A `<loc>` and an `<id>` are absolute or they
+  are unusable, so a build that was told no origin writes none of the three and prints the line naming the
+  flag that would; section 15 states what they carry.
 - **Presentation:** plain CSS with custom properties. No framework, no bundler, no utility
   classes. The sheet is one file, `src/styles.css`, which `src/build.js` writes to `dist/styles.css`
   and `renderHead` links from every page, so a style change is an edit to one file and the page a
@@ -614,7 +620,10 @@ build from versioned content: `content/projects/*.md` and `content/guides/*.md` 
   src/build.js --base /seven-lynx-dot-com/` writes `/seven-lynx-dot-com/work/<slug>/` into every
   link and the default `/` is what a preview of `dist/` needs. A flag the command does not have is
   refused rather than ignored, because a build that drops `--bsae` writes the wrong links and says
-  it worked.
+  it worked. `--origin` is the other half of an address - `--origin https://seven-lynx.github.io` beside
+  `--base /seven-lynx-dot-com/` - and it is refused unless it is `http` or `https`, a host, and no path,
+  because the path is `--base`'s one job. `absoluteUrl()` is `url()` with that origin in front of it, so a
+  page cannot hold an absolute address the command was not told.
 - **Search:** one generated JSON index of titles, summaries, tags and body text, read by one
   small script. No index service and no network call at page load. `src/search.js` builds it:
   `searchIndex` takes the pages the build already read and returns `{ entries }`, one entry per page
@@ -726,6 +735,34 @@ Set practical quality targets:
 - Check links regularly.
 - Keep project status and guide update dates accurate.
 - Add a basic content review before publishing changes.
+
+### What is set, and what is owed
+
+Two of this section's bullets are `03-discovery/04`'s, and they are `src/render.js`'s, `src/publish.js`'s
+and the build's.
+
+**Meaningful titles and descriptions.** Every page's head carries a `<title>` built by section 12's rule -
+its own name and the site name - and a `<meta name="description">` that is the page's own `summary` and,
+on a listing, the site's one line. With an origin the head also states where the page canonically lives
+(`rel="canonical"`), what it is when it is shared (`og:title`, `og:description`, `og:type`, `og:url`,
+`og:site_name`) and where the feed is, every one of them absolute; with no origin it states none of them,
+because a canonical under a host nobody named is an address a crawler cannot fetch. `og:type` is `article`
+on a guide and a project page and `website` on the rest.
+
+**A sitemap and a feed.** `dist/sitemap.xml` lists every route the site serves - home, both indexes and
+their pages, About, Contact - and not the 404, because a miss is not a page to index. A guide's `<lastmod>`
+is its `updated` and then its `published`, in the file's own `YYYY-MM-DD`; a project page carries no date,
+and a modification time invented for a crawler is a claim no file backs. `dist/feed.xml` is Atom 1.0 over
+the guides, newest first by the same date and with ties in the order the build read them, each entry the
+page's own title, summary and tags at its absolute address, with the file's day written as the RFC 3339
+stamp Atom requires. `dist/robots.txt` welcomes every crawler and names the sitemap, so the file is found
+rather than guessed at.
+
+What is owed, and to whom. `og:image` is not written: this tree holds no picture, and a card with none is
+`summary` rather than an address nothing serves. The Pages workflow does not exist yet, so nothing passes
+`--origin` in a deploy - `04-publishing/02` is the step that writes it, and it passes the origin in the
+same line as `--base`, which is the one thing that puts the sitemap and the feed on the site at all.
+"Check links regularly" is `04-publishing/03`'s and is a check over `dist/`, not a sitemap.
 
 ## 16. Roadmap
 
