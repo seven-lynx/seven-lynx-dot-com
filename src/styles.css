@@ -501,6 +501,102 @@ a.site-name:hover {
 .work-list {
   margin-top: var(--space-6);
 }
+/* Section 8's search, and section 14's empty state: a field, one group of radios, the count the script
+ * rewrites, and the sentence a reader with no match meets. The controls are hidden until
+ * `src/query.js` sets `data-ready` on the block - a browser that never runs the one script keeps the
+ * whole list, so nobody is handed a field that does nothing. The heading above the results is the
+ * count, in the mono face section 9 keeps for a small technical label and never for a paragraph. */
+.search-controls {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+  padding: var(--space-4);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.search-controls:not([data-ready]) {
+  display: none;
+}
+
+.search {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.search label,
+.filters legend {
+  padding: 0;
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.search input {
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  background-color: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.search input:hover {
+  border-color: var(--color-accent);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.filter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.filter input {
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+.result-count {
+  margin: var(--space-4) 0 0;
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.empty {
+  margin: var(--space-6) 0 0;
+  padding: var(--space-5);
+  color: var(--color-text-muted);
+  background-color: var(--color-surface);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+/* A card the script hid. `hidden` is a user-agent `display: none`, and the list above states one of its
+ * own, so this line is what makes the attribute win - without it a hidden card is still a flex item. */
+.guide-list > li[hidden] {
+  display: none;
+}
+
+
 
 .project,
 .guide,

@@ -2,9 +2,16 @@
 // page, the four things section 12 indexes, the link `url()` builds, and the body as words - because an
 // index that disagrees with the page it links to is a search that answers with the wrong sentence.
 //
-// Every fixture is a string handed to `src/frontmatter.js`, so what is proven here is the three modules
-// joined: the parser, the renderer's two field readers, and the index. Nothing here reads `content/`,
-// and the tree the build writes into is temporary and removed again.
+// `03-discovery/02`: the field, the filter, the results and the empty state, which is the rest of the
+// same decision. `src/query.js` holds the rule that decides which entries a query keeps and the wiring
+// that shows the cards they name, so what is proved below is the rule against an index this file built,
+// the wiring against a document with no browser underneath it, and the three renderers the Guides index
+// prints - the field, the filter and the empty state. The Work index is proved to print none of them,
+// because six cards are a list and that is the step's recorded decision rather than an omission.
+//
+// Every fixture is a string handed to `src/frontmatter.js`, so what is proven here is the modules
+// joined: the parser, the renderer's two field readers, the index, and the script. Nothing here reads
+// `content/`, and the tree the build writes into is temporary and removed again.
 //
 // `text` is taken from `marked`'s lexer rather than from a regular expression over the markdown, so the
 // tests state what a reader meets: a heading contributes its words, a fenced block contributes none,
@@ -18,7 +25,16 @@ import test from 'node:test';
 
 import { buildSite } from '../src/build.js';
 import { parseFrontMatter } from '../src/frontmatter.js';
-import { renderGuideCard, renderProjectCard } from '../src/render.js';
+import { findEntries, wire } from '../src/query.js';
+import {
+  renderEmptyState,
+  renderFilterControls,
+  renderGuideCard,
+  renderGuidesPage,
+  renderProjectCard,
+  renderSearchInput,
+  renderWorkPage,
+} from '../src/render.js';
 import { plainText, searchIndex } from '../src/search.js';
 
 /** A path as the build reports it, so an expectation and an output are compared in one alphabet. */
@@ -138,6 +154,7 @@ test("the index moves with the base, because every link in it is url()'s", () =>
     '/seven-lynx-dot-com/work/calotype/',
     'the base is a flag on the build, and an entry that ignored it is a link that breaks on the first deploy',
   );
+});
 
 test("the text is the body's words with the markup gone, and a code block is not one of them", () => {
   const body = [
@@ -173,9 +190,6 @@ test("the text is the body's words with the markup gone, and a code block is not
   );
   assert.ok(!/\s\s/.test(text), 'the text is double spaced, so a line break in the file reads as one in a result');
 });
-
-});
-
 
 test('the build writes the index, reports it, and writes the same entries the module returns', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'seven-lynx-search-'));
@@ -250,6 +264,126 @@ test('the build writes the index, reports it, and writes the same entries the mo
     }),
     'the file the build wrote is not the index the module returns, so the deployed index is a second answer',
   );
+  assert.ok(
+    written.includes(slash(join(outRoot, 'query.js'))),
+    'the build did not write the one script, so the page that loads it links a file the site does not serve',
+  );
+  assert.equal(
+    readFileSync(join(outRoot, 'query.js'), 'utf8'),
+    SCRIPT,
+    'the file the build wrote is not the script this repository holds, so a reader runs a search nothing tests',
+  );
+});
+
+/** The site's own page, because both indexes carry its name in the title and its line in the head. */
+const SITE = parsed(
+  page([
+    ['title', '"seven-lynx"'],
+    ['summary', '"Software and guides, presented equally well."'],
+  ]),
+  'content/site.md',
+);
+
+/** The one script, read as the build reads it: the file a page loads and the file this repository holds. */
+const SCRIPT = readFileSync(new URL('../src/query.js', import.meta.url), 'utf8');
+
+/** The index over the four fixtures, which is what every rule below is asked about. */
+const INDEX = searchIndex({ projects: WORK, guides: LIBRARY }).entries;
+
+test('a query keeps the entries whose words it has, and case is not a decision a reader makes', () => {
+  assert.deepEqual(
+    findEntries(INDEX, { q: 'CALOTYPE' }).map(({ title }) => title),
+    ['calotype'],
+    'a word in the title was not found in capitals, so a reader has to know how the file was written',
+  );
+  assert.deepEqual(
+    findEntries(INDEX, { q: 'one page' }).map(({ title }) => title),
+    ['calotype', 'roam'],
+    'a word from the body did not match, so the index carries text no search reads',
+  );
+  assert.deepEqual(
+    findEntries(INDEX, { q: 'workflow' }).map(({ title }) => title),
+    ['one-step-one-commit', 'read-a-log-first'],
+    'a word in a tag did not match, and a tag is what section 8 calls a topic',
+  );
+  assert.deepEqual(
+    findEntries(INDEX, { q: 'calotype roam' }),
+    [],
+    'two words matched anything rather than both together, so a second word widened the search',
+  );
+  assert.deepEqual(findEntries(INDEX, { q: 'nothing here matches' }), [], 'a query with no match kept entries');
+  assert.equal(findEntries(INDEX, {}).length, INDEX.length, 'an empty query dropped entries, and it narrows nothing');
+});
+
+test('the filter keeps the tag a reader chose, and the choice called All keeps everything', () => {
+  assert.deepEqual(
+    findEntries(INDEX, { tag: 'cli' }).map(({ title }) => title),
+    ['calotype', 'roam'],
+    'the tag filter did not keep the work that carries the tag',
+  );
+  assert.deepEqual(
+    findEntries(INDEX, { tag: 'workflow' }).map(({ title }) => title),
+    ['one-step-one-commit', 'read-a-log-first'],
+    'the tag filter did not keep the guides that carry the tag',
+  );
+  assert.equal(findEntries(INDEX, { tag: '' }).length, INDEX.length, 'All filtered something, so the group has no way back');
+  assert.deepEqual(findEntries(INDEX, { tag: 'no-such-tag' }), [], 'a tag nothing carries kept entries');
+  assert.deepEqual(
+    findEntries(INDEX, { q: 'one-step', tag: 'workflow' }).map(({ title }) => title),
+    ['one-step-one-commit'],
+    'the tag and the words did not narrow together, so one of the two controls is decoration',
+  );
+});
+
+test('the field is a label bound to one input, and a placeholder is not a label', () => {
+  const html = renderSearchInput({ label: 'Search the guides' });
+
+  assert.ok(html.includes('<label for="search-field">Search the guides</label>'), 'the field has no label of its own');
+  assert.ok(
+    html.includes('<input type="search" id="search-field" data-field'),
+    'the input does not carry the id the label names, so the two are not one control',
+  );
+  assert.ok(!html.includes('placeholder'), 'the field leans on a placeholder, which a reader erases by typing');
+  assert.throws(
+    () => renderSearchInput({}),
+    { name: 'RenderError', message: /^renderSearchInput: no label was passed, and a field with no label/ },
+    'a field with no label was rendered, and a screen reader reads it as nothing',
+  );
+});
+
+test('the filter is one group of radios with a legend, and All is the one already chosen', () => {
+  const html = renderFilterControls({ legend: 'Filter by tag', name: 'tag', options: ['git', 'workflow'] });
+
+  assert.equal([...html.matchAll(/type="radio"/g)].length, 3, 'the group is not one radio per option plus All');
+  assert.ok(html.includes('<legend>Filter by tag</legend>'), 'the group has no legend, so a reader cannot say what it is');
+  assert.ok(
+    html.includes('<input type="radio" name="tag" value="" data-tag checked>'),
+    'All is not the choice the page arrives with, so a reader with a script sees cards and no selection',
+  );
+  assert.equal([...html.matchAll(/ checked/g)].length, 1, 'two radios arrive checked, and one group has one answer');
+  for (const tag of ['git', 'workflow']) {
+    assert.ok(html.includes(`value="${tag}"`), `the filter offers no choice for the tag ${tag}`);
+  }
+  assert.throws(
+    () => renderFilterControls({ legend: 'Filter by tag', name: 'tag', options: [] }),
+    { name: 'RenderError', message: /^renderFilterControls: no option was passed/ },
+    'a filter with nothing to choose between was rendered as an empty group',
+  );
+  assert.throws(
+    () => renderFilterControls({ name: 'tag', options: ['git'] }),
+    { name: 'RenderError', message: /^renderFilterControls: no legend was passed/ },
+    'a group of radios with no name was rendered, and a screen reader cannot describe it',
+  );
+});
+
+test('the empty state is hidden until the script shows it, and its one link goes back to the listing', () => {
+  const html = renderEmptyState({ base: BASE });
+
+  assert.ok(html.includes('data-empty'), 'the script has nothing to look for, so the sentence can never be shown');
+  assert.ok(html.includes(' hidden'), 'the empty state arrives visible, and a reader with results is told there are none');
+  assert.ok(html.includes(`href="${BASE}guides/"`), 'the way back is not built by url(), so it breaks on a project page');
+  assert.equal([...html.matchAll(/<a\b/g)].length, 1, 'the empty state offers more than one way back');
+});
 
 test('a page the index cannot read stops the build by file and key, in the words the renderer uses', () => {
   assert.throws(
@@ -268,4 +402,131 @@ test('a page the index cannot read stops the build by file and key, in the words
   );
 });
 
+test('the Guides index prints the field, the filter, the count, the empty state and the one script', () => {
+  const html = renderGuidesPage({ site: SITE, guides: LIBRARY, base: BASE });
+
+  assert.ok(
+    html.includes(`data-index="${BASE}search-index.json"`),
+    'the control does not name the index it reads, so the script would have to guess the base the site is served under',
+  );
+  assert.ok(html.includes('<label for="guides-search">Search the guides</label>'), 'the listing prints no field of its own');
+  assert.ok(html.includes('<legend>Filter by tag</legend>'), 'the listing prints no filter over the tags it already shows');
+  assert.ok(
+    html.includes('aria-live="polite"'),
+    'the count is not announced, so a keyboard reader who filters is told nothing changed',
+  );
+  assert.equal(
+    [...html.matchAll(/data-url="/g)].length,
+    LIBRARY.length,
+    'a card carries no data-url, so the script has no way to match it and it can never be hidden',
+  );
+  assert.equal(
+    [...html.matchAll(/value="[^"]*"/g)].length,
+    3,
+    'the filter offers a word no guide carries, so a reader can choose a tag with nothing behind it',
+  );
+  assert.ok(html.includes('data-empty'), 'the page prints no empty state for the script to reveal');
+  assert.ok(
+    html.includes(`<script type="module" src="${BASE}query.js"></script>`),
+    'the script is not loaded, or not under the base, so the field is a control that answers nothing',
+  );
+});
+
+test('the Work index prints no control, because six cards are a list and this step said so', () => {
+  const html = renderWorkPage({ site: SITE, projects: WORK });
+
+  assert.ok(
+    !/<form|<input|<select|<button|<script/i.test(html),
+    'the Work index grew a control or a script, and the step recorded the guides as the one listing that needs either',
+  );
+});
+
+/** One element as `wire` reads it: the properties it sets, and the one listener it registers. */
+function control(overrides = {}) {
+  const handlers = new Map();
+  return {
+    textContent: '',
+    hidden: false,
+    value: '',
+    checked: false,
+    dataset: {},
+    addEventListener(type, handler) {
+      handlers.set(type, handler);
+    },
+    fire(type) {
+      handlers.get(type)?.();
+    },
+    ...overrides,
+  };
+}
+
+/** A document as `wire` asks for one: five named elements, and no browser underneath them. */
+function fakeDocument({ index, cards = [], choices = [] }) {
+  const field = control();
+  const count = control();
+  const total = control();
+  const empty = control({ hidden: true });
+  const page = {
+    dataset: { index },
+    querySelector: (selector) => (selector === '[data-field]' ? field : null),
+    querySelectorAll: (selector) => (selector === '[data-tag]' ? choices : []),
+  };
+  const single = { '[data-search]': page, '[data-count]': count, '[data-total]': total, '[data-empty]': empty };
+  return {
+    page,
+    field,
+    count,
+    total,
+    empty,
+    querySelector: (selector) => single[selector] ?? null,
+    querySelectorAll: (selector) => (selector === '[data-url]' ? cards : []),
+  };
+}
+
+test('the script keeps the card a match names, counts what is left, and reveals the empty state only when nothing matches', async () => {
+  const cards = [
+    control({ dataset: { url: '/guides/one-step-one-commit/' } }),
+    control({ dataset: { url: '/guides/read-a-log-first/' } }),
+  ];
+  const all = control({ value: '', checked: true });
+  const workflow = control({ value: 'workflow' });
+  const document = fakeDocument({ index: '/search-index.json', cards, choices: [all, workflow] });
+
+  const kept = await wire({
+    document,
+    load: async (href) => {
+      assert.equal(href, '/search-index.json', 'the script asked for a path the page never printed');
+      return { entries: searchIndex({ guides: LIBRARY }).entries };
+    },
+  });
+
+  assert.equal(kept.length, 2, 'the page arrived with matches and the script kept none of them');
+  assert.deepEqual(cards.map(({ hidden }) => hidden), [false, false], 'a card was hidden before a reader typed anything');
+  assert.equal(document.total.textContent, '2', 'the total is not the number of cards the page printed');
+  assert.equal(document.empty.hidden, true, 'the empty state was shown over a list that has results in it');
+  assert.equal(document.page.dataset.ready, '', 'the block is not marked ready, so the controls stay hidden');
+
+  document.field.value = 'one-step';
+  document.field.fire('input');
+  assert.deepEqual(cards.map(({ hidden }) => hidden), [false, true], 'typing did not narrow the cards to the match');
+  assert.equal(document.count.textContent, '1', 'the count still says every card, so a reader is told the wrong number');
+
+  document.field.value = 'no guide says this';
+  document.field.fire('input');
+  assert.deepEqual(cards.map(({ hidden }) => hidden), [true, true], 'a query with no match left cards on the page');
+  assert.equal(document.empty.hidden, false, 'nothing matched and the page never offered the way back');
+
+  all.checked = false;
+  workflow.checked = true;
+  document.field.value = '';
+  workflow.fire('change');
+  assert.deepEqual(cards.map(({ hidden }) => hidden), [false, false], 'the tag filter did not bring the guides back');
+  assert.equal(document.empty.hidden, true, 'the empty state stayed up over a filter that matched again');
+});
+
+test('the script wires nothing on a page with no controls, and refuses a call it cannot work from', async () => {
+  const bare = { querySelector: () => null, querySelectorAll: () => [] };
+
+  assert.equal(await wire({ document: bare, load: async () => ({}) }), null, 'a page with no control was wired anyway');
+  await assert.rejects(wire({}), TypeError, 'a call with no document was accepted, so a broken page fails silently');
 });

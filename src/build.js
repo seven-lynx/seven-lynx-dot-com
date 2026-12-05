@@ -11,9 +11,11 @@
 // `renderContactPage` from the two content files that are the site rather than the work;
 // `dist/404.html`, rendered by `renderNotFound`, one file at the root because that is the name a static
 // host serves for a miss; `dist/images/`, copied from `content/images/`, because a figure whose `src`
-// names a file the site does not serve is a picture that 404s; and `dist/styles.css`, copied from
+// names a file the site does not serve is a picture that 404s; `dist/styles.css`, copied from
 // `src/styles.css`, because every page links it through `url()` and a link to a file the build did not
-// write is a page dressed by nothing; and `dist/search-index.json`, written by `searchIndex` from the
+// write is a page dressed by nothing; `dist/query.js`, copied from `src/query.js`, because the Guides
+// index is the one page that loads the one script and a script a page links and the build never wrote is
+// a search field that answers nothing; and `dist/search-index.json`, written by `searchIndex` from the
 // same pages rather than from a second reading of the tree, because section 12 makes search one
 // generated index of what the pages already say and a copy of a title is a search that disagrees with
 // the page it links to. Every route the navigation links is required -
@@ -73,6 +75,16 @@ const STYLESHEET = fileURLToPath(new URL('./styles.css', import.meta.url));
 
 /** The name it is served as, which is the path that link carries at the root: `/styles.css`. */
 const STYLE = 'styles.css';
+
+/**
+ * The one script in the tree, copied out beside the sheet for the same reason: `src/query.js` is a
+ * source module, `dist/query.js` is the file a page loads, and one of them being the other is what
+ * keeps the search a reader runs the search this repository holds.
+ */
+const SCRIPT = fileURLToPath(new URL('./query.js', import.meta.url));
+
+/** The name it is served as, which is the path the Guides index's `<script>` carries: `/query.js`. */
+const SCRIPT_NAME = 'query.js';
 
 /** A tree the build cannot work from: no site page, or no work to write. */
 export class BuildError extends Error {
@@ -197,6 +209,7 @@ export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/
     ...rendered.map(({ out }) => slash(out)),
     ...copyImages(contentRoot, outRoot),
     ...copyStylesheet(outRoot),
+    ...copyScript(outRoot),
   ];
 }
 
@@ -213,6 +226,22 @@ function copyStylesheet(outRoot) {
   const out = join(outRoot, STYLE);
   mkdirSync(dirname(out), { recursive: true });
   copyFileSync(STYLESHEET, out);
+  return [slash(out)];
+}
+
+/**
+ * `src/query.js` into `dist/query.js`: the one script the site serves, copied for the reason the sheet
+ * is - the file a reader's browser downloads is the file this repository holds, so the search a reader
+ * runs is the search a test proves. A tree without it is refused by name rather than built into a page
+ * whose `<script>` is a 404, which is a fault a log would not show.
+ */
+function copyScript(outRoot) {
+  if (!existsSync(SCRIPT)) {
+    throw new BuildError('src/query.js: is not there, and the Guides index loads it');
+  }
+  const out = join(outRoot, SCRIPT_NAME);
+  mkdirSync(dirname(out), { recursive: true });
+  copyFileSync(SCRIPT, out);
   return [slash(out)];
 }
 

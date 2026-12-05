@@ -19,6 +19,9 @@ what was built, what a visitor can do with it, and where to go next.
 - `src/styles.css` - the one stylesheet: the dark token set of section 9, the type and spacing scales,
   the layout, the responsive rules and the motion inside its reduced-motion guard. The build writes it
   to `dist/styles.css` and every page links it through `url()`, so `--base` moves the sheet too.
+- `src/query.js` - the one client script: the rule that decides which entries of the search index a
+  reader's words keep, and the wiring that hides the cards they do not. The build copies it to
+  `dist/query.js` and the Guides index is the one page that loads it.
 - `test/` - `node --test`. Every step in the plan proves itself with a file here;
   `test/plan.test.js` is the first, and it fails if the plan doc leaves this repository.
 - `CHANGELOG.md` - the fold of the commit log: one bullet per commit, under the heading its type
@@ -40,7 +43,8 @@ for every page in `content/projects/`, then `dist/guides/index.html` and
 `dist/contact/index.html` from the two content files that are the site rather than the work, then
 `dist/404.html`, then `dist/search-index.json` - one entry per page, carrying its title, its summary,
 its tags, its body's words with the markup gone, and the link the card beside it prints - writes
-`dist/styles.css` from `src/styles.css`, copies `content/images/` to
+`dist/styles.css` from `src/styles.css`, writes `dist/query.js` from `src/query.js`, copies
+`content/images/` to
 `dist/images/`, prints each file it wrote with the count,
 and stops on a page it cannot print or a file it needs and cannot find with the path to fix. The home
 page is section 6 of the plan: the identity as its `h1`, the pitch, the two actions, the strip of the
@@ -49,8 +53,12 @@ that page's own summary and one link to it - and one next step. The Work index i
 the navigation's word as its `h1`, then every project as a card and no filters, which are
 `03-discovery`'s. A project page prints the words its file wrote, its pictures as figures carrying the
 descriptions the file gives them, and the links it offers. The Guides index is section 8's: the same
-word for that route, then every guide, featured first and then the newest, and no search field, which
-is `03-discovery`'s too. A guide page prints its date, its reading time, its tags and its body, and a
+word for that route, then every guide, featured first and then the newest - and above them the one
+search field, the tag filter the guides' own tags become, the count the script rewrites and the sentence
+a reader with no match meets, all of it wired by `dist/query.js` to `dist/search-index.json` so a match
+hides the cards it did not keep; a browser that never runs the script keeps the whole list and never
+sees the controls. The Work index is six cards and carries no control at all, which is section 7's
+decision. A guide page prints its date, its reading time, its tags and its body, and a
 guide whose file says `table_of_contents: "true"` adds a contents list whose entries land on the
 headings they name - `marked` emits no `id`, so the renderer adds one to the headings of every page.
 The About page is its file's title, summary and prose; the Contact page turns its `links.*` into the

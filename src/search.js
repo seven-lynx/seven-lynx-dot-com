@@ -17,11 +17,12 @@
 // contribute nothing: a result that quotes a program is a result a reader scrolls past, and the prose a
 // guide teaches is the part a search can match.
 //
-// What this is not, and which step owns it. There is no client script, no result list and no empty
-// state here: the field, the filters, the excerpts and the keyboard are `03-discovery/02`'s, and they
-// read this file instead of inventing a shape beside it. `status`, `type` and `published` are not
-// carried yet, because section 7's filters are a step that has not chosen them, and a field with no
-// consumer is the thing this tree keeps refusing to write early.
+// What this is not, and which step owns it. The rule that decides which entries a query keeps, and the
+// wiring that shows the cards, are `src/query.js` and `03-discovery/02`'s: they read this file's shape
+// instead of inventing one beside it. `status`, `type` and `published` are still not carried, and the
+// step that chose the filter is the one that decided it: the guides are filtered by `tags`, which this
+// file already indexes, and the work is six cards with no filter at all, so a field with no consumer
+// never arrived.
 
 import { Marked } from 'marked';
 

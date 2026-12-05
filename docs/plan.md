@@ -76,6 +76,12 @@ no second copy of either word, because both are `content/site.md`'s. `02-pages/0
   /404.html
 ```
 
+`/search/` is the one route in that sketch the site does not serve, and `03-discovery/02` is where that
+was decided: the search field lives on `/guides/`, because a library is a thing you search and six
+projects are a thing you scan. The route stays in the sketch rather than being deleted, so the day a
+second corpus exists the address is already named; nothing links it, and a build that wrote it would be
+a page with no content file behind it.
+
 One `url()` helper builds every internal link (section 12), so the trailing slash is decided here and
 once: an index and a page both end in one, and `/404.html` is the name a static host serves for a
 miss. Nothing is hard-coded absolute, because the site answers under `/seven-lynx-dot-com/` until a
@@ -224,11 +230,12 @@ so a heading and a link cannot disagree about the route's name, and then every p
 that opened at `h3` would leave a level out of the outline. The order is the one the build read and
 nothing is sorted.
 
-The listing does not filter, and that is a decision rather than an omission. The search field
-`renderSearchInput`, `renderFilterControls` and `renderEmptyState` are `03-discovery/02`'s, and the
-index they read is `03-discovery/01`'s, because a control written before there is a second thing to
-sort costs a reader more than the list it orders.
-Section 7's "possible filters" is the list that step chooses from once there is enough work to sort.
+The listing does not filter, and that is a decision rather than an omission. `03-discovery/02` chose
+from this section's "possible filters" and chose none of them: six projects are a list a reader scans in
+one pass, which is this section's own sentence about a filter system that costs more than the list it
+orders, so `renderSearchInput`, `renderFilterControls` and `renderEmptyState` were written and put on the
+Guides index instead, where the library is the thing that grows. `test/pages.test.js` still holds this
+page to printing no control at all, so the decision is a red run rather than a memory.
 
 The project page prints what section 7 asks of the frame rather than of the prose: the words the file
 wrote, then `images.N` as one figure each - `renderImageFigure`, the `src` built by `url()` from the
@@ -279,10 +286,25 @@ with - the ones marked `featured: "true"` first and the newest after them, which
 and featured guides" - and without the limit of three, because that limit is section 6's and not a
 property of the listing.
 
-The listing does not search and does not filter, and that is a decision. `renderSearchInput` and
-`renderFilterControls` are `03-discovery/02`'s and the index they read is `03-discovery/01`'s, and
-section 8's "search by title and summary" is the field that step writes, once there is a library large
-enough for one to earn its place.
+`03-discovery/02` made this listing searchable, and it is the only one that is. `renderSearchInput`
+prints the field, `renderFilterControls` prints the tags the page's guides already carry - one radio per
+tag and a first choice that filters nothing - and `renderEmptyState` prints the sentence and the one way
+back for a reader whose words match nothing. The count the section asks for is a number the page prints
+and the script rewrites, inside `aria-live="polite"`, so a reader who filters is told what changed
+instead of being left to count cards.
+
+The results are the cards the page already printed, not a second rendering of them: each is a
+`<li data-url>` naming the address its own card links, `src/query.js` keeps the entries of
+`dist/search-index.json` whose words and tag the reader asked for, and a card whose address survived is
+the card that stays. So a result cannot say what the page does not, and the order a match reads in is
+this section's order rather than a ranking invented by a script. The field searches the title, the
+summary, the tags and the body's words, because all four are in the index and a guide that mentions a
+word in its body is a guide a reader wanted.
+
+Nothing here needs a mouse and nothing here needs JavaScript to read the page: keyboard focus is the
+field and then the group of radios, every control is a `label` or a `legend` a screen reader announces,
+and a browser that never runs the script keeps the whole list with the controls hidden rather than
+meeting a field that does nothing.
 
 `renderGuidePage` writes one page per guide, as `dist/guides/<slug>/index.html`: the title, the summary,
 the tags, the reading time and the date - `published`, with `updated` printed beside it when the file
@@ -557,8 +579,8 @@ build from versioned content: `content/projects/*.md` and `content/guides/*.md` 
   `dist/work/<slug>/index.html` per page in `content/projects/`, `dist/guides/index.html` for the
   Guides index, one `dist/guides/<slug>/index.html` per page in `content/guides/`,
   `dist/about/index.html` and `dist/contact/index.html` for the two prose pages, `dist/404.html` for
-  the page a host serves on a miss, `dist/search-index.json` for the index the next bullet states, and
-  `dist/images/` for every file in `content/images/`.
+  the page a host serves on a miss, `dist/search-index.json` for the index the next bullet states,
+  `dist/query.js` for the one script it names, and `dist/images/` for every file in `content/images/`.
   `content/projects/`, `content/guides/`, `content/about.md` and `content/contact.md` are all
   required, because the navigation links those four routes on every page of the site and a route that
   answers with a 404 is worse than a build that stops and names the directory or the file it could not
@@ -587,7 +609,13 @@ build from versioned content: `content/projects/*.md` and `content/guides/*.md` 
   words with the markup gone, taken from `marked`'s lexer rather than from a second reader of the
   markdown, so the index cannot disagree with the page it links to; a fenced block contributes
   nothing, because a result that quotes a program is one a reader scrolls past. `node src/build.js`
-  writes it to `dist/search-index.json` and prints it with the pages.
+  writes it to `dist/search-index.json` and prints it with the pages. The script that reads it is
+  `src/query.js`, copied by the build to `dist/query.js` and loaded by the one page that needs it: it
+  fetches the path the page's control carries rather than guessing a base, it matches on the title, the
+  summary, the tags and the body's words, and it is the only JavaScript the site serves - a second
+  script is a decision for this section, not an install. Its matching rule is a pure export and its
+  wiring takes the document and the loader as arguments, so `npm test` proves both without a browser and
+  without a socket.
 - **Publishing:** a GitHub Pages workflow builds `dist/` on a push to `main`. `dist/` is never
   committed: it is the output of a command, not a source.
 
@@ -648,18 +676,27 @@ If the content library is initially small, prioritize good categories and relate
 
 ### What is set, and what is owed
 
-`03-discovery/01` set the data. `src/search.js` builds `dist/search-index.json` during the build: one
-entry per page in `content/projects/` and `content/guides/`, in the order the build read them, carrying
-the title, the summary, the tags, the body's words and the route the page belongs to, with the link
-built by `url()` so the whole index moves with `--base`. The four things section 12 indexes are in it,
-and nothing else: `status`, `type` and `published` wait for the step that chooses what to filter by,
-because a field with no consumer is a field the next step has to guess at.
+`03-discovery/01` set the data and `03-discovery/02` set the controls that read it. `src/search.js`
+builds `dist/search-index.json` during the build: one entry per page in `content/projects/` and
+`content/guides/`, in the order the build read them, carrying the title, the summary, the tags, the
+body's words and the route the page belongs to, with the link built by `url()` so the whole index moves
+with `--base`. The four things section 12 indexes are in it, and nothing else. The step that chose what
+to filter by chose `tags`, which this index already carries, and left `status`, `type` and `published`
+out - the work list is six cards with no filter over it at all, so a field with no consumer never
+arrived.
 
-Still owed. The search field, the Work and Guides filter, the results, the excerpts, the keyboard and
-the empty state are `03-discovery/02`'s, and they read this file rather than a second shape of their
-own: a second index is a search that answers with a sentence the page no longer says. Related work and
-related guides are `03-discovery/03`'s. Until `02` lands, `/work` and `/guides` still list without a
-control, which is section 7's and 8's decision and not a gap in this one.
+Set, on `/guides/` and nowhere else. `renderSearchInput` prints one labelled field,
+`renderFilterControls` prints a `fieldset` whose `legend` names the tags the page's guides carry, and
+`renderEmptyState` prints the sentence and the one way back a reader with no match needs. The page
+prints the count, the script keeps the cards whose `data-url` the rule kept, and `src/query.js` holds
+the rule and the wiring. `test/search.test.js` holds all of it: the rule against an index the suite
+built, the wiring against a document with no browser under it, the three renderers, the `build` writing
+the script byte for byte, and the Work index printing no control at all.
+
+What this leaves owed, and to whom. Section 14's "filter by `Work` or `Guides`" is not written, and
+that is the same decision as the work listing having no control: on a page that is one route, the `kind`
+the index carries would filter every entry or none of them. "Show short result excerpts" is the card's
+own summary, because the card is the result. Related work and related guides are `03-discovery/03`'s.
 
 ## 15. Quality, performance, and maintenance
 

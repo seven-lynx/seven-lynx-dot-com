@@ -816,8 +816,8 @@ test('the Guides index is section 8s listing: one h1, then every guide, featured
     'a card heading sits two levels under the h1, so the outline skips a level',
   );
   assert.ok(
-    !/<form|<input|<select|<button/i.test(GUIDE_INDEX),
-    'the index prints a control, and search and the filters are 03-discovery/01-02s to write',
+    /<input type="search"/.test(GUIDE_INDEX) && /<fieldset class="filters">/.test(GUIDE_INDEX),
+    'the index prints no field and no filter, and section 8 asks this listing to be searchable now it is one',
   );
   assert.ok(GUIDE_INDEX.includes('<title>Guides - seven-lynx</title>'), 'the index title does not name the page and the site');
   assert.ok(
@@ -838,6 +838,8 @@ test('every link on the Guides index is built under the base', () => {
       `${BASE}contact/`,
       `${BASE}guides/one-step-one-commit/`,
       `${BASE}guides/a-guide-that-is-newer/`,
+      // The empty state's one way back, which the script reveals when nothing matches.
+      `${BASE}guides/`,
     ],
     'a link on the index is not built by url(), so it is a path that breaks on the first deploy',
   );

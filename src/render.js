@@ -53,11 +53,11 @@
 // leaving the page dressed by a file the host does not serve. The class names the chrome and the cards
 // carry are what the sheet is written against, and `test/styles.test.js` holds every one of them dressed.
 //
-// What is deliberately absent, and which step brings it. There is no filter, no search field and no empty
-// state: `renderFilterControls`, `renderSearchInput` and `renderEmptyState` are `03-discovery/01`-`02`'s,
-// because a control written before there is a second thing to sort costs a reader more than the list it
-// orders. The skip link and the mark on the current page are `03-discovery`'s too, so what is here is the
-// smallest shell that is a shell.
+// What is absent on purpose, and which step brings it. The Work index carries no control at all: six
+// cards are a list a reader scans, and section 7's own sentence about a filter system that costs more
+// than the list it orders is why `03-discovery/02` put the field on the guides instead. Related work
+// and related guides by tag are `03-discovery/03`'s, and the skip link and the mark on the current page
+// are `03-discovery/05`'s, so what is here is the smallest shell that is a shell.
 
 import { Marked } from 'marked';
 
@@ -180,6 +180,12 @@ export function url(path, base = ROOT) {
 
 /** The one file the sheet is served as, from the site root: `src/styles.css` written to `dist/styles.css`. */
 const STYLE = '/styles.css';
+
+/** The index the search reads, from the site root: `dist/search-index.json`, written by the build. */
+const INDEX = '/search-index.json';
+
+/** The one script the site serves: `src/query.js` written to `dist/query.js`, and linked by one page. */
+const SCRIPT = '/query.js';
 
 /**
  * The document's opening: the doctype, the language, the head, and the one stylesheet link. Every page is
@@ -652,16 +658,95 @@ export function renderProjectPage(project, { site, base = ROOT } = {}) {
 }
 
 /**
+ * The field a listing prints above itself when the list is long enough that a reader would rather type
+ * than scan. It is a `label` bound to its input by `id` - a placeholder is not a label, because it
+ * vanishes the moment a reader types and a screen reader may never announce it - and the `id` is
+ * supplied by the page rather than derived here, so two fields on two pages cannot collide by accident.
+ *
+ * It reads no index and prints no path. What the field searches is the page's `data-search` block and
+ * the path it fetches is that block's `data-index`, printed once by the page that knows its own base.
+ */
+export function renderSearchInput({ label, id = 'search-field' } = {}) {
+  if (typeof label !== 'string' || label === '') {
+    throw new RenderError(
+      'renderSearchInput: no label was passed, and a field with no label is a control a screen reader reads as nothing',
+    );
+  }
+  return [
+    '<div class="search">',
+    `<label for="${escapeHtml(id)}">${escapeHtml(label)}</label>`,
+    `<input type="search" id="${escapeHtml(id)}" data-field autocomplete="off" spellcheck="false">`,
+    '</div>',
+  ].join('\n');
+}
+
+/**
+ * The filter a listing offers: one group of radios, one per value, and the first one is every value.
+ * Radios rather than a select, because a select hides its choices behind a click and section 10 asks a
+ * filter to work without a mouse; a `fieldset` with a `legend`, because a screen reader then announces
+ * what the group is for instead of one unlabelled choice after another. `''` is the value of All, which
+ * is the abbreviation `src/query.js` reads as "no filter".
+ *
+ * It refuses a group with nothing to choose between, the way `renderTableOfContents` refuses a list of
+ * nothing: a filter with one option costs a reader more than the list it orders.
+ */
+export function renderFilterControls({ legend, name, options = [], all = 'All' } = {}) {
+  if (typeof legend !== 'string' || legend === '') {
+    throw new RenderError(
+      'renderFilterControls: no legend was passed, and a group of radios with no name is a set of choices a screen reader cannot describe',
+    );
+  }
+  if (typeof name !== 'string' || name === '') {
+    throw new RenderError(
+      'renderFilterControls: no name was passed, and radios with no name are not one group - every one of them is its own choice',
+    );
+  }
+  if (!Array.isArray(options) || options.length === 0) {
+    throw new RenderError(
+      'renderFilterControls: no option was passed, and a filter with nothing to choose between costs a reader more than the list it orders',
+    );
+  }
+  const choices = [{ value: '', label: all }, ...options.map((option) => ({ value: option, label: option }))];
+  const radios = choices.map(
+    ({ value, label }, at) =>
+      `<label class="filter"><input type="radio" name="${escapeHtml(name)}" value="${escapeHtml(value)}" data-tag${at === 0 ? ' checked' : ''}> ${escapeHtml(label)}</label>`,
+  );
+  return ['<fieldset class="filters">', `<legend>${escapeHtml(legend)}</legend>`, radios.join('\n'), '</fieldset>'].join(
+    '\n',
+  );
+}
+
+/** The one way back to browsing a listing prints when nothing matched: the route the listing is. */
+const EMPTY_ACTION = 'Show every guide';
+
+/**
+ * Section 14's empty state: one sentence and the one way back, printed `hidden` because the script is
+ * what decides there is nothing left to show. A reader whose browser never runs it keeps every card,
+ * so the sentence stays out of their way; a reader with results never reads it either. Its link is
+ * built by `url()` like every other, even though it points at the page it sits on, because the page it
+ * sits on is served under a base.
+ */
+export function renderEmptyState({ path = GUIDES.path, label = EMPTY_ACTION, base = ROOT } = {}) {
+  return [
+    '<p class="empty" data-empty hidden>Nothing here matches that.',
+    `<a class="action" href="${escapeHtml(url(path, base))}">${escapeHtml(label)}</a>`,
+    '</p>',
+  ].join('\n');
+}
+
+
+/**
  * The Work index, which is section 7's listing: the route's own word as the page's one `h1`, and then
  * every page in `content/projects/` as the card section 6 already prints, at `h2` because the `h1` is
  * their parent and a card that opened at `h3` would leave a level out of the outline. The order is the
  * one the build read and nothing is sorted: a listing that re-orders the work is a second decision
  * about the same pages, and this one is the build's.
  *
- * It lists and it does not filter. The filters, the search field and the empty state are `03-discovery`'s,
- * so this page carries no control at all - a control written before there is a second thing to sort
- * costs a reader more than the list it orders. The description in the head is the site's one line,
- * because the index has no prose of its own and a page with no description prints its URL in a result.
+ * It lists and it does not filter, and that is the decision rather than the gap: six projects are a list
+ * a reader scans, which is section 7's own sentence about a filter system that costs more than the list
+ * it orders, so `03-discovery/02` put the field, the filter and the empty state on the Guides index and
+ * left this one alone. The description in the head is the site's one line, because the index has no
+ * prose of its own and a page with no description prints its URL in a result.
  */
 export function renderWorkPage({ site, projects = [], base = ROOT } = {}) {
   if (site?.file === undefined) {
@@ -704,10 +789,17 @@ export function renderWorkPage({ site, projects = [], base = ROOT } = {}) {
  * which is what section 8's "recent and featured guides" asks for and the same rule the home page
  * selects with - only the limit of three is the home page's.
  *
- * It lists and it does not search or filter. `renderSearchInput` and `renderFilterControls` are
- * `03-discovery/01`-`02`'s: section 8 asks for search by title and summary, and a field that filters
- * nothing is a control that costs a reader more than the list it orders. The description in the head is
- * the site's one line, because a listing with no prose of its own prints its URL in a search result.
+ * It is section 8's search too, and `03-discovery/02` wrote it: the field searches this listing by the
+ * words the index already carries, the tags the guides use are the filter, the results are the cards
+ * the page printed rather than a second rendering of them, and the empty state is the one sentence a
+ * reader with no match meets. The controls sit in a `data-search` block carrying the index's path, so
+ * `src/query.js` is told where to fetch from instead of guessing a base; the cards carry `data-url`, so
+ * a match and the card it keeps are one address; and the script is loaded here and nowhere else,
+ * because this is the listing long enough to need it. The Work index is six cards and stays a list,
+ * which is section 7's own sentence about a project list that needs no filter system.
+ *
+ * The description in the head is the site's one line, because a listing with no prose of its own prints
+ * its URL in a search result.
  */
 export function renderGuidesPage({ site, guides = [], base = ROOT } = {}) {
   if (site?.file === undefined) {
@@ -725,8 +817,13 @@ export function renderGuidesPage({ site, guides = [], base = ROOT } = {}) {
   }
 
   const cards = orderedGuides(guides)
-    .map((guide) => `<li>${renderGuideCard(guide, { base, heading: 2 })}</li>`)
+    .map((guide) => {
+      const slug = word(guide, 'slug', 'the card links to the guide by it');
+      return `<li data-url="${escapeHtml(url(`/guides/${slug}/`, base))}">${renderGuideCard(guide, { base, heading: 2 })}</li>`;
+    })
     .join('');
+  const tags = [...new Set(guides.flatMap((guide) => list(guide, 'tags', 'the filter offers the topics the guides carry')))].sort();
+  const noun = GUIDES.label.toLowerCase();
 
   return [
     ...renderHead({ title: `${GUIDES.label} - ${siteTitle}`, description: pitch, base }),
@@ -734,9 +831,16 @@ export function renderGuidesPage({ site, guides = [], base = ROOT } = {}) {
     renderHeader({ site, base }),
     '<main>',
     `<h1>${escapeHtml(GUIDES.label)}</h1>`,
+    `<div class="search-controls" data-search data-index="${escapeHtml(url(INDEX, base))}">`,
+    renderSearchInput({ label: `Search the ${noun}`, id: 'guides-search' }),
+    renderFilterControls({ legend: 'Filter by tag', name: 'tag', options: tags }),
+    '</div>',
+    `<p class="result-count" aria-live="polite">${escapeHtml(noun)}: <span data-count>${guides.length}</span> of <span data-total>${guides.length}</span></p>`,
     `<ul class="guide-list">${cards}</ul>`,
+    renderEmptyState({ base }),
     '</main>',
     renderFooter({ site }),
+    `<script type="module" src="${escapeHtml(url(SCRIPT, base))}"></script>`,
     '</body>',
     '</html>',
     '',
