@@ -56,6 +56,14 @@ test('section 18 states the changelog and the licence rules, not only the issue 
   assert.match(PLAN, /### The licence is MIT/);
 });
 
+test('section 18 states the matcher a gate uses, because /X is red on a correct tree', () => {
+  assert.match(
+    PLAN,
+    /### A gate matches with `\/C:`/,
+    'docs/plan.md names no rule for writing a `Verify:` line, so the next gate repeats /X and reads red on a correct tree (issue #7)',
+  );
+});
+
 test('both pages are ASCII, because a mangled dash is a defect a reader sees', () => {
   for (const [name, text] of [
     ['docs/plan.md', PLAN],

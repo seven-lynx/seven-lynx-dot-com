@@ -1015,6 +1015,20 @@ single commit, so a test cannot see the history the hook is guarding.
 line in the README say the same word, and `test/docs.test.js` fails if the three drift apart. A licence
 claim with no file is the one documentation defect a reader sees from the repository page itself.
 
+### A gate matches with `/C:`, never `/X`
+
+`rundown done --verify` runs a step's `Verify:` through `cmd.exe`, and a tool that answers on one line
+writes it with an LF: `gh issue view 5 --json state --jq .state` prints `CLOSED` and a line feed.
+Microsoft's `findstr /X` matches a whole line only when the line ends CRLF, so it reads a closed ticket
+as a mismatch and the gate exits 1 on a tree that is correct - which is what `07-deploy/05` did at
+2026-12-05T15:07:29Z, and what issue #7 holds. `/C:` matches the text anywhere on the line and cannot
+match `OPEN`, so it is the matcher a gate uses; a tool whose output cannot be matched that way is
+normalized before it is matched. PowerShell is not the shell a `Verify:` runs in: it re-encodes a native
+tool's output to CRLF on the way into a pipeline, so the same line exits 0 there and exits 1 under
+`cmd.exe`, which hides the failure rather than showing it. `test/plan.test.js` holds this heading, and
+`.clinerules/00-core.md` section 4 and `.github/skills/next-task/SKILL.md` section 3 state the same rule
+for the two guidance files a clone reads, neither of which is committed.
+
 ## 19. Will not do
 
 A refusal is a decision, and a decision nobody wrote down is one that gets re-decided by accident. Each
