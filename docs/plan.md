@@ -181,13 +181,13 @@ Avoid a filter system that creates more complexity than the project list needs. 
 
 Six projects, and the evidence under each status. A `released` row names the tag it was read
 from, so the claim can be checked instead of believed. `gh release list` printed these on
-2026-12-04, and a row whose evidence goes stale is a status to re-read rather than a word to
+2026-12-05, and a row whose evidence goes stale is a status to re-read rather than a word to
 leave standing.
 
 | Project | Status | Evidence |
 |---|---|---|
 | ClipSpindle | `in-development` | no release; the package reads `0.0.0` |
-| Videodyne | `in-development` | `desktop-v0.1.6` is published as a prerelease |
+| Videodyne | `in-development` | `desktop-v0.1.7` is published as a prerelease |
 | calotype | `in-development` | no release; the package reads `0.1.0` |
 | Skyhook | `released` | `v0.6.1`, a published release |
 | Roam | `in-development` | no release |
@@ -224,9 +224,10 @@ so a heading and a link cannot disagree about the route's name, and then every p
 that opened at `h3` would leave a level out of the outline. The order is the one the build read and
 nothing is sorted.
 
-The listing does not filter, and that is a decision rather than an omission. `renderFilterControls`
-and `renderEmptyState` are `03-discovery/02`'s and the search field `03-discovery/01`'s, because a
-control written before there is a second thing to sort costs a reader more than the list it orders.
+The listing does not filter, and that is a decision rather than an omission. The search field
+`renderSearchInput`, `renderFilterControls` and `renderEmptyState` are `03-discovery/02`'s, and the
+index they read is `03-discovery/01`'s, because a control written before there is a second thing to
+sort costs a reader more than the list it orders.
 Section 7's "possible filters" is the list that step chooses from once there is enough work to sort.
 
 The project page prints what section 7 asks of the frame rather than of the prose: the words the file
@@ -279,8 +280,9 @@ and featured guides" - and without the limit of three, because that limit is sec
 property of the listing.
 
 The listing does not search and does not filter, and that is a decision. `renderSearchInput` and
-`renderFilterControls` are `03-discovery/01`-`02`'s, and section 8's "search by title and summary" is
-the field that step writes, once there is a library large enough for one to earn its place.
+`renderFilterControls` are `03-discovery/02`'s and the index they read is `03-discovery/01`'s, and
+section 8's "search by title and summary" is the field that step writes, once there is a library large
+enough for one to earn its place.
 
 `renderGuidePage` writes one page per guide, as `dist/guides/<slug>/index.html`: the title, the summary,
 the tags, the reading time and the date - `published`, with `updated` printed beside it when the file
@@ -555,7 +557,8 @@ build from versioned content: `content/projects/*.md` and `content/guides/*.md` 
   `dist/work/<slug>/index.html` per page in `content/projects/`, `dist/guides/index.html` for the
   Guides index, one `dist/guides/<slug>/index.html` per page in `content/guides/`,
   `dist/about/index.html` and `dist/contact/index.html` for the two prose pages, `dist/404.html` for
-  the page a host serves on a miss, and `dist/images/` for every file in `content/images/`.
+  the page a host serves on a miss, `dist/search-index.json` for the index the next bullet states, and
+  `dist/images/` for every file in `content/images/`.
   `content/projects/`, `content/guides/`, `content/about.md` and `content/contact.md` are all
   required, because the navigation links those four routes on every page of the site and a route that
   answers with a 404 is worse than a build that stops and names the directory or the file it could not
@@ -577,7 +580,14 @@ build from versioned content: `content/projects/*.md` and `content/guides/*.md` 
   refused rather than ignored, because a build that drops `--bsae` writes the wrong links and says
   it worked.
 - **Search:** one generated JSON index of titles, summaries, tags and body text, read by one
-  small script. No index service and no network call at page load.
+  small script. No index service and no network call at page load. `src/search.js` builds it:
+  `searchIndex` takes the pages the build already read and returns `{ entries }`, one entry per page
+  as `{ kind, title, url, summary, tags, text }`, where `kind` is `work` or `guides` and `url` is the
+  link the page's own card prints, built by `url()` so it moves with `--base`. `text` is the body's
+  words with the markup gone, taken from `marked`'s lexer rather than from a second reader of the
+  markdown, so the index cannot disagree with the page it links to; a fenced block contributes
+  nothing, because a result that quotes a program is one a reader scrolls past. `node src/build.js`
+  writes it to `dist/search-index.json` and prints it with the pages.
 - **Publishing:** a GitHub Pages workflow builds `dist/` on a push to `main`. `dist/` is never
   committed: it is the output of a command, not a source.
 
@@ -635,6 +645,21 @@ Useful refinements:
 - Provide a clear empty state and a way back to browsing.
 
 If the content library is initially small, prioritize good categories and related links over complex search.
+
+### What is set, and what is owed
+
+`03-discovery/01` set the data. `src/search.js` builds `dist/search-index.json` during the build: one
+entry per page in `content/projects/` and `content/guides/`, in the order the build read them, carrying
+the title, the summary, the tags, the body's words and the route the page belongs to, with the link
+built by `url()` so the whole index moves with `--base`. The four things section 12 indexes are in it,
+and nothing else: `status`, `type` and `published` wait for the step that chooses what to filter by,
+because a field with no consumer is a field the next step has to guess at.
+
+Still owed. The search field, the Work and Guides filter, the results, the excerpts, the keyboard and
+the empty state are `03-discovery/02`'s, and they read this file rather than a second shape of their
+own: a second index is a search that answers with a sentence the page no longer says. Related work and
+related guides are `03-discovery/03`'s. Until `02` lands, `/work` and `/guides` still list without a
+control, which is section 7's and 8's decision and not a gap in this one.
 
 ## 15. Quality, performance, and maintenance
 

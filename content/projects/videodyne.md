@@ -1,34 +1,43 @@
 ---
 title: "Videodyne"
 slug: "videodyne"
-summary: "Your own media library, broadcast as real live TV: an EPG guide, channels built from NFO tags, and an Android TV app."
+summary: "Your own media library, broadcast as live TV or watched on demand, with channels built from your own tags."
 status: "in-development"
 type: "application"
 featured: "true"
-tags: [self-hosted, docker, android-tv, media]
+tags: [self-hosted, media, live-tv, on-demand, android-tv, windows, linux]
 links.repository: "https://github.com/seven-lynx/Videodyne"
+links.download: "https://github.com/seven-lynx/Videodyne/releases"
 ---
 
 ## Overview
 
-Videodyne points at a media library and turns it into a live television service: an EPG-style
-guide, channels assembled automatically from NFO tags, and a native Android TV app to watch
-it on. It is self-hosted, and Docker is the way it is meant to be deployed.
+Videodyne points at a media library and turns it into live television: an EPG-style guide, channels
+assembled automatically from NFO tags, ad breaks and "coming up next" announcements, and an On Demand
+screen that plays anything in the library, with every film, series and episode given a page of its
+own. It is self-hosted, and it installs on Windows or Linux from one download; a container is one way
+to run it, not the way.
 
 ## Status
 
-In development. The only release so far is `desktop-v0.1.6`, published as a prerelease, and
-a prerelease is not a release: the project is still being built, and the page says so rather
-than presenting a first cut as finished software.
+In development. The newest release is `desktop-v0.1.7`, published as a prerelease, and a prerelease
+is not a release: the project is still being built, and the page says so rather than presenting a
+first cut as finished software.
 
 ## What it does
 
 - Builds channels from the tags already in a media library.
 - Serves an EPG-style guide over the whole library.
 - Splices in retro ad breaks and "coming up next" announcements between programmes.
-- Ships an Android TV app, so the television is the client rather than a browser tab.
+- Plays the same library on demand, from a poster home screen that resumes where a viewer stopped.
+- Ships clients for the television, the desktop and the web, so a browser tab is one way in rather
+  than the only one.
 
 ## How to try it
 
-Run it with Docker against a library; the README carries the compose file and the layout the
-tags have to follow. The prerelease desktop build is the only artefact published so far.
+Take the installer from the releases page: `Videodyne-Desktop-<version>-win-setup.exe` or the portable
+build on Windows, the AppImage, `.deb` or `.rpm` on Linux. Its first run asks whether to run the server
+on that machine or to use one already on the network, and fetches the encoder it needs. The README
+carries the other route - a server from the command line, or a container - and the layout the tags
+have to follow.
+
