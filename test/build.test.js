@@ -150,8 +150,9 @@ test('the tree becomes the home page, the Work index, the project pages, the Gui
       slash(join(outRoot, 'about', 'index.html')),
       slash(join(outRoot, 'contact', 'index.html')),
       slash(join(outRoot, '404.html')),
+      slash(join(outRoot, 'styles.css')),
     ],
-    'the build did not write the home page, the Work index, one file per project, the guides, the two prose pages and the 404, or reported something else as written',
+    'the build did not write the home page, the Work index, one file per project, the guides, the two prose pages, the 404 and the sheet, or reported something else as written',
   );
   for (const file of written) {
     assert.ok(existsSync(file), `${file} was reported and is not there`);
@@ -465,7 +466,7 @@ test('node src/build.js writes the tree it is run in', (t) => {
   const stdout = execFileSync(process.execPath, [BUILD], { cwd: root, encoding: 'utf8' });
   assert.match(stdout, /^dist\/index\.html$/m, 'the command did not name the home page it wrote');
   assert.match(stdout, /^dist\/work\/calotype\/index\.html$/m, 'the command did not name the file it wrote');
-  assert.match(stdout, /^9 files written to dist$/m, 'the command did not say how many files it wrote');
+  assert.match(stdout, /^10 files written to dist$/m, 'the command did not say how many files it wrote');
   assert.ok(
     existsSync(join(root, 'dist', 'work', 'roam', 'index.html')),
     'run from a tree, the command wrote nothing into it',
@@ -520,7 +521,7 @@ test('node src/build.js --base writes every link under the path the site is serv
     cwd: root,
     encoding: 'utf8',
   });
-  assert.match(stdout, /^9 files written to dist$/m, 'the flag cost the command its printout');
+  assert.match(stdout, /^10 files written to dist$/m, 'the flag cost the command its printout');
   const html = readFileSync(join(root, 'dist', 'work', 'calotype', 'index.html'), 'utf8');
   assert.ok(
     html.includes('href="/seven-lynx-dot-com/work/"'),

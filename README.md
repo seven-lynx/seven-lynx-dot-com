@@ -16,6 +16,9 @@ what was built, what a visitor can do with it, and where to go next.
 - `content/images/` - the pictures a page names with `images.N.path` and describes with
   `images.N.alt`, copied into `dist/images/` by the build.
 - `src/` - the build. Node 22 or newer, ESM, one dependency (`marked`) pinned exactly.
+- `src/styles.css` - the one stylesheet: the dark token set of section 9, the type and spacing scales,
+  the layout, the responsive rules and the motion inside its reduced-motion guard. The build writes it
+  to `dist/styles.css` and every page links it through `url()`, so `--base` moves the sheet too.
 - `test/` - `node --test`. Every step in the plan proves itself with a file here;
   `test/plan.test.js` is the first, and it fails if the plan doc leaves this repository.
 - `CHANGELOG.md` - the fold of the commit log: one bullet per commit, under the heading its type
@@ -35,7 +38,8 @@ node src/serve.js      # preview dist/ on a local port
 for every page in `content/projects/`, then `dist/guides/index.html` and
 `dist/guides/<slug>/index.html` for every page in `content/guides/`, then `dist/about/index.html` and
 `dist/contact/index.html` from the two content files that are the site rather than the work, then
-`dist/404.html`, copies `content/images/` to `dist/images/`, prints each file it wrote with the count,
+`dist/404.html`, writes `dist/styles.css` from `src/styles.css`, copies `content/images/` to
+`dist/images/`, prints each file it wrote with the count,
 and stops on a page it cannot print or a file it needs and cannot find with the path to fix. The home
 page is section 6 of the plan: the identity as its `h1`, the pitch, the two actions, the strip of the
 one to three projects that say `featured: "true"`, the guides the page selects, the About preview -
@@ -53,7 +57,8 @@ link, and refuses a page with no way to reach anyone. `dist/404.html` is the pag
 miss: one heading, one line, and the two actions the hero already offers, every link under the base
 because a miss answers at whatever depth was typed. Every page carries the shell - the site's name and
 the four links in a header, a main, and a footer holding the identity and the pitch - and every link in
-it is built by `url()`, so `node src/build.js --base /seven-lynx-dot-com/` writes the same tree with
+it is built by `url()`, the stylesheet's included, so `node src/build.js --base /seven-lynx-dot-com/`
+writes the same tree with
 every link under that path: a GitHub project page is served from there until a `CNAME` names a domain,
 and the default `/` is what a preview of `dist/` wants. A flag the command does not have is refused
 with one line rather than ignored. One command is still owed: `node src/serve.js` with

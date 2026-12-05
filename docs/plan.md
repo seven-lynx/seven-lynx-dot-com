@@ -299,7 +299,7 @@ fragment is not a link `url()` builds: `#overview` is on the page it came from, 
 Still owed, and by whom. Related guides and the projects beside them are `03-discovery/03`'s.
 `renderCodeBlock` is not written: `marked` already renders a fenced block, and a labelled or callout
 block would be a shape section 11's content format has not got. The stylesheet that dresses `.guide`,
-`.toc` and `.guide-card` arrives with `02-pages/06`.
+`.toc` and `.guide-card` arrived with `02-pages/06`, and section 9 is what it is written against.
 
 ## 9. Visual direction
 
@@ -357,6 +357,35 @@ Keep motion understated and functional:
 - No motion required to understand a link, feature, or status.
 - Respect reduced-motion preferences.
 
+### What is set, and what is owed
+
+The sheet is `src/styles.css`: one plain CSS file with custom properties, no framework, no utility class
+and no `!important`. `src/build.js` copies it to `dist/styles.css`, so the file a reader downloads is the
+file this repository holds, and `renderHead` links it from every page through `url()` - which is what makes
+the sheet survive `--base` instead of 404ing the day the site is served from a project path.
+
+Three things are decided there, and they are this section's:
+
+- **The tokens.** The ten names above are declared in `:root` with the values it suggests, and a rule uses
+  a token and never a hex value, so a new shade is a new token named for its job -
+  `--color-accent-strong` for the accent under a pointer, `--color-on-accent` for the word printed on an
+  accent fill. `test/styles.test.js` reads the names from this section instead of trusting the sheet to
+  remember them, so a token renamed here and not there is a red run and not a page with one grey line.
+- **The scales.** One type scale, one spacing scale, one radius scale and two widths - the page, and the
+  narrower column long-form writing gets - as custom properties, because a size typed into a rule instead
+  is the drift this section asks a page not to have.
+- **The hooks.** `data-status` on the badge `renderStatusBadge` prints and `data-type` on the preview slot
+  `renderProjectCard` fills are where a closed set decides a colour. The sheet writes one rule per word for
+  the four statuses and the four types section 11 states, and no fifth, so a fifth value cannot arrive as
+  an unstyled card.
+
+Motion is one transition and one hover state, and every transition in the sheet sits inside
+`@media (prefers-reduced-motion: no-preference)`: a reader who asked for less motion gets a page with none,
+and a rule that escapes the guard fails `test/styles.test.js`. What is owed, and by whom: the contrast
+ratio and the reduced-motion audit are `03-discovery/06`'s, because measuring a pair is a different
+question from declaring a token, and the skip link and the mark on the current page are
+`03-discovery/05`'s.
+
 ## 10. Responsive behavior and accessibility
 
 The site should be usable with a keyboard, screen reader, and touch input.
@@ -374,6 +403,17 @@ Requirements:
 - Code and tables that remain usable on narrow screens.
 
 Test the actual site at narrow widths and with keyboard-only navigation; a design that merely scales down can still be difficult to use.
+
+What is set, and what is owed. `src/styles.css` sets the layout side of this section and section 9
+records how: mobile first, with `min-width` breakpoints at 40rem and 60rem and one rule for the
+narrowest screen the page is designed for, so the four header links wrap as one group rather than
+overflowing; a code block and a table that scroll inside the prose column instead of widening it; a
+`:focus-visible` ring in the accent that is never removed; and every transition inside the
+reduced-motion guard. The markup side is the renderers': landmarks, correctly nested headings, a
+described `img`, a labelled navigation and a status that prints its word rather than leaning on its
+colour. The audit is `03-discovery/05`-`06`'s - keyboard reachability and description, then contrast
+and the motion budget - because a sheet that declares the rules is not the same evidence as a page
+that was read at 320 px.
 
 ## 11. Content model
 
@@ -523,9 +563,11 @@ build from versioned content: `content/projects/*.md` and `content/guides/*.md` 
   failed build leaves `dist/` as it was rather than as half a site. `npm test` is `node --test`, so
   every step in the plan proves itself with a test file.
 - **Presentation:** plain CSS with custom properties. No framework, no bundler, no utility
-  classes. Page templates are functions in `src/render.js` that return strings, and the title a
-  page prints is its own name and the site name, in that order, joined by ` - `: a tab names the
-  page and the site, and the identity stays in `content/site.md`.
+  classes. The sheet is one file, `src/styles.css`, which `src/build.js` writes to `dist/styles.css`
+  and `renderHead` links from every page, so a style change is an edit to one file and the page a
+  reader loads is the file this repository holds. Page templates are functions in `src/render.js` that
+  return strings, and the title a page prints is its own name and the site name, in that order, joined
+  by ` - `: a tab names the page and the site, and the identity stays in `content/site.md`.
 - **Routing:** static paths (`/work/<slug>/`, `/guides/<slug>/`), every internal link built
   by one `url()` helper that honours a `--base` flag - a GitHub project page serves under
   `/seven-lynx-dot-com/` until a `CNAME` names a custom domain. The helper is `src/render.js`'s

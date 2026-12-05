@@ -10,11 +10,12 @@
 // `dist/about/index.html` and `dist/contact/index.html`, rendered by `renderAboutPage` and
 // `renderContactPage` from the two content files that are the site rather than the work;
 // `dist/404.html`, rendered by `renderNotFound`, one file at the root because that is the name a static
-// host serves for a miss; and `dist/images/`, copied from `content/images/`, because a figure whose
-// `src` names a file the site does not serve is a picture that 404s. Every route the navigation links
-// is required - `content/projects/`, `content/guides/`, `content/about.md` and `content/contact.md` -
-// because a route that answers with a 404 is worse than a build that stops and says which path is
-// missing. The stylesheet arrives with `02-pages/06`.
+// host serves for a miss; `dist/images/`, copied from `content/images/`, because a figure whose `src`
+// names a file the site does not serve is a picture that 404s; and `dist/styles.css`, copied from
+// `src/styles.css`, because every page links it through `url()` and a link to a file the build did not
+// write is a page dressed by nothing. Every route the navigation links is required -
+// `content/projects/`, `content/guides/`, `content/about.md` and `content/contact.md` - because a route
+// that answers with a 404 is worse than a build that stops and says which path is missing.
 // Every page carries the shell - a header, a main and a footer - and every link in it is built by
 // `url()`, so `--base` is the one thing that moves them all: `node src/build.js` at the root, and
 // `node src/build.js --base /seven-lynx-dot-com/` for a project page on GitHub Pages.
@@ -27,7 +28,7 @@
 
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, sep } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { parseFrontMatter } from './frontmatter.js';
 import {
@@ -58,6 +59,16 @@ const ABOUT = 'about.md';
 
 /** Section 5's fourth route, required for the same reason: the navigation links it on every page. */
 const CONTACT = 'contact.md';
+
+/**
+ * The sheet every page links: a source file beside the modules, written out as `dist/styles.css`. It is
+ * read from this directory rather than from `content/`, because a stylesheet is presentation and no page
+ * field names it - `src/render.js` links it once and the build copies the file that link names.
+ */
+const STYLESHEET = fileURLToPath(new URL('./styles.css', import.meta.url));
+
+/** The name it is served as, which is the path that link carries at the root: `/styles.css`. */
+const STYLE = 'styles.css';
 
 /** A tree the build cannot work from: no site page, or no work to write. */
 export class BuildError extends Error {
@@ -172,7 +183,27 @@ export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/
     mkdirSync(dirname(out), { recursive: true });
     writeFileSync(out, html);
   }
-  return [...rendered.map(({ out }) => slash(out)), ...copyImages(contentRoot, outRoot)];
+  return [
+    ...rendered.map(({ out }) => slash(out)),
+    ...copyImages(contentRoot, outRoot),
+    ...copyStylesheet(outRoot),
+  ];
+}
+
+/**
+ * `src/styles.css` into `dist/styles.css`: the one sheet every page links, copied rather than folded into
+ * the pages, so the file a reader downloads is the file this repository holds and a style change is an
+ * edit to one file. A tree without it is refused by name instead of building a site that arrives plain,
+ * which is the one defect this build could produce that no log would show.
+ */
+function copyStylesheet(outRoot) {
+  if (!existsSync(STYLESHEET)) {
+    throw new BuildError('src/styles.css: is not there, and every page links it');
+  }
+  const out = join(outRoot, STYLE);
+  mkdirSync(dirname(out), { recursive: true });
+  copyFileSync(STYLESHEET, out);
+  return [slash(out)];
 }
 
 /**

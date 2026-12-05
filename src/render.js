@@ -47,13 +47,17 @@
 // it offers are section 6's own. A 404 is served from the depth of the address that missed, which is
 // why every link in it is built by `url()` like the rest, and nothing in it is written from the root.
 //
-// What is deliberately absent, and which step brings it. There is no stylesheet link: the CSS arrives
-// with `02-pages/06`, and the class names the chrome and the cards carry are what it is written
-// against. There is no filter, no search field and no empty state: `renderFilterControls`,
-// `renderSearchInput` and `renderEmptyState` are `03-discovery/01`-`02`'s, because a control written
-// before there is a second thing to sort costs a reader more than the list it orders. The skip link
-// and the mark on the current page are `03-discovery`'s too, so what is here is the smallest shell
-// that is a shell.
+// The stylesheet is one file, and one function links it. `renderHead` prints the document's opening and
+// its head, `src/styles.css` is the sheet, `src/build.js` copies it to `dist/styles.css`, and the link is
+// built by `url()` like every other one - so `--base` moves the sheet with the links around it instead of
+// leaving the page dressed by a file the host does not serve. The class names the chrome and the cards
+// carry are what the sheet is written against, and `test/styles.test.js` holds every one of them dressed.
+//
+// What is deliberately absent, and which step brings it. There is no filter, no search field and no empty
+// state: `renderFilterControls`, `renderSearchInput` and `renderEmptyState` are `03-discovery/01`-`02`'s,
+// because a control written before there is a second thing to sort costs a reader more than the list it
+// orders. The skip link and the mark on the current page are `03-discovery`'s too, so what is here is the
+// smallest shell that is a shell.
 
 import { Marked } from 'marked';
 
@@ -168,6 +172,32 @@ export function url(path, base = ROOT) {
   const prefix = `/${String(base ?? ROOT).replace(/^\/+|\/+$/g, '')}`;
   const tail = String(path).replace(/^\/+/, '');
   return prefix === ROOT ? `/${tail}` : `${prefix}/${tail}`;
+}
+
+/** The one file the sheet is served as, from the site root: `src/styles.css` written to `dist/styles.css`. */
+const STYLE = '/styles.css';
+
+/**
+ * The document's opening: the doctype, the language, the head, and the one stylesheet link. Every page is
+ * this block and then the shell, so the head is written once instead of eight times - a link one page
+ * forgot would be a page dressed by nothing, and that failure is invisible in a terminal.
+ *
+ * `title` is the whole title, because section 12 joins a page's own name to the site name and the home
+ * page's own name is the site name; `description` is the line a search result prints. The href is
+ * `url()`'s, so `--base` reaches the sheet the way it reaches every other link in the document.
+ */
+export function renderHead({ title, description, base = ROOT } = {}) {
+  return [
+    '<!doctype html>',
+    '<html lang="en">',
+    '<head>',
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    `<title>${escapeHtml(title)}</title>`,
+    `<meta name="description" content="${escapeHtml(description)}">`,
+    `<link rel="stylesheet" href="${escapeHtml(url(STYLE, base))}">`,
+    '</head>',
+  ];
 }
 
 /**
@@ -447,14 +477,7 @@ export function renderHomePage({ site, projects = [], guides = [], about, base =
   const selected = selectedGuides(guides);
 
   const page = [
-    '<!doctype html>',
-    '<html lang="en">',
-    '<head>',
-    '<meta charset="utf-8">',
-    '<meta name="viewport" content="width=device-width, initial-scale=1">',
-    `<title>${escapeHtml(siteTitle)}</title>`,
-    `<meta name="description" content="${escapeHtml(pitch)}">`,
-    '</head>',
+    ...renderHead({ title: siteTitle, description: pitch, base }),
     '<body>',
     renderHeader({ site, base }),
     '<main>',
@@ -611,14 +634,7 @@ export function renderProjectPage(project, { site, base = ROOT } = {}) {
   article.push('</article>');
 
   return [
-    '<!doctype html>',
-    '<html lang="en">',
-    '<head>',
-    '<meta charset="utf-8">',
-    '<meta name="viewport" content="width=device-width, initial-scale=1">',
-    `<title>${escapeHtml(title)} - ${escapeHtml(siteTitle)}</title>`,
-    `<meta name="description" content="${escapeHtml(summary)}">`,
-    '</head>',
+    ...renderHead({ title: `${title} - ${siteTitle}`, description: summary, base }),
     '<body>',
     renderHeader({ site, base }),
     '<main>',
@@ -663,14 +679,7 @@ export function renderWorkPage({ site, projects = [], base = ROOT } = {}) {
     .join('');
 
   return [
-    '<!doctype html>',
-    '<html lang="en">',
-    '<head>',
-    '<meta charset="utf-8">',
-    '<meta name="viewport" content="width=device-width, initial-scale=1">',
-    `<title>${escapeHtml(WORK.label)} - ${escapeHtml(siteTitle)}</title>`,
-    `<meta name="description" content="${escapeHtml(pitch)}">`,
-    '</head>',
+    ...renderHead({ title: `${WORK.label} - ${siteTitle}`, description: pitch, base }),
     '<body>',
     renderHeader({ site, base }),
     '<main>',
@@ -716,14 +725,7 @@ export function renderGuidesPage({ site, guides = [], base = ROOT } = {}) {
     .join('');
 
   return [
-    '<!doctype html>',
-    '<html lang="en">',
-    '<head>',
-    '<meta charset="utf-8">',
-    '<meta name="viewport" content="width=device-width, initial-scale=1">',
-    `<title>${escapeHtml(GUIDES.label)} - ${escapeHtml(siteTitle)}</title>`,
-    `<meta name="description" content="${escapeHtml(pitch)}">`,
-    '</head>',
+    ...renderHead({ title: `${GUIDES.label} - ${siteTitle}`, description: pitch, base }),
     '<body>',
     renderHeader({ site, base }),
     '<main>',
@@ -802,14 +804,7 @@ export function renderGuidePage(guide, { site, base = ROOT } = {}) {
   article.push('</article>');
 
   return [
-    '<!doctype html>',
-    '<html lang="en">',
-    '<head>',
-    '<meta charset="utf-8">',
-    '<meta name="viewport" content="width=device-width, initial-scale=1">',
-    `<title>${escapeHtml(title)} - ${escapeHtml(siteTitle)}</title>`,
-    `<meta name="description" content="${escapeHtml(summary)}">`,
-    '</head>',
+    ...renderHead({ title: `${title} - ${siteTitle}`, description: summary, base }),
     '<body>',
     renderHeader({ site, base }),
     '<main>',
@@ -856,14 +851,7 @@ export function renderAboutPage(about, { site, base = ROOT } = {}) {
   article.push('</article>');
 
   return [
-    '<!doctype html>',
-    '<html lang="en">',
-    '<head>',
-    '<meta charset="utf-8">',
-    '<meta name="viewport" content="width=device-width, initial-scale=1">',
-    `<title>${escapeHtml(title)} - ${escapeHtml(siteTitle)}</title>`,
-    `<meta name="description" content="${escapeHtml(summary)}">`,
-    '</head>',
+    ...renderHead({ title: `${title} - ${siteTitle}`, description: summary, base }),
     '<body>',
     renderHeader({ site, base }),
     '<main>',
@@ -922,14 +910,7 @@ export function renderContactPage(contact, { site, base = ROOT } = {}) {
   article.push('</article>');
 
   return [
-    '<!doctype html>',
-    '<html lang="en">',
-    '<head>',
-    '<meta charset="utf-8">',
-    '<meta name="viewport" content="width=device-width, initial-scale=1">',
-    `<title>${escapeHtml(title)} - ${escapeHtml(siteTitle)}</title>`,
-    `<meta name="description" content="${escapeHtml(summary)}">`,
-    '</head>',
+    ...renderHead({ title: `${title} - ${siteTitle}`, description: summary, base }),
     '<body>',
     renderHeader({ site, base }),
     '<main>',
@@ -966,14 +947,7 @@ export function renderNotFound({ site, base = ROOT } = {}) {
     ({ label, path }) => `<a class="action" href="${escapeHtml(url(path, base))}">${escapeHtml(label)}</a>`,
   );
   return [
-    '<!doctype html>',
-    '<html lang="en">',
-    '<head>',
-    '<meta charset="utf-8">',
-    '<meta name="viewport" content="width=device-width, initial-scale=1">',
-    `<title>Page not found - ${escapeHtml(siteTitle)}</title>`,
-    `<meta name="description" content="${escapeHtml(NOT_FOUND)}">`,
-    '</head>',
+    ...renderHead({ title: `Page not found - ${siteTitle}`, description: NOT_FOUND, base }),
     '<body>',
     renderHeader({ site, base }),
     '<main>',

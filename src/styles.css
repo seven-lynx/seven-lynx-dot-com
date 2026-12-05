@@ -1,0 +1,764 @@
+/* One sheet, in plain CSS with custom properties, with no framework and no utility class - the rule
+ * `.clinerules/00-core.md` section 5 states and `docs/plan.md` section 12 records. `src/build.js` copies
+ * it to `dist/styles.css`, and `renderHead` links it from every page through `url()`, so `--base` moves
+ * the sheet with every other link in the document.
+ *
+ * Every colour is a token, and the names are the contract (`docs/plan.md` section 9): a rule uses a
+ * token and never a hex value, so a new shade is a new token named for its job. The ten the plan states
+ * are here as it states them, and `test/styles.test.js` reads the names from the plan rather than
+ * trusting this file to remember them.
+ *
+ * Mobile first. The page is read at 320px before it is read on a desktop (section 10), so the layout
+ * here is one column, the two `min-width` blocks at the foot add the second and the third, and nothing
+ * about reaching a link, a heading or a table depends on a width.
+ *
+ * Motion is one small transition and nothing else, and every transition in this file sits inside
+ * `@media (prefers-reduced-motion: no-preference)` - a motion rule outside that block is motion a
+ * reader asked the page not to make.
+ */
+
+:root {
+  color-scheme: dark;
+
+  --color-background: #0b0e13;
+  --color-surface: #121720;
+  --color-surface-raised: #181f2a;
+  --color-border: #273140;
+
+  --color-text: #f2f5f8;
+  --color-text-muted: #a6b0bf;
+
+  --color-accent: #8be3c1;
+  --color-accent-secondary: #9caeff;
+
+  --color-success: #8be3c1;
+  --color-warning: #f0c77b;
+
+  /* Two shades the plan's list does not name, each with one job: the accent under a pointer, and the
+   * word printed on an accent fill. A rule that mixed its own shade would be a second palette. */
+  --color-accent-strong: #a6f0d4;
+  --color-on-accent: #0b0e13;
+
+  /* Two families and a mono, all system faces: the page loads no webfont (section 15). The serif is
+   * the display style, the sans is body copy, and the mono is a label, a code block or a date - never
+   * a paragraph. */
+  --font-display: ui-serif, Georgia, 'Times New Roman', serif;
+  --font-body: ui-sans-serif, system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', Consolas, 'Courier New', monospace;
+
+  /* The type scale, written once. A size typed into a rule instead is a page that drifts by one. */
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-md: 1.125rem;
+  --text-lg: 1.375rem;
+  --text-xl: 1.75rem;
+  --text-2xl: 2.25rem;
+  --text-3xl: 3rem;
+
+  /* One spacing scale, so a gap is a step on it and not a number invented per rule. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 2.5rem;
+  --space-8: 3rem;
+  --space-9: 4rem;
+  --space-10: 5rem;
+  --space-11: 6rem;
+  --space-12: 8rem;
+
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+
+  /* Section 9 asks for a centred content area and a narrower column for long-form writing: a project
+   * grid may use the page, a guide's prose may not. */
+  --width-page: 72rem;
+  --width-prose: 40rem;
+  --gutter: var(--space-5);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-background);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  line-height: 1.6;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+a {
+  color: var(--color-accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+a:hover {
+  color: var(--color-accent-strong);
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Section 10 asks for a visible focus ring on every interactive thing, and it is never removed: a
+ * keyboard reader who cannot see where they are has no page. */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* The three landmarks share one column, so the header, the prose and the footer sit on one measure. */
+.site-header,
+main,
+.site-footer {
+  width: 100%;
+  max-width: var(--width-page);
+  margin-right: auto;
+  margin-left: auto;
+  padding-right: var(--gutter);
+  padding-left: var(--gutter);
+}
+
+main {
+  display: block;
+  padding-top: var(--space-7);
+  padding-bottom: var(--space-7);
+}
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  padding-top: var(--space-5);
+  padding-bottom: var(--space-5);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.site-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+a.site-name {
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+a.site-name:hover {
+  color: var(--color-accent);
+}
+
+.primary-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.primary-nav a {
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+
+.primary-nav a:hover {
+  color: var(--color-text);
+}
+
+.site-footer {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-10);
+  padding-top: var(--space-5);
+  padding-bottom: var(--space-6);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.site-footer .site-name {
+  font-size: var(--text-base);
+  color: var(--color-text);
+}
+
+.pitch {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-md);
+}
+
+/* Section 6's hero: the identity, the pitch and two actions. The card is the one piece of raised
+ * surface on the home page, so the eye lands there before it walks the strip below. */
+.hero {
+  padding: var(--space-7) var(--space-6);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.hero h1 {
+  margin-bottom: var(--space-3);
+  font-size: clamp(var(--text-2xl), 6vw, var(--text-3xl));
+}
+
+.hero .pitch {
+  max-width: var(--width-prose);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+  margin-bottom: 0;
+}
+
+.link {
+  display: inline-block;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+.link:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.action {
+  display: inline-block;
+  padding: var(--space-2) var(--space-4);
+  background-color: var(--color-accent);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  color: var(--color-on-accent);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.action:hover {
+  background-color: var(--color-accent-strong);
+  border-color: var(--color-accent-strong);
+  color: var(--color-on-accent);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  margin-bottom: 0;
+}
+
+/* Section 6's blocks below the hero: one rhythm of section spacing and one heading size, so the page
+ * reads as a walk rather than as four arrangements of the same card. */
+.featured,
+.selected-guides,
+.about-preview,
+.closing {
+  margin-top: var(--space-9);
+}
+
+.featured > h2,
+.selected-guides > h2,
+.about-preview > h2 {
+  margin-bottom: var(--space-4);
+  font-size: var(--text-xl);
+}
+
+.featured-strip,
+.guide-list,
+.work-list {
+  display: grid;
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.featured-strip > li,
+.guide-list > li,
+.work-list > li {
+  display: flex;
+}
+
+.project-card,
+.guide-card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.project-card h2,
+.project-card h3,
+.guide-card h2,
+.guide-card h3 {
+  font-size: var(--text-lg);
+}
+
+.project-card h2 a,
+.project-card h3 a,
+.guide-card h2 a,
+.guide-card h3 a {
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.project-card h2 a:hover,
+.project-card h3 a:hover,
+.guide-card h2 a:hover,
+.guide-card h3 a:hover {
+  color: var(--color-accent);
+}
+
+/* The slot section 6 calls a preview, a screenshot or a designed placeholder. A picture fills it when
+ * the page has one; when it has not, the grid and the hairline are the placeholder, and the type the
+ * card carries decides the accent it is drawn in - the four values section 11 states, and no fifth.
+ * One grid and one line is the one or two motifs section 9 allows, and nothing here moves. */
+.card-preview {
+  --motif: var(--color-accent);
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  background-color: var(--color-surface-raised);
+  background-image:
+    linear-gradient(var(--color-border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-border) 1px, transparent 1px);
+  background-size: 1.5rem 1.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.card-preview img {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.card-preview[data-type="application"] {
+  --motif: var(--color-accent);
+}
+
+.card-preview[data-type="library"] {
+  --motif: var(--color-accent-secondary);
+}
+
+.card-preview[data-type="cli"] {
+  --motif: var(--color-text-muted);
+}
+
+.card-preview[data-type="experiment"] {
+  --motif: var(--color-warning);
+}
+
+.card-preview::after {
+  content: '';
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-3);
+  left: var(--space-3);
+  height: 3px;
+  background-image: linear-gradient(90deg, var(--motif), transparent);
+}
+
+/* Section 10 asks that a control not rely on colour alone, and the badge is the word the file wrote: the
+ * colour restates it, and the border and the label carry it when the colour is gone. */
+.status {
+  display: inline-block;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
+.status[data-status="released"] {
+  color: var(--color-success);
+}
+
+.status[data-status="in-development"] {
+  color: var(--color-accent-secondary);
+}
+
+.status[data-status="experimental"] {
+  color: var(--color-warning);
+}
+
+.status[data-status="archived"] {
+  color: var(--color-text-muted);
+}
+
+.summary {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.type,
+.updated,
+.reading-time {
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tags li {
+  padding: 0.0625rem 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.about-preview {
+  padding: var(--space-6);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.about-preview .summary {
+  max-width: var(--width-prose);
+}
+
+.closing {
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--color-border);
+}
+
+.closing p {
+  margin: 0;
+}
+
+/* The page frames. Every page is a header, a body and the same measure; what differs is what the header
+ * carries, and one grid gives all of them the same rhythm without a class per page. */
+.work-list {
+  margin-top: var(--space-6);
+}
+
+.project,
+.guide,
+.about,
+.contact,
+.not-found {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.project header,
+.guide header,
+.about header,
+.contact header,
+.not-found header {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.project h1,
+.guide h1,
+.about h1,
+.contact h1,
+.not-found h1 {
+  font-size: clamp(var(--text-2xl), 6vw, var(--text-3xl));
+}
+
+.project .summary,
+.guide .summary,
+.about .summary,
+.contact .summary,
+.not-found .summary {
+  font-size: var(--text-md);
+  max-width: var(--width-prose);
+}
+
+.gallery {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.figure {
+  margin: 0;
+}
+
+.figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+/* Section 8's contents list: quieter than the article, and never wider than the column it introduces. */
+.toc {
+  max-width: var(--width-prose);
+  padding: var(--space-4) var(--space-5);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.toc ol {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.toc a {
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+
+.toc a:hover {
+  color: var(--color-accent);
+}
+
+/* The prose column: section 9's narrower measure for long-form writing, and section 10's requirement
+ * that code and tables stay usable at 320px. Both break out of the text flow rather than widening it -
+ * a table that stretched the column would push the paragraph off screen instead. */
+.body {
+  max-width: var(--width-prose);
+  line-height: 1.7;
+}
+
+.body > * + * {
+  margin-top: var(--space-4);
+}
+
+.body p,
+.body ul,
+.body ol,
+.body blockquote,
+.body pre,
+.body table,
+.body figure {
+  margin-bottom: 0;
+}
+
+.body h2 {
+  margin-top: var(--space-8);
+  margin-bottom: 0;
+  font-size: var(--text-xl);
+}
+
+.body h3 {
+  margin-top: var(--space-6);
+  margin-bottom: 0;
+  font-size: var(--text-lg);
+}
+
+.body ul,
+.body ol {
+  padding-left: var(--space-6);
+}
+
+.body li + li {
+  margin-top: var(--space-1);
+}
+
+.body code {
+  padding: 0.1em 0.35em;
+  background-color: var(--color-surface-raised);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+
+.body pre {
+  overflow-x: auto;
+  padding: var(--space-4);
+  background-color: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.body pre code {
+  padding: 0;
+  background-color: transparent;
+  font-size: var(--text-sm);
+}
+
+/* `marked` writes the fence's own language onto the code element (`language-sh`, `language-js`, and as
+ * many again as a guide invents), so one prefix selector dresses the family instead of a rule per
+ * language. It adds no colour: a block is `.body pre`'s, and a fence that highlighted its own tokens
+ * would be a second palette and a second vocabulary. */
+.body pre code[class^="language-"] {
+  color: inherit;
+}
+
+.body table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.body th,
+.body td {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  text-align: left;
+}
+
+.body th {
+  background-color: var(--color-surface-raised);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.body blockquote {
+  margin-left: 0;
+  padding-left: var(--space-4);
+  border-left: 2px solid var(--color-accent-secondary);
+  color: var(--color-text-muted);
+}
+
+.body hr {
+  border: 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.body img {
+  display: block;
+  border-radius: var(--radius-md);
+}
+
+/* Section 9's motion: a small hover or focus change, and nothing that has to finish before the words
+ * can be read. Every transition in this file is in this block, so a reader who asked for less motion
+ * gets a page with none, and `test/styles.test.js` fails if one escapes. */
+@media (prefers-reduced-motion: no-preference) {
+  a,
+  a.site-name,
+  .primary-nav a,
+  .toc a,
+  .action,
+  .link,
+  .project-card h2 a,
+  .project-card h3 a,
+  .guide-card h2 a,
+  .guide-card h3 a {
+    transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease;
+  }
+
+  .project-card,
+  .guide-card {
+    transition: border-color 160ms ease;
+  }
+
+  .project-card:hover,
+  .guide-card:hover {
+    border-color: var(--color-text-muted);
+  }
+}
+
+/* The second and third columns. Above the unset layout a strip stays one card wide, which is what a
+ * 320px screen reads; these add cards side by side as the room arrives, and never below it. */
+@media (min-width: 40rem) {
+  :root {
+    --gutter: var(--space-6);
+  }
+
+  .featured-strip,
+  .work-list {
+    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  }
+
+  .guide-list {
+    grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+  }
+}
+
+@media (min-width: 60rem) {
+  .hero {
+    padding: var(--space-10) var(--space-8);
+  }
+
+  .featured-strip {
+    grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+  }
+}
+
+/* The narrowest screen the page is designed for: the four links and the site name stay on one line
+ * each and wrap as one group, and the cards lose an inner step rather than shrinking their text. */
+@media (max-width: 30rem) {
+  .hero,
+  .about-preview {
+    padding: var(--space-5);
+  }
+
+  .primary-nav ul {
+    gap: var(--space-2) var(--space-4);
+  }
+
+  .project-card,
+  .guide-card {
+    padding: var(--space-3);
+  }
+}

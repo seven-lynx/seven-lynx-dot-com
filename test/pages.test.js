@@ -220,13 +220,13 @@ test('url() joins the base and the path, and leaves a link that is not this site
 test('every link on the page is built under the base, and there are no others', () => {
   assert.deepEqual(
     links(SERVED),
-    [`${BASE}`, `${BASE}work/`, `${BASE}guides/`, `${BASE}about/`, `${BASE}contact/`],
+    [`${BASE}styles.css`, `${BASE}`, `${BASE}work/`, `${BASE}guides/`, `${BASE}about/`, `${BASE}contact/`],
     'a link on the page is not built under the base, so it is a path that breaks on the first deploy',
   );
   assert.deepEqual(
     links(PAGE),
-    ['/', '/work/', '/guides/', '/about/', '/contact/'],
-    'at the root the same five links are written from `/`, and nothing else is printed',
+    ['/styles.css', '/', '/work/', '/guides/', '/about/', '/contact/'],
+    'at the root the sheet and the same five links are written from `/`, and nothing else is printed',
   );
 });
 
@@ -481,6 +481,7 @@ test('every link on the home page is built under the base', () => {
   assert.deepEqual(
     links(HOME_SERVED),
     [
+      `${BASE}styles.css`,
       BASE,
       `${BASE}work/`,
       `${BASE}guides/`,
@@ -500,6 +501,7 @@ test('every link on the home page is built under the base', () => {
   assert.deepEqual(
     links(HOME),
     [
+      '/styles.css',
       '/',
       '/work/',
       '/guides/',
@@ -656,6 +658,7 @@ test('every link on the Work index is built under the base', () => {
   assert.deepEqual(
     links(WORK_SERVED),
     [
+      `${BASE}styles.css`,
       BASE,
       `${BASE}work/`,
       `${BASE}guides/`,
@@ -827,6 +830,7 @@ test('every link on the Guides index is built under the base', () => {
   assert.deepEqual(
     links(GUIDE_INDEX_SERVED),
     [
+      `${BASE}styles.css`,
       BASE,
       `${BASE}work/`,
       `${BASE}guides/`,
@@ -903,14 +907,19 @@ test('the guide page is section 8s reading layout: the words, the date, the read
 
 test('the guide page carries the base in the chrome it prints, and its contents list links fragments', () => {
   const hrefs = links(GUIDE_SERVED);
-  assert.equal(hrefs[0], BASE, 'the link home is not built under the base, so it breaks on the first deploy');
+  assert.equal(
+    hrefs[0],
+    `${BASE}styles.css`,
+    'the sheet is not linked under the base, so a page served from a project path loads no stylesheet',
+  );
+  assert.equal(hrefs[1], BASE, 'the link home is not built under the base, so it breaks on the first deploy');
   assert.deepEqual(
-    hrefs.slice(1, 5),
+    hrefs.slice(2, 6),
     [`${BASE}work/`, `${BASE}guides/`, `${BASE}about/`, `${BASE}contact/`],
     'the navigation is not built under the base, so it breaks on the first deploy',
   );
   assert.ok(
-    hrefs.slice(5).every((href) => href.startsWith('#')),
+    hrefs.slice(6).every((href) => href.startsWith('#')),
     'a link on the guide page is neither under the base nor a fragment on the same page',
   );
 });
@@ -1186,12 +1195,13 @@ test('the not-found page is the shell, one line, and the two actions section 6 n
 test('every link on the About, Contact and not-found pages is built under the base, and an address is not', () => {
   assert.deepEqual(
     links(ABOUT_SERVED),
-    [BASE, `${BASE}work/`, `${BASE}guides/`, `${BASE}about/`, `${BASE}contact/`],
+    [`${BASE}styles.css`, BASE, `${BASE}work/`, `${BASE}guides/`, `${BASE}about/`, `${BASE}contact/`],
     'a link on the About page is not built by url(), so it is a path that breaks on the first deploy',
   );
   assert.deepEqual(
     links(CONTACT_SERVED),
     [
+      `${BASE}styles.css`,
       BASE,
       `${BASE}work/`,
       `${BASE}guides/`,
@@ -1204,7 +1214,16 @@ test('every link on the About, Contact and not-found pages is built under the ba
   );
   assert.deepEqual(
     links(NOT_FOUND_SERVED),
-    [BASE, `${BASE}work/`, `${BASE}guides/`, `${BASE}about/`, `${BASE}contact/`, `${BASE}work/`, `${BASE}guides/`],
+    [
+      `${BASE}styles.css`,
+      BASE,
+      `${BASE}work/`,
+      `${BASE}guides/`,
+      `${BASE}about/`,
+      `${BASE}contact/`,
+      `${BASE}work/`,
+      `${BASE}guides/`,
+    ],
     'a link on the 404 is written from the root, and a 404 is served from whatever depth missed',
   );
 });

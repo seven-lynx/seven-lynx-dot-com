@@ -1,0 +1,361 @@
+// `02-pages/06`: the dark visual system and the responsive rules are one plain CSS file, and this file
+// is what "set" means. It holds the sheet to three things - the colour names `docs/plan.md` section 9
+// states, the class names the pages actually print, and the responsive and motion rules sections 9 and
+// 10 ask for - and it builds a temp tree rather than reading `dist/`, because a sheet the build does not
+// write and a page does not link is a file nobody downloads.
+//
+// What it deliberately does not do: measure a contrast ratio or a motion budget. That is
+// `03-discovery/06`'s step, and two `Verify:` commands overlapping one question is two answers to it.
+// What is here is structural, so a rule that is deleted or escapes its guard fails the suite.
+
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, sep } from 'node:path';
+import test from 'node:test';
+
+import { buildSite } from '../src/build.js';
+
+/** The sheet, as the build reads it: one file, and the only place a colour is decided. */
+const SHEET = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+
+/** The plan, because the token names and the closed sets are its sentences and not this file's. */
+const PLAN = readFileSync(new URL('../docs/plan.md', import.meta.url), 'utf8');
+
+/** The base a GitHub project page is served under, which every link in the tree has to survive. */
+const BASE = '/seven-lynx-dot-com/';
+
+/** One page as the parser reads it: front matter, a blank line, the body. */
+function page(fields, body = '') {
+  const lines = ['---', ...fields.map(([key, value]) => `${key}: ${value}`), '---'];
+  if (body !== '') lines.push('', body);
+  return `${lines.join('\n')}\n`;
+}
+
+/** The site's own page: the identity every page title carries beside its own name. */
+const SITE = page([
+  ['title', 'seven-lynx'],
+  ['summary', 'Software and guides, presented equally well.'],
+]);
+
+/** One project page, carrying the type and the status the sheet keeps a rule for. */
+function project(slug, type, status, extra = []) {
+  return page(
+    [
+      ['title', `"${slug}"`],
+      ['slug', `"${slug}"`],
+      ['summary', `"One sentence about ${slug}."`],
+      ['status', `"${status}"`],
+      ['type', `"${type}"`],
+      ['featured', slug === 'clipspindle' ? '"true"' : '"false"'],
+      ['tags', '[cli, tooling]'],
+      ...extra,
+    ],
+    `## Overview\n\n${slug} is one page.`,
+  );
+}
+
+/** One guide, with a contents list, a revision and a code block, so the sheet's reading rules are printed. */
+const GUIDE = page(
+  [
+    ['title', '"one-step-one-commit"'],
+    ['slug', '"one-step-one-commit"'],
+    ['summary', '"One sentence about one-step-one-commit."'],
+    ['published', '"2026-12-04"'],
+    ['updated', '"2026-12-05"'],
+    ['featured', '"false"'],
+    ['tags', '[workflow, git]'],
+    ['reading_time', '"4"'],
+    ['table_of_contents', '"true"'],
+  ],
+  [
+    '## Overview',
+    '',
+    'Run it.',
+    '',
+    '## Setup',
+    '',
+    'Install it.',
+    '',
+    '```sh',
+    'npm test',
+    '```',
+    '',
+    '## Where it costs',
+    '',
+    '| step | cost |',
+    '| --- | --- |',
+    '| one | an afternoon |',
+    '',
+  ].join('\n'),
+);
+
+/**
+ * A temporary tree with every route the navigation links, one page per closed word section 11 states, and
+ * one picture - so every class name the site can print is a class name a page here prints.
+ */
+function site() {
+  const root = mkdtempSync(join(tmpdir(), 'seven-lynx-styles-'));
+  const files = {
+    'content/site.md': SITE,
+    'content/about.md': page(
+      [['title', '"About"'], ['summary', '"One line about the person behind the work."']],
+      '## About\n\nOne paragraph about the person.',
+    ),
+    'content/contact.md': page(
+      [
+        ['title', '"Contact"'],
+        ['summary', '"Email is the fastest way to reach me."'],
+        ['links.email', '"mailto:seven@example.com"'],
+      ],
+      '## Contact\n\nWrite to the address above.',
+    ),
+    'content/projects/clipspindle.md': project('clipspindle', 'application', 'released', [
+      ['links.repository', '"https://github.com/seven-lynx/clipspindle"'],
+      ['images.1.path', '"images/preview.webp"'],
+      ['images.1.alt', '"One window, with one job running."'],
+    ]),
+    'content/projects/calotype.md': project('calotype', 'library', 'in-development'),
+    'content/projects/skyhook.md': project('skyhook', 'cli', 'experimental'),
+    'content/projects/houndmind.md': project('houndmind', 'experiment', 'archived'),
+    'content/guides/one-step-one-commit.md': GUIDE,
+    'content/images/preview.webp': 'a picture, as far as the build cares\n',
+  };
+  for (const [path, text] of Object.entries(files)) {
+    const full = join(root, path);
+    mkdirSync(dirname(full), { recursive: true });
+    writeFileSync(full, text);
+  }
+  return root;
+}
+
+/** A path the way `src/build.js` reports it: forward slashes, so an expectation and an output agree. */
+const slash = (path) => path.split(sep).join('/');
+
+/** The declarations of the one block every colour is decided in, so a test reads tokens and not rules. */
+function rootBlock() {
+  const at = SHEET.indexOf(':root {');
+  assert.notEqual(at, -1, 'src/styles.css declares no `:root`, so no colour is a token');
+  const open = SHEET.indexOf('{', at);
+  return SHEET.slice(open + 1, SHEET.indexOf('}', open));
+}
+
+/** The declarations of one rule, by its selector: a test that reads a property instead of the sheet. */
+function ruleBody(selector) {
+  const at = SHEET.indexOf(`\n${selector} {`);
+  assert.notEqual(at, -1, `src/styles.css has no \`${selector}\` rule`);
+  const open = SHEET.indexOf('{', at);
+  return SHEET.slice(open + 1, SHEET.indexOf('}', open));
+}
+
+/** Every `@media (prefers-reduced-motion: ...)` block, as the text inside its braces. The opener has to
+ * begin a line, because the sheet's own comment names the query without being it. */
+function motionBlocks() {
+  const blocks = [];
+  const opener = '\n@media (prefers-reduced-motion';
+  let at = SHEET.indexOf(opener);
+  while (at !== -1) {
+    const open = SHEET.indexOf('{', at);
+    let depth = 0;
+    let index = open;
+    for (; index < SHEET.length; index += 1) {
+      if (SHEET[index] === '{') depth += 1;
+      else if (SHEET[index] === '}') {
+        depth -= 1;
+        if (depth === 0) break;
+      }
+    }
+    blocks.push(SHEET.slice(open + 1, index));
+    at = SHEET.indexOf(opener, index);
+  }
+  return blocks;
+}
+
+/** The class names the sheet writes a rule for, read as a set so a rule is one decision and not two. */
+function styledClasses() {
+  return new Set([...SHEET.matchAll(/\.([a-z][a-z0-9-]*)/g)].map((match) => match[1]));
+}
+
+/** The class names one page prints, in the order it prints them. */
+function printedClasses(html) {
+  return [...html.matchAll(/class="([^"]*)"/g)]
+    .flatMap((match) => match[1].split(/\s+/))
+    .filter((name) => name !== '');
+}
+
+/** One build of the fixture tree: the root to clean up, the files it reported, and the pages it wrote. */
+function built(base) {
+  const root = site();
+  const outRoot = join(root, 'dist');
+  const written = buildSite({ contentRoot: join(root, 'content'), outRoot, base });
+  const pages = readdirSync(outRoot, { recursive: true })
+    .filter((file) => String(file).endsWith('.html'))
+    .map((file) => readFileSync(join(outRoot, String(file)), 'utf8'));
+  return { root, outRoot, written, pages };
+}
+
+/** The closed sets section 11 states, read from the sentences that state them rather than restated here. */
+function closedSets() {
+  const statuses = /`released`,\s*`in-development`,\s*`experimental`\s+or\s+`archived`/.exec(PLAN);
+  assert.ok(statuses !== null, 'docs/plan.md never states the status words as one closed set');
+  const types = /`application`,\s*`library`,\s*`cli`\s+or\s+`experiment`/.exec(PLAN);
+  assert.ok(types !== null, 'docs/plan.md never states the project types as one closed set');
+  const words = (text) => [...text.matchAll(/`([a-z-]+)`/g)].map((match) => match[1]);
+  return { statuses: words(statuses[0]), types: words(types[0]) };
+}
+
+test('the sheet is one plain CSS file, and it is ASCII', () => {
+  assert.ok(SHEET.trim() !== '', 'src/styles.css is empty, so every page arrives in the browser default');
+  assert.ok(!SHEET.includes('@import'), 'the sheet imports a second file, and one sheet is one request');
+  assert.ok(
+    !/https?:\/\//.test(SHEET),
+    'the sheet fetches something over the network, and section 15 asks for no third-party asset',
+  );
+  assert.ok(!SHEET.includes('!important'), 'a rule wins with !important where a selector would do');
+  const found = [...SHEET].filter((char) => char.codePointAt(0) > 0x7f);
+  assert.equal(found.length, 0, `src/styles.css holds ${found.length} non-ASCII character(s), and a mangled glyph is a defect a reader sees`);
+});
+
+test('every colour the plan names is a token in :root, spelled as the plan spells it', () => {
+  const stated = new Set([...PLAN.matchAll(/(--color-[a-z-]+)\s*:/g)].map((match) => match[1]));
+  assert.ok(
+    stated.size >= 10,
+    `docs/plan.md section 9 states ${stated.size} colour tokens, and the suggested set is ten, so the test is reading the wrong sentence`,
+  );
+  const root = rootBlock();
+  for (const name of stated) {
+    assert.ok(
+      root.includes(`${name}:`),
+      `src/styles.css never declares \`${name}\`, so a rule that uses it is a rule with no colour`,
+    );
+  }
+});
+
+test('a rule uses a token and never a shade of its own', () => {
+  const rest = SHEET.split(rootBlock()).join('');
+  const shades = [...rest.matchAll(/#[0-9a-fA-F]{3,8}/g)].map((match) => match[0]);
+  assert.deepEqual(
+    shades,
+    [],
+    `src/styles.css writes ${shades.join(', ')} outside :root, and section 9 makes a new shade a new token`,
+  );
+  assert.ok(
+    !/font-size:\s*[\d.]+px/.test(SHEET),
+    'a rule types a size in pixels, and the type scale is the one place a size is decided',
+  );
+});
+
+/**
+ * The one printed class the sheet cannot name: `marked` writes the fence's language onto the code element,
+ * so `language-sh` is one of as many again as a guide invents. The sheet dresses the family with one prefix
+ * selector, and this is that exception priced at a line rather than passed over in silence.
+ */
+const FENCED = /^language-/;
+
+test('every class the pages print has a rule', (t) => {
+  const { root, pages } = built('/');
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  const printed = new Set(pages.flatMap(printedClasses));
+  assert.ok(
+    printed.size >= 25,
+    `the fixture printed ${printed.size} class names, and the site prints more than that: the collection is broken, not the sheet`,
+  );
+  const styled = styledClasses();
+  const undressed = [...printed].filter((name) => !styled.has(name) && !FENCED.test(name));
+  assert.deepEqual(undressed, [], `src/styles.css has no rule for these class names the pages print: ${undressed.join(', ')}`);
+  assert.ok(
+    SHEET.includes('[class^="language-"]'),
+    'a fenced code block prints a language class, and the sheet dresses none of the family',
+  );
+});
+
+test('the four status words and the four types are the hooks the sheet colours, and no fifth', () => {
+  const { statuses, types } = closedSets();
+  assert.deepEqual(statuses, ['released', 'in-development', 'experimental', 'archived'], 'the status set section 11 states is not four words');
+  assert.deepEqual(types, ['application', 'library', 'cli', 'experiment'], 'the type set section 11 states is not four words');
+  for (const word of statuses) {
+    assert.ok(SHEET.includes(`[data-status="${word}"]`), `src/styles.css has no rule for the status \`${word}\`, so that card is one colour among five`);
+  }
+  for (const word of types) {
+    assert.ok(SHEET.includes(`[data-type="${word}"]`), `src/styles.css has no rule for the type \`${word}\`, so the placeholder says nothing about the work`);
+  }
+  assert.equal([...SHEET.matchAll(/\[data-status=/g)].length, 4, 'the sheet colours a fifth status, and the set is four');
+  assert.equal([...SHEET.matchAll(/\[data-type=/g)].length, 4, 'the sheet colours a fifth type, and the set is four');
+});
+
+test('the build writes the sheet, and every page links it under the base', (t) => {
+  const root = site();
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  const contentRoot = join(root, 'content');
+  const outRoot = join(root, 'dist');
+  const written = buildSite({ contentRoot, outRoot });
+  assert.ok(
+    written.includes(slash(join(outRoot, 'styles.css'))),
+    'the build did not write dist/styles.css, so every page links a file the site does not serve',
+  );
+  assert.equal(
+    readFileSync(join(outRoot, 'styles.css'), 'utf8'),
+    SHEET,
+    'the file the build wrote is not the sheet this repository holds, so a page is dressed by something else',
+  );
+
+  const pages = readdirSync(outRoot, { recursive: true }).filter((file) => String(file).endsWith('.html'));
+  assert.ok(pages.length >= 9, `the fixture wrote ${pages.length} page(s), and the site has nine routes`);
+  for (const file of pages) {
+    const html = readFileSync(join(outRoot, String(file)), 'utf8');
+    assert.ok(
+      html.includes('<link rel="stylesheet" href="/styles.css">'),
+      `${file} does not link the sheet, so that page is the one a reader sees undressed`,
+    );
+  }
+
+  const servedRoot = join(root, 'served');
+  buildSite({ contentRoot, outRoot: servedRoot, base: BASE });
+  for (const file of readdirSync(servedRoot, { recursive: true })) {
+    if (!String(file).endsWith('.html')) continue;
+    const html = readFileSync(join(servedRoot, String(file)), 'utf8');
+    assert.ok(
+      html.includes(`<link rel="stylesheet" href="${BASE}styles.css">`),
+      `${file} does not carry the base into the sheet's link, so the sheet 404s on a project page`,
+    );
+  }
+});
+
+test('the motion is guarded, and every transition sits inside the guard', () => {
+  const blocks = motionBlocks();
+  assert.equal(blocks.length, 1, 'src/styles.css owns no `prefers-reduced-motion` block, or more than one, and one block is one decision');
+  const outside = blocks.reduce((text, block) => text.split(block).join(''), SHEET);
+  const motion = [...outside.matchAll(/\b(?:transition|animation)\s*:/g)].map((match) => match[0].trim());
+  assert.deepEqual(motion, [], `src/styles.css moves ${motion.join(', ')} outside the reduced-motion guard, so a reader who asked for less motion gets it anyway`);
+});
+
+test('the page is designed narrow first, and code and tables scroll instead of widening the column', () => {
+  const breakpoints = [...SHEET.matchAll(/@media\s*\(min-width:\s*([\d.]+)rem\)/g)].map((match) => Number(match[1]));
+  assert.ok(
+    breakpoints.length >= 2,
+    `src/styles.css grows the layout in ${breakpoints.length} step(s), and section 10 asks for a page at 320px, a tablet and a desktop`,
+  );
+  assert.deepEqual(
+    breakpoints,
+    [...breakpoints].sort((a, b) => a - b),
+    'the breakpoints are not written narrowest first, so the second column arrives before the first',
+  );
+  assert.ok(
+    SHEET.includes('@media (max-width: 30rem)'),
+    'src/styles.css has no rule for the narrowest screen the page is designed for',
+  );
+  assert.ok(
+    ruleBody('.body pre').includes('overflow-x: auto'),
+    'a code block cannot scroll, so one long line widens the page at 320px',
+  );
+  assert.ok(
+    ruleBody('.body table').includes('overflow-x: auto'),
+    'a table cannot scroll, so a wide one pushes the column off the screen',
+  );
+  assert.ok(
+    ruleBody('.body').includes('max-width: var(--width-prose)'),
+    'the prose column has no measure, and section 9 asks for a narrower column than the page',
+  );
+});
