@@ -335,6 +335,20 @@ library, and refusing it would stop a build on a tree holding two unrelated guid
 the files spell them, because section 11 makes a tag one lowercase word and two spellings of one topic
 are two topics, and a page is never its own relative - by identity and by `slug`.
 
+The first set is `04-publishing/04`'s, and it is the writing rather than the machinery: `content/guides/`
+holds four pages, one per claim this repository can be held to. `one-step-one-commit` is the loop the
+steps run on; `a-build-that-fails-before-it-writes` is `src/build.js`'s two passes, its refusals quoted
+as the tree spells them, and `url()` as the only place a link is built;
+`search-with-one-script-and-no-server` is `dist/search-index.json` beside the one script that reads it;
+`self-hosted-first` is the default the six project pages argue from, read off them rather than asserted
+about them - `self-hosted` on Skyhook and Videodyne, `local-first` on calotype and ClipSpindle, and the
+two pages that begin somewhere else named as such. Section 17's first release asks for "a Guides index
+with several useful articles", and four is what that sentence was owed, so `test/content.test.js` holds
+the floor at three: the library cannot return to one without a red suite. The tags answer this section
+as well as the filter - `nodejs` relates the build guide to ClipSpindle, `self-hosted` and `local-first`
+relate the stance to four project pages - because a tag that relates nothing prints no related block on
+either page.
+
 Still owed, and by whom. `renderCodeBlock` is not written: `marked` already renders a fenced block, and a labelled or callout
 block would be a shape section 11's content format has not got. The stylesheet that dresses `.guide`,
 `.toc` and `.guide-card` arrived with `02-pages/06`, and section 9 is what it is written against.

@@ -309,6 +309,23 @@ test('the plan states the fields a guide page carries, and the guides carry all 
   }
 });
 
+// `04-publishing/04`: section 17 recommends a first release whose Guides index carries "several useful
+// articles", and one guide is not several. The floor is asserted here, against the library itself,
+// because the count is what the sentence is about - the six project pages were already documented when
+// this step opened, and the writing was the half that was owed.
+
+test('the library holds several guides, which is the first release section 17 asks for', () => {
+  assert.ok(
+    PLAN.includes('a Guides index with several useful articles'),
+    'docs/plan.md section 17 no longer recommends several articles, so the floor below has no sentence behind it',
+  );
+  const found = guides();
+  assert.ok(
+    found.length >= 3,
+    `content/guides/ holds ${found.length} guide(s), and the first release section 17 recommends is a Guides index with several useful articles`,
+  );
+});
+
 test('a guide opens on Overview, and carries a contents list a reader can use', () => {
   assert.ok(
     /A guide opens on `## Overview` and carries at least two more `##` headings/.test(PLAN),
