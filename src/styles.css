@@ -286,25 +286,29 @@ a.site-name:hover {
   margin-bottom: 0;
 }
 
-/* Section 6's blocks below the hero: one rhythm of section spacing and one heading size, so the page
- * reads as a walk rather than as four arrangements of the same card. */
+/* Section 6's blocks below the hero, and the related block section 7 and section 8 put at the foot of a
+ * page: one rhythm of section spacing and one heading size, so the page reads as a walk rather than as
+ * four arrangements of the same card. */
 .featured,
 .selected-guides,
 .about-preview,
-.closing {
+.closing,
+.related {
   margin-top: var(--space-9);
 }
 
 .featured > h2,
 .selected-guides > h2,
-.about-preview > h2 {
+.about-preview > h2,
+.related > h2 {
   margin-bottom: var(--space-4);
   font-size: var(--text-xl);
 }
 
 .featured-strip,
 .guide-list,
-.work-list {
+.work-list,
+.related-list {
   display: grid;
   gap: var(--space-5);
   margin: 0;
@@ -314,7 +318,8 @@ a.site-name:hover {
 
 .featured-strip > li,
 .guide-list > li,
-.work-list > li {
+.work-list > li,
+.related-list > li {
   display: flex;
 }
 
@@ -494,6 +499,15 @@ a.site-name:hover {
 
 .closing p {
   margin: 0;
+}
+
+/* The related block at the foot of a project page and a guide page: the hairline the closing action
+ * wears, because the block ends the page rather than continuing it. The list, its items and the cards
+ * are the sheet's own rules in the group above, so this is the frame and nothing else - and a page that
+ * shares a tag with nothing prints no section for it to frame. */
+.related {
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--color-border);
 }
 
 /* The page frames. Every page is a header, a body and the same measure; what differs is what the header

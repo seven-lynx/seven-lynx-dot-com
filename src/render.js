@@ -55,9 +55,10 @@
 //
 // What is absent on purpose, and which step brings it. The Work index carries no control at all: six
 // cards are a list a reader scans, and section 7's own sentence about a filter system that costs more
-// than the list it orders is why `03-discovery/02` put the field on the guides instead. Related work
-// and related guides by tag are `03-discovery/03`'s, and the skip link and the mark on the current page
-// are `03-discovery/05`'s, so what is here is the smallest shell that is a shell.
+// than the list it orders is why `03-discovery/02` put the field on the guides instead. The block at the
+// foot of a project page and a guide page is `renderRelatedContent`, which `03-discovery/03` wrote from
+// the tags every page already carries, and the skip link and the mark on the current page are
+// `03-discovery/05`'s, so what is here is the smallest shell that is a shell.
 
 import { Marked } from 'marked';
 
@@ -606,12 +607,111 @@ function linkActions(page, base) {
 }
 
 /**
+ * How many pages one related section lists. Section 7's eighth part and section 8's last are "other
+ * projects or guides" and "related guides and relevant software projects", and three is the small set
+ * `SELECTED` already holds the home page to: a block that listed everything sharing a tag would be a
+ * second index at the foot of every page.
+ */
+const RELATED = 3;
+
+/**
+ * The two groups a page belongs to, as the section each prints: the `id` its heading carries, the words
+ * that heading reads, and the card this file already renders for that kind. `work` and `guides` are the
+ * route words `src/search.js` carries as `kind`, so a page's own group and its entry in the index are one
+ * word rather than two - a third vocabulary for the same pair is how a heading and a link drift apart.
+ */
+const RELATED_GROUPS = {
+  work: { id: 'related-projects-title', label: 'Related projects', card: renderProjectCard },
+  guides: { id: 'related-guides-title', label: 'Related guides', card: renderGuideCard },
+};
+
+/**
+ * The pages related to one, in the order the block prints them: a candidate is related when it shares a
+ * tag with the page, ranked by how many it shares and then by the order the build read them, which is what
+ * the array's own order already is - a page that shares three tags tells a reader more than one that
+ * shares one, and two that share one are ordered by nothing this file invented.
+ *
+ * The page is never one of them, compared by identity and by `slug`, so a page that shares every tag with
+ * itself cannot link to itself. Tags are compared as the files spell them, because section 11 makes a tag
+ * one lowercase word with dashes for spaces, and two spellings of one topic are two topics.
+ *
+ * A page carrying no `tags:` is refused by `list` in the words the renderer already uses: the block is
+ * picked by that field, so a page without it has nothing to pick from.
+ */
+function relatedPages(page, candidates = []) {
+  const tags = new Set(list(page, 'tags', 'the related block is picked by the tags two pages share'));
+  const slug = page.fields?.get('slug');
+  const itself = (candidate) =>
+    candidate === page || (typeof slug === 'string' && candidate?.fields?.get('slug') === slug);
+  return candidates
+    .filter((candidate) => !itself(candidate))
+    .map((candidate) => {
+      const carried = candidate?.fields?.get('tags');
+      return { candidate, shared: Array.isArray(carried) ? carried.filter((tag) => tags.has(tag)).length : 0 };
+    })
+    .filter(({ shared }) => shared > 0)
+    .sort((left, right) => right.shared - left.shared)
+    .slice(0, RELATED)
+    .map(({ candidate }) => candidate);
+}
+
+/**
+ * The block section 7 calls "related work" and section 8 calls "related guides and relevant software
+ * projects": the pages that share a tag with this one, as the cards this site already prints - one card
+ * rendering placed once, so a related project and a project in the Work index cannot read differently -
+ * under a heading that says which kind a reader is looking at, because a card whose preview slot appears
+ * without a word above it is a card a reader has to identify.
+ *
+ * `kind` is the group the page itself belongs to, and it decides the order: a project page prints the
+ * other projects before the guides, because section 7 asks it for "other projects or guides", and a guide
+ * page prints the guides first, because section 8 asks it for "related guides and relevant software
+ * projects at the end". Each group is one `section` named by its heading, the page's own `h1` is their
+ * parent, and the cards print at `h3` so the outline never skips a level.
+ *
+ * A page that shares a tag with nothing prints nothing, which is `renderImageFigure`'s rule rather than
+ * `renderTableOfContents`'s: a contents list of nothing is a field the file set to `"true"` and did not
+ * fill, while "no page shares this tag" is a fact about the library, and refusing it would stop the build
+ * on a tree with two unrelated guides.
+ */
+export function renderRelatedContent(page, { kind = 'work', projects = [], guides = [], heading = 3, base = ROOT } = {}) {
+  if (page?.file === undefined) {
+    throw new RenderError('renderRelatedContent: the page carries no `file`, and a refusal has to say where to fix it');
+  }
+  if (RELATED_GROUPS[kind] === undefined) {
+    throw new RenderError(
+      `renderRelatedContent: ${kind} is not a group this site has, and a page is \`work\` or \`guides\``,
+    );
+  }
+  if (!Number.isInteger(heading) || heading < 2 || heading > 6) {
+    throw new RenderError(`renderRelatedContent: ${heading} is not a heading level, and a card prints h2 to h6`);
+  }
+  const listed = { work: relatedPages(page, projects), guides: relatedPages(page, guides) };
+  const order = kind === 'work' ? ['work', 'guides'] : ['guides', 'work'];
+  return order
+    .filter((group) => listed[group].length > 0)
+    .map((group) => {
+      const { id, label, card } = RELATED_GROUPS[group];
+      const cards = listed[group].map((related) => `<li>${card(related, { base, heading })}</li>`).join('');
+      return [
+        `<section class="related" aria-labelledby="${id}">`,
+        `<h2 id="${id}">${escapeHtml(label)}</h2>`,
+        `<ul class="related-list">${cards}</ul>`,
+        '</section>',
+      ].join('\n');
+    })
+    .join('\n');
+}
+
+/**
  * One project page as one document, or a `RenderError` naming the file and the key it is missing.
  * `project` and `site` are both pages in the parser's shape, and both have to say which file they
  * were read from - a refusal that cannot name the file is a refusal nobody can act on. `base` is the
  * path the site is served under, defaulted to the root, and every link in the document carries it.
+ * `projects` and `guides` are the other pages the build read, which is what the related block at the
+ * foot is picked from; a caller that passes neither gets no block, so a page rendered on its own is the
+ * page it was before that block arrived.
  */
-export function renderProjectPage(project, { site, base = ROOT } = {}) {
+export function renderProjectPage(project, { site, base = ROOT, projects = [], guides = [] } = {}) {
   if (project?.file === undefined) {
     throw new RenderError('renderProjectPage: the project page carries no `file`, and a refusal has to say where to fix it');
   }
@@ -643,12 +743,15 @@ export function renderProjectPage(project, { site, base = ROOT } = {}) {
   if (rendered !== '') article.push('<div class="body">', rendered, '</div>');
   article.push('</article>');
 
+  const related = renderRelatedContent(project, { kind: 'work', projects, guides, base });
+
   return [
     ...renderHead({ title: `${title} - ${siteTitle}`, description: summary, base }),
     '<body>',
     renderHeader({ site, base }),
     '<main>',
     ...article,
+    ...(related === '' ? [] : [related]),
     '</main>',
     renderFooter({ site }),
     '</body>',
@@ -860,10 +963,11 @@ export function renderGuidesPage({ site, guides = [], base = ROOT } = {}) {
  * link a person may share whether or not the page lists it.
  *
  * It takes `base` for the chrome rather than for its own words: the header's links are built under it,
- * while the contents list links fragments on the same page and no base moves those. The related work at
- * the foot is `03-discovery/03`'s and arrives with the links that need one.
+ * while the contents list links fragments on the same page and no base moves those. The block at the foot
+ * is `renderRelatedContent`, which `03-discovery/03` wrote: `guides` and `projects` are the other pages the
+ * build read, and a caller that passes neither gets the page this function printed without them.
  */
-export function renderGuidePage(guide, { site, base = ROOT } = {}) {
+export function renderGuidePage(guide, { site, base = ROOT, projects = [], guides = [] } = {}) {
   if (guide?.file === undefined) {
     throw new RenderError('renderGuidePage: the guide page carries no `file`, and a refusal has to say where to fix it');
   }
@@ -911,12 +1015,15 @@ export function renderGuidePage(guide, { site, base = ROOT } = {}) {
   if (html !== '') article.push('<div class="body">', html, '</div>');
   article.push('</article>');
 
+  const related = renderRelatedContent(guide, { kind: 'guides', projects, guides, base });
+
   return [
     ...renderHead({ title: `${title} - ${siteTitle}`, description: summary, base }),
     '<body>',
     renderHeader({ site, base }),
     '<main>',
     ...article,
+    ...(related === '' ? [] : [related]),
     '</main>',
     renderFooter({ site }),
     '</body>',

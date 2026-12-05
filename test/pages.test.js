@@ -36,6 +36,7 @@ import {
   renderPrimaryNav,
   renderProjectCard,
   renderProjectPage,
+  renderRelatedContent,
   renderStatusBadge,
   renderTableOfContents,
   renderTagList,
@@ -1272,6 +1273,173 @@ test('the prose pages print a field as text, and refuse a page they cannot name'
     pageRefusal(renderContactPage, { ...CONTACT, fields: noSummary }),
     'content/contact.md: carries no `summary:`, and the page states no introduction',
     'a page that cannot print its introduction printed the rest of itself instead',
+  );
+});
+
+// The related block (`03-discovery/03`). Section 7's eighth part and section 8's last: the pages a reader
+// goes on to, picked from the tags two pages share rather than from a list somebody keeps. The fixtures
+// are the parser's output like every page above, so a block held here is the block the build writes, and
+// the tags are chosen so that a ranking can be told from an order: `batch` shares two with the page under
+// test, `shell` one, and `ledger` and `procedure` none.
+
+/** The page under test and the three projects around it, one sharing two tags, one one, and one nothing. */
+const CAMERA = projectPage('camera', { title: '"Camera"', tags: '[cli, image-generation]' });
+const BATCH = projectPage('batch', { title: '"Batch"', tags: '[cli, image-generation, tooling]' });
+const SHELL = projectPage('shell', { title: '"Shell"', tags: '[cli]' });
+const LEDGER = projectPage('ledger', { title: '"Ledger"', tags: '[accounting]' });
+
+/** Two guides: `series` shares a tag with the project above, `procedure` shares nothing with either. */
+const SERIES = guidePage('series', { title: '"Series"', tags: '[image-generation, workflow]' });
+const PROCEDURE = guidePage('procedure', { title: '"Procedure"', tags: '[workflow]' });
+
+test('a project page ends on the projects and then the guides it shares a tag with, as cards at h3', () => {
+  const page = renderProjectPage(CAMERA, {
+    site: SITE,
+    projects: [CAMERA, BATCH, SHELL, LEDGER],
+    guides: [SERIES, PROCEDURE],
+  });
+  assert.ok(
+    page.includes('<section class="related" aria-labelledby="related-projects-title">'),
+    'the page ends without the block section 7 calls related work, so the visitor has nowhere to go next',
+  );
+  assert.ok(
+    page.includes('<h2 id="related-projects-title">Related projects</h2>'),
+    'the block prints its cards under no heading, so a reader has to identify them by their shape',
+  );
+  assert.ok(
+    page.indexOf('related-projects-title') < page.indexOf('related-guides-title'),
+    'a project page does not print its own kind first, and section 7 asks it for "other projects or guides"',
+  );
+  assert.ok(
+    page.includes('<h3><a href="/work/batch/">Batch</a></h3>'),
+    'a related project is not the card the Work index prints, at the level the outline leaves it',
+  );
+  assert.ok(
+    page.includes('<h3><a href="/guides/series/">Series</a></h3>'),
+    'the guides a project page shares a tag with are not printed beside the projects',
+  );
+  assert.ok(!page.includes('/work/camera/'), 'the page links to itself, which is the one link on it that says nothing');
+  assert.ok(
+    !page.includes('/work/ledger/') && !page.includes('/guides/procedure/'),
+    'a page sharing no tag with this one is printed as related to it',
+  );
+  assert.ok(
+    page.indexOf('</article>') < page.indexOf('related-projects-title'),
+    'the block is not at the end of the page, which is where section 7 puts related work',
+  );
+});
+
+test('the block ranks by how many tags two pages share, and keeps the order the build read a tie in', () => {
+  const page = renderProjectPage(CAMERA, { site: SITE, projects: [SHELL, CAMERA, BATCH] });
+  assert.ok(
+    page.indexOf('/work/batch/') < page.indexOf('/work/shell/'),
+    'a page sharing two tags is printed after one sharing one, so the ranking is the read order and not the tags',
+  );
+
+  const one = projectPage('one', { title: '"One"', tags: '[cli]' });
+  const two = projectPage('two', { title: '"Two"', tags: '[cli]' });
+  const centre = projectPage('centre', { title: '"Centre"', tags: '[cli, tooling]' });
+  const ties = renderProjectPage(centre, { site: SITE, projects: [centre, two, one] });
+  assert.ok(
+    ties.indexOf('/work/two/') < ties.indexOf('/work/one/'),
+    'two pages sharing one tag each were re-sorted, so the block orders by something nobody decided',
+  );
+});
+
+test('the block lists three at most, because a page listing everything related to it is a second index', () => {
+  const centre = projectPage('centre', { title: '"Centre"', tags: '[cli]' });
+  const many = [1, 2, 3, 4, 5].map((number) => projectPage(`p${number}`, { title: `"P${number}"`, tags: '[cli]' }));
+  const page = renderProjectPage(centre, { site: SITE, projects: [centre, ...many] });
+  assert.equal(
+    [...page.matchAll(/<article class="project-card">/g)].length,
+    3,
+    'the block printed more than three cards, so it is a listing rather than the foot of the page',
+  );
+  assert.ok(
+    page.includes('/work/p1/') && !page.includes('/work/p4/'),
+    'the three are not the first three the ranking kept, so the cap cut a page the ranking put first',
+  );
+});
+
+test('a page that shares a tag with nothing prints no block at all, rather than an empty one', () => {
+  const page = renderProjectPage(LEDGER, { site: SITE, projects: [LEDGER, CAMERA], guides: [SERIES, PROCEDURE] });
+  assert.ok(
+    !page.includes('class="related"'),
+    'the page printed a block with nothing in it, which is an empty box a reader scrolls past',
+  );
+  assert.ok(!page.includes('Related projects'), 'the page printed a heading with nothing under it');
+  assert.equal(
+    renderRelatedContent(LEDGER, { projects: [CAMERA], guides: [SERIES] }),
+    '',
+    'the renderer printed a block where there is nothing to print, instead of printing nothing',
+  );
+});
+
+test('a guide page prints the guides before the projects, because section 8 asks it for them first', () => {
+  const page = renderGuidePage(SERIES, { site: SITE, guides: [SERIES, PROCEDURE], projects: [CAMERA, LEDGER] });
+  assert.ok(
+    page.includes('<h2 id="related-guides-title">Related guides</h2>'),
+    'a guide page ends without the related guides section 8 asks for at the end',
+  );
+  assert.ok(
+    page.includes('<h3><a href="/guides/procedure/">Procedure</a></h3>'),
+    'a related guide is not the card the Guides index prints, at the level the outline leaves it',
+  );
+  assert.ok(
+    page.includes('<h3><a href="/work/camera/">Camera</a></h3>'),
+    'the projects a guide shares a tag with are not printed beside the guides',
+  );
+  assert.ok(
+    page.indexOf('related-guides-title') < page.indexOf('related-projects-title'),
+    'a guide page prints the projects first, and section 8 names the related guides before them',
+  );
+  assert.ok(!page.includes('/guides/series/'), 'the page lists itself, which is the one card a reader is already on');
+  assert.ok(!page.includes('/work/ledger/'), 'a page sharing no tag with this one is printed as related to it');
+  assert.ok(
+    page.indexOf('</article>') < page.indexOf('related-guides-title'),
+    'the block is not at the end of the guide, which is where section 8 puts it',
+  );
+});
+
+test('every link in the related block is built under the base, like every other link on the page', () => {
+  const page = renderProjectPage(CAMERA, { site: SITE, projects: [CAMERA, BATCH], guides: [SERIES], base: BASE });
+  const related = page.slice(page.indexOf('<section class="related"'));
+  assert.deepEqual(
+    links(related),
+    [`${BASE}work/batch/`, `${BASE}guides/series/`],
+    'a link in the block is written from the root, so it breaks on the first deploy like any other',
+  );
+});
+
+test('the block refuses a page it cannot name, a group this site has not got, and a heading no browser knows', () => {
+  assert.throws(
+    () => renderRelatedContent({}),
+    {
+      name: 'RenderError',
+      message: 'renderRelatedContent: the page carries no `file`, and a refusal has to say where to fix it',
+    },
+    'a block refused without saying where to fix it',
+  );
+  assert.throws(
+    () => renderRelatedContent(CAMERA, { kind: 'projects' }),
+    {
+      name: 'RenderError',
+      message: 'renderRelatedContent: projects is not a group this site has, and a page is `work` or `guides`',
+    },
+    'a kind that is neither of the two routes was read as one of them',
+  );
+  assert.throws(
+    () => renderRelatedContent(CAMERA, { heading: 7 }),
+    { name: 'RenderError', message: 'renderRelatedContent: 7 is not a heading level, and a card prints h2 to h6' },
+    'a card printed a heading no browser knows, so the outline it sits in is broken',
+  );
+
+  const bare = projectPage('bare');
+  bare.fields.delete('tags');
+  assert.equal(
+    cardRefusal(renderRelatedContent, bare),
+    'content/projects/bare.md: carries no `tags:`, and the related block is picked by the tags two pages share',
+    'a page the block cannot pick from printed the rest of the page and said nothing',
   );
 });
 

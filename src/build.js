@@ -173,7 +173,7 @@ export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/
     },
     ...projects.map(({ slug, page }) => ({
       out: join(outRoot, 'work', slug, 'index.html'),
-      text: renderProjectPage(page, { site, base }),
+      text: renderProjectPage(page, { site, base, projects: work, guides: library }),
     })),
     {
       out: join(outRoot, 'guides', 'index.html'),
@@ -181,7 +181,7 @@ export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/
     },
     ...guides.map(({ slug, page }) => ({
       out: join(outRoot, 'guides', slug, 'index.html'),
-      text: renderGuidePage(page, { site, base }),
+      text: renderGuidePage(page, { site, base, projects: work, guides: library }),
     })),
     {
       out: join(outRoot, 'about', 'index.html'),

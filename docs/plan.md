@@ -245,11 +245,13 @@ order section 11 names them and never a word of its own. The card fills its `car
 copies `content/images/` into `dist/images/`, because a field naming a path the site does not serve is
 a figure that 404s.
 
-Two blocks of the page are not here, and each has an owner. **Related work** is `03-discovery/03`'s:
-it is built from `tags`, and the tags are in place. **The table of contents** is the guide page's, and
-`02-pages/04` set the part the project page needed too: `renderTableOfContents` builds the list, and
-the `id` on a heading comes from the one pass that renders the body, so a section of any page can be
-linked even though only a guide prints the list of them.
+Two blocks of the page arrived after it, and each has an owner. **Related work** is `03-discovery/03`'s
+and is set: `renderRelatedContent` prints the other projects and then the guides that share a tag with
+this one, and section 8's "What is set, and what is owed" states the rule beside the guide page that
+shares the block. **The table of contents** is the guide page's, and `02-pages/04` set the part the
+project page needed too: `renderTableOfContents` builds the list, and the `id` on a heading comes from
+the one pass that renders the body, so a section of any page can be linked even though only a guide
+prints the list of them.
 
 ## 8. Guides and writing
 
@@ -320,8 +322,20 @@ are collected in the one pass that renders the body, so no entry can link a head
 and both page types get the anchors because both render their body through that one function. A
 fragment is not a link `url()` builds: `#overview` is on the page it came from, and no base moves it.
 
-Still owed, and by whom. Related guides and the projects beside them are `03-discovery/03`'s.
-`renderCodeBlock` is not written: `marked` already renders a fenced block, and a labelled or callout
+`renderRelatedContent` is `03-discovery/03`'s, and it is this section's "related guides and relevant
+software projects at the end": the pages that share a tag with this one, printed as the cards the two
+listings already print - one card rendering, so a related project and a project in the Work index cannot
+read differently - under a heading that names the kind. A guide page prints `Related guides` and then
+`Related projects`; a project page prints `Related projects` and then `Related guides`, because section 7
+asks the one page for "other projects or guides" and this section asks the other for them in that order.
+The ranking is the number of shared tags and then the order the build read them, the block prints three
+at most, and a page that shares a tag with nothing prints nothing at all: a contents list of nothing is a
+field the file set to `"true"` and did not fill, while "no page shares this tag" is a fact about the
+library, and refusing it would stop a build on a tree holding two unrelated guides. Tags are compared as
+the files spell them, because section 11 makes a tag one lowercase word and two spellings of one topic
+are two topics, and a page is never its own relative - by identity and by `slug`.
+
+Still owed, and by whom. `renderCodeBlock` is not written: `marked` already renders a fenced block, and a labelled or callout
 block would be a shape section 11's content format has not got. The stylesheet that dresses `.guide`,
 `.toc` and `.guide-card` arrived with `02-pages/06`, and section 9 is what it is written against.
 
@@ -696,7 +710,9 @@ the script byte for byte, and the Work index printing no control at all.
 What this leaves owed, and to whom. Section 14's "filter by `Work` or `Guides`" is not written, and
 that is the same decision as the work listing having no control: on a page that is one route, the `kind`
 the index carries would filter every entry or none of them. "Show short result excerpts" is the card's
-own summary, because the card is the result. Related work and related guides are `03-discovery/03`'s.
+own summary, because the card is the result. Related work and related guides are `03-discovery/03`'s and
+are set: each project page and each guide page ends on the pages it shares a tag with, which is the tags
+this index already carries read as a relation rather than as a filter, and section 8 states the rule.
 
 ## 15. Quality, performance, and maintenance
 
