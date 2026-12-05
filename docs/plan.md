@@ -584,6 +584,14 @@ each stop the build by `file` and key rather than shipping a picture a screen re
 "image". `links.*` is printed in the order this paragraph names the fields, and a page carrying none
 prints no block at all.
 
+`src/build.js`'s `IMAGE_POLICY` is what a picture may be, and it is one constant rather than two
+sentences: a `webp`, `avif`, `png`, `jpeg` or `jpg` file and nothing else, at 409600 bytes (400 KiB)
+a file or under. The check runs before the first page is written, so a picture of another format, or
+one over the ceiling, stops the build by path and number instead of arriving in `dist/` for a reader
+to download. `docs/authoring.md` states the same two rules for the person choosing the file, and
+`test/docs.test.js` reads the numbers out of both pages, so a ceiling that moves in one and not the
+other is a red run rather than a limit nobody can check.
+
 The body under the fence is the page, and its headings are markdown, not fields. The body opens
 on the headings a reader scans: `## Overview`, `## Status`, `## What it does` and
 `## How to try it`. `## Design and implementation` and `## What I learned` follow where the work
@@ -848,6 +856,17 @@ origin those three files are read against the host they name themselves, because
 reasons and no fifth: not under the base, no file in the tree, no id for the fragment, not a path.
 `test/links.test.js` builds one page of every type at the root, under `--base` and with `--origin`, and
 hands a hand-written tree each of the four breaks, so every reason is proved by the tree that earns it.
+
+**A picture, sized and weighed.** The second bullet is `06-authoring/04`'s, and it is `src/build.js`'s:
+`IMAGE_POLICY` names the five extensions a page may point at and the 409600-byte ceiling one file may
+weigh, `checkImages` refuses anything else by path and number before the first page is written, and
+`docs/authoring.md` states the same two rules for the person choosing the file. `test/build.test.js`
+proves both refusals and that a picture exactly at the ceiling still copies, and `test/docs.test.js`
+reads the numbers out of the two pages, so the limit is one constant rather than a sentence a document
+and a module can drift apart on. What the ceiling cannot judge is the dimensions it exists for:
+telling a 2400-pixel screenshot from a 640-pixel one needs a decoder, this build has one dependency and
+it is `marked`, so "sized for its display dimensions" stays a writer's judgement with a byte figure
+behind it rather than a rule a command can keep.
 
 ## 16. Roadmap
 

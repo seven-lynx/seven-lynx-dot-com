@@ -9,6 +9,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
+import { IMAGE_POLICY } from '../src/build.js';
+
 const LICENSE = readFileSync(new URL('../LICENSE', import.meta.url), 'utf8');
 const README = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
 const PLAN = readFileSync(new URL('../docs/plan.md', import.meta.url), 'utf8');
@@ -99,4 +101,20 @@ test('the authoring page says where a picture lives, and the README tours it', (
   assert.match(AUTHORING, /`content\/images\/`/, 'the authoring page never says which directory a picture is read from');
   assert.match(README, /docs\/authoring\.md/, 'the README says adding work is adding a file and never names the page saying what that file holds');
   assert.match(section(PLAN, 11), /docs\/authoring\.md/, 'section 11 does not name the page a writer is meant to read');
+});
+
+test('the image policy is one set of numbers, and both pages state them', () => {
+  for (const type of IMAGE_POLICY.types) {
+    const word = type.replace('.', '');
+    assert.ok(AUTHORING.includes(word), `docs/authoring.md never names ${word}, which src/build.js copies`);
+    assert.ok(PLAN.includes(word), `docs/plan.md never names ${word}, which src/build.js copies`);
+  }
+  assert.ok(
+    AUTHORING.includes(String(IMAGE_POLICY.bytes)),
+    'docs/authoring.md states no byte ceiling, so the limit the build refuses on is a number a writer cannot read',
+  );
+  assert.ok(
+    PLAN.includes(String(IMAGE_POLICY.bytes)),
+    'docs/plan.md states no byte ceiling, so the build refuses a picture the plan does not limit',
+  );
 });

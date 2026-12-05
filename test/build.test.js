@@ -19,7 +19,7 @@ import { dirname, join, sep } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { buildSite, main, parseArgs } from '../src/build.js';
+import { IMAGE_POLICY, buildSite, main, parseArgs } from '../src/build.js';
 
 /** The build as a person runs it, so the spawn below is the documented command and not a copy of it. */
 const BUILD = fileURLToPath(new URL('../src/build.js', import.meta.url));
@@ -313,6 +313,52 @@ test('the pictures under content/images are copied into dist/images, and a tree 
   assert.ok(
     !plain.some((file) => file.includes('images/')),
     'a tree with no content/images/ reported a picture it did not write',
+  );
+});
+
+// `06-authoring/04`: `docs/authoring.md` states what a picture may be, and a policy with no check is a
+// sentence. Both refusals run in the build's first pass, so a tree carrying a picture the build will
+// not ship leaves `dist/` as it was rather than as half a site.
+
+test('a picture of a format the policy does not name is refused before anything is written', (t) => {
+  const root = site({ 'content/images/banner.gif': 'a picture, as far as the build cares\n' });
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  const contentRoot = join(root, 'content');
+  const outRoot = join(root, 'dist');
+  assert.throws(
+    () => buildSite({ contentRoot, outRoot }),
+    {
+      name: 'BuildError',
+      message: `${slash(join(contentRoot, 'images', 'banner.gif'))}: is not a picture the policy allows (${IMAGE_POLICY.types.join(', ')}), and the build copies every file in ${slash(join(contentRoot, 'images'))}/`,
+    },
+    'a gif was copied into dist/images/ and the build said it worked',
+  );
+  assert.ok(!existsSync(join(outRoot, 'index.html')), 'a build that refused a picture had already written a page');
+});
+
+test('a picture over the ceiling is refused, and one exactly at it is copied', (t) => {
+  const over = site({ 'content/images/hero.png': 'a'.repeat(IMAGE_POLICY.bytes + 1) });
+  t.after(() => rmSync(over, { recursive: true, force: true }));
+
+  const contentRoot = join(over, 'content');
+  const outRoot = join(over, 'dist');
+  assert.throws(
+    () => buildSite({ contentRoot, outRoot }),
+    {
+      name: 'BuildError',
+      message: `${slash(join(contentRoot, 'images', 'hero.png'))}: weighs ${IMAGE_POLICY.bytes + 1} bytes, and a picture over ${IMAGE_POLICY.bytes} (400 KiB) stops the build rather than shipping bytes nobody sees`,
+    },
+    'a picture over the ceiling shipped, so the ceiling is a sentence in a doc rather than a check',
+  );
+  assert.ok(!existsSync(join(outRoot, 'index.html')), 'a build that refused a picture had already written a page');
+
+  const fit = site({ 'content/images/hero.png': 'a'.repeat(IMAGE_POLICY.bytes) });
+  t.after(() => rmSync(fit, { recursive: true, force: true }));
+  const written = buildSite({ contentRoot: join(fit, 'content'), outRoot: join(fit, 'dist') });
+  assert.ok(
+    written.includes(slash(join(fit, 'dist', 'images', 'hero.png'))),
+    'a picture exactly at the ceiling was refused, and the ceiling is the most a file may weigh rather than the least it may not',
   );
 });
 

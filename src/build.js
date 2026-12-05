@@ -35,7 +35,7 @@
 // real `content/` is the only thing that proves the pages themselves build.
 
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join, sep } from 'node:path';
+import { dirname, extname, join, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { parseFrontMatter } from './frontmatter.js';
@@ -63,6 +63,14 @@ const GUIDES = 'guides';
 
 /** The directory a page's `images.N.path` names, copied out with the pages so the figures resolve. */
 const IMAGES = 'images';
+
+/**
+ * What a picture may be, and the most one may weigh: the extension set and the byte ceiling
+ * `docs/authoring.md` states, in one place so the page and the check cannot disagree. A 2400-pixel
+ * screenshot shown at 640 is bytes a reader pays for and never sees, and a ceiling a command refuses
+ * on is a limit rather than a wish - `test/docs.test.js` reads these numbers out of the two pages.
+ */
+export const IMAGE_POLICY = { types: ['.webp', '.avif', '.png', '.jpeg', '.jpg'], bytes: 409600 };
 
 /** Section 5's third route: one page rather than a directory of work, and a file the build requires. */
 const ABOUT = 'about.md';
@@ -234,6 +242,10 @@ export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/
         ]),
   ];
 
+  // The pictures, checked before the first file is written: a page the renderer refused never reached
+  // disk, and a picture the policy refused must not either, or `dist/` is half a site that looks built.
+  checkImages(contentRoot);
+
   for (const { out, text } of rendered) {
     mkdirSync(dirname(out), { recursive: true });
     writeFileSync(out, text);
@@ -276,6 +288,33 @@ function copyScript(outRoot) {
   mkdirSync(dirname(out), { recursive: true });
   copyFileSync(SCRIPT, out);
   return [slash(out)];
+}
+
+/**
+ * The pictures the tree carries, checked against {@link IMAGE_POLICY} before a page is written: a file
+ * whose extension the policy does not name, or one over its ceiling, stops the build with the path and
+ * the number rather than reaching `dist/` for a reader to download. It runs in the first pass, so a
+ * refusal leaves `dist/` as it was instead of half a site.
+ */
+function checkImages(contentRoot) {
+  const from = join(contentRoot, IMAGES);
+  if (!existsSync(from)) return;
+  for (const entry of readdirSync(from, { recursive: true }).sort()) {
+    const source = join(from, entry);
+    const stats = statSync(source);
+    if (!stats.isFile()) continue;
+    const extension = extname(source).toLowerCase();
+    if (!IMAGE_POLICY.types.includes(extension)) {
+      throw new BuildError(
+        `${slash(source)}: is not a picture the policy allows (${IMAGE_POLICY.types.join(', ')}), and the build copies every file in ${slash(from)}/`,
+      );
+    }
+    if (stats.size > IMAGE_POLICY.bytes) {
+      throw new BuildError(
+        `${slash(source)}: weighs ${stats.size} bytes, and a picture over ${IMAGE_POLICY.bytes} (400 KiB) stops the build rather than shipping bytes nobody sees`,
+      );
+    }
+  }
 }
 
 /**

@@ -60,6 +60,7 @@ that field from then on.
 
 ### Changed
 
+- refuse an image the policy does not allow, before the build writes a page: `src/build.js` names `IMAGE_POLICY` - `webp`, `avif`, `png`, `jpeg` and `jpg`, 409600 bytes (400 KiB) a file - and `checkImages` runs it in the first pass, so a file of another format or one over the ceiling stops the build by path and number and `dist/` is left as it was rather than as half a site; `docs/plan.md` sections 11 and 15 state the two rules and why a byte ceiling cannot judge dimensions, `docs/authoring.md` states them for the person choosing the file, `test/build.test.js` proves both refusals and that a picture exactly at the ceiling still copies, and `test/docs.test.js` reads the numbers out of the two pages so the constant is the only copy of them (issue #3).
 - bring the Videodyne page up to the release it has: `content/projects/videodyne.md` names `desktop-v0.1.7` instead of `0.1.6`, describes On Demand and the poster home screen it opens, and leads with the Windows/Linux installer rather than a container, which was never the only way to run it; its summary, its tags and a new `links.download` to the releases list move with it, and `docs/plan.md` states the same version in the status table it reads its evidence from.
 - create the GitHub repository and its `origin` remote, so issues, pushes and the Pages workflow have somewhere to land.
 - name the site in `content/site.md` - the identity and the pitch line the README already used - so the header, the hero and the tour quote one source instead of three.
