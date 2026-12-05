@@ -670,7 +670,14 @@ build from versioned content: `content/projects/*.md` and `content/guides/*.md` 
   wiring takes the document and the loader as arguments, so `npm test` proves both without a browser and
   without a socket.
 - **Publishing:** a GitHub Pages workflow builds `dist/` on a push to `main`. `dist/` is never
-  committed: it is the output of a command, not a source.
+  committed: it is the output of a command, not a source. Before that push, `node src/serve.js`
+  previews `dist/` on the loopback interface - `--root` names the tree (`dist`), `--port` the port
+  (`8000`, and `0` for one the machine picks), `--base` the path it is served from, folded by the same
+  rule `url()` folds it, so the deployed tree previews at the address it is served at. `/` and `/dir/`
+  answer from their `index.html`, a miss answers `dist/404.html` - the page the host serves - and a
+  path that climbs out of the root is a `404` naming the path rather than a file from the repository.
+  It binds `127.0.0.1` and has no flag that widens it, its responses are `no-store`, and it rebuilds
+  nothing and watches nothing: what it serves is the tree `node src/build.js` wrote.
 
 What was not chosen, and why. A framework (Astro, Eleventy) would move markdown, schemas and
 image resizing into a dependency tree that needs a major migration on a site whose images are

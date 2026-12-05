@@ -25,6 +25,10 @@ what was built, what a visitor can do with it, and where to go next.
 - `src/publish.js` - the three files that tell a crawler what the site is: `dist/sitemap.xml`, the guides
   as `dist/feed.xml` (Atom, newest first), and `dist/robots.txt` naming the sitemap. Built from the pages
   the build already read, and written only when the command is told the origin the site answers at.
+- `src/serve.js` - the preview server: `node src/serve.js` serves `dist/` on `127.0.0.1`, mapping `/` and
+  `/dir/` to their `index.html` and a miss to the site's own `404.html`. `--root` names the tree, `--port`
+  the port (`0` for one the machine picks), and `--base` the path it is served from, so the deployed tree
+  previews where it is served. It rebuilds nothing: the tree it serves is the one the build wrote.
 - `test/` - `node --test`. Every step in the plan proves itself with a file here;
   `test/plan.test.js` is the first, and it fails if the plan doc leaves this repository.
 - `CHANGELOG.md` - the fold of the commit log: one bullet per commit, under the heading its type
@@ -84,8 +88,10 @@ newest first, and the sitemap named where a crawler looks. Without an origin it 
 and prints the line naming the flag, because a `<loc>` of a path is a file a crawler cannot use; every
 page's head carries the same decision, stating its canonical and `og:` address only when there is a host
 to state. A flag the command does not have is refused
-with one line rather than ignored. One command is still owed: `node src/serve.js` with
-`04-publishing/01-add-local-preview-server`. `npm test` is `node --test`, and it is green from the
+with one line rather than ignored. `node src/serve.js` previews that tree on `127.0.0.1` before a push -
+`--root` the tree, `--port` the port (`0` for one the machine picks), `--base` the path it is served from,
+so `--base /seven-lynx-dot-com/` previews the deployed tree where it answers; it serves the tree the build
+wrote and rebuilds nothing. `npm test` is `node --test`, and it is green from the
 first commit.
 
 ## The record
