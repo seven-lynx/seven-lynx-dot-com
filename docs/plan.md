@@ -942,6 +942,14 @@ behind it rather than a rule a command can keep.
 - Push the record, so the evidence is not one clone's
 - Close the issue the deploy answers, with the run in its closing comment
 
+### Phase 7: Upkeep
+
+- Name the upkeep slice in the roadmap, so two open tickets have a home a reader can see
+- Pin every action to a runtime GitHub still runs, so a run stops annotating what it will stop running
+- State the matcher a gate uses, so a `Verify:` line is not red on a tree that is already correct
+- Push `main`, and read the annotation the bump should clear
+- Close the two issues the segment answers, with the commit and the run in each comment
+
 ## 17. Launch checklist
 
 - [x] Home page clearly explains what the portfolio contains - `src/render.js` writes the site's name, its pitch, the selected work and the selected guides as one page, and `test/pages.test.js` holds each of those parts on `dist/index.html`.
