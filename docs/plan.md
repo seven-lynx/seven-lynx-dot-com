@@ -227,9 +227,10 @@ copies `content/images/` into `dist/images/`, because a field naming a path the 
 a figure that 404s.
 
 Two blocks of the page are not here, and each has an owner. **Related work** is `03-discovery/03`'s:
-it is built from `tags`, and the tags are in place. **The table of contents** is `02-pages/04`'s with
-`renderTableOfContents`, because a contents list links to its sections, `marked` emits no `id` on a
-heading, and the hook that adds one is a decision the guide page makes once for both.
+it is built from `tags`, and the tags are in place. **The table of contents** is the guide page's, and
+`02-pages/04` set the part the project page needed too: `renderTableOfContents` builds the list, and
+the `id` on a heading comes from the one pass that renders the body, so a section of any page can be
+linked even though only a guide prints the list of them.
 
 ## 8. Guides and writing
 
@@ -256,6 +257,38 @@ A reading-focused layout should include:
 - Related guides and relevant software projects at the end.
 
 Keep navigation available but visually quieter than the article. Readers should be able to concentrate on the content, especially on smaller screens.
+
+### What is set, and what is owed
+
+`02-pages/04` set the library. `renderGuidesPage` writes `/guides/` as `dist/guides/index.html`: the
+route's own word as the page's one `h1`, taken from the navigation's table, and then every page in
+`content/guides/` as the card the home page already prints, at `h2`, in the order the home page selects
+with - the ones marked `featured: "true"` first and the newest after them, which is section 8's "recent
+and featured guides" - and without the limit of three, because that limit is section 6's and not a
+property of the listing.
+
+The listing does not search and does not filter, and that is a decision. `renderSearchInput` and
+`renderFilterControls` are `03-discovery/01`-`02`'s, and section 8's "search by title and summary" is
+the field that step writes, once there is a library large enough for one to earn its place.
+
+`renderGuidePage` writes one page per guide, as `dist/guides/<slug>/index.html`: the title, the summary,
+the tags, the reading time and the date - `published`, with `updated` printed beside it when the file
+carries one, because a revised guide whose page shows only the first date is a reader told the wrong
+one - and then the body. `table_of_contents` decides whether the page prints `renderTableOfContents`,
+and `"true"` on a guide with fewer than two `##` sections is refused rather than printed: a contents
+list of one entry is not a list, which is the same sentence section 11 holds the content to.
+
+A contents list is a list of links, and `marked` emits no `id` on a heading, so `renderBody` adds one:
+the heading's words, lowercased, with every run of anything else as one dash, and a suffix when two
+headings read the same, because an anchor that names two sections names neither. The `id` and the list
+are collected in the one pass that renders the body, so no entry can link a heading that is not there,
+and both page types get the anchors because both render their body through that one function. A
+fragment is not a link `url()` builds: `#overview` is on the page it came from, and no base moves it.
+
+Still owed, and by whom. Related guides and the projects beside them are `03-discovery/03`'s.
+`renderCodeBlock` is not written: `marked` already renders a fenced block, and a labelled or callout
+block would be a shape section 11's content format has not got. The stylesheet that dresses `.guide`,
+`.toc` and `.guide-card` arrives with `02-pages/06`.
 
 ## 9. Visual direction
 
@@ -451,11 +484,14 @@ build from versioned content: `content/projects/*.md` and `content/guides/*.md` 
   sitemap, the link check - is a module in `src/` with a `node:test` suite beside it.
 - **Build:** `node src/build.js` reads `content/`, writes `dist/` and prints what it wrote:
   `dist/index.html` for the home page, `dist/work/index.html` for the Work index, one
-  `dist/work/<slug>/index.html` per page in `content/projects/`, `dist/images/` for every file in
-  `content/images/`, and `dist/guides/<slug>/index.html` once the guide page brings
-  `renderGuidePage`. A page the parser or the renderer refuses stops the build before any file is
-  written, so a failed build leaves `dist/` as it was rather than as half a site. `npm test` is
-  `node --test`, so every step in the plan proves itself with a test file.
+  `dist/work/<slug>/index.html` per page in `content/projects/`, `dist/guides/index.html` for the
+  Guides index, one `dist/guides/<slug>/index.html` per page in `content/guides/`, and
+  `dist/images/` for every file in `content/images/`. `content/projects/` and `content/guides/` are
+  both required, because the navigation links both routes on every page of the site and a route that
+  answers with a 404 is worse than a build that stops and names the directory it could not read. A
+  page the parser or the renderer refuses stops the build before any file is written, so a failed
+  build leaves `dist/` as it was rather than as half a site. `npm test` is `node --test`, so every
+  step in the plan proves itself with a test file.
 - **Presentation:** plain CSS with custom properties. No framework, no bundler, no utility
   classes. Page templates are functions in `src/render.js` that return strings, and the title a
   page prints is its own name and the site name, in that order, joined by ` - `: a tab names the

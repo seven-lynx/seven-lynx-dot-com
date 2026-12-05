@@ -103,7 +103,10 @@ test('the plan states the title a page prints, so the format is a decision and n
 });
 
 test('the body is markdown, and marked renders it', () => {
-  assert.ok(PAGE.includes('<h2>Overview</h2>'), 'the first heading in the body is markdown, and the page prints its element');
+  assert.ok(
+    PAGE.includes('<h2 id="overview">Overview</h2>'),
+    'the first heading in the body is markdown, and the page prints its element with the id a contents entry links',
+  );
   assert.ok(PAGE.includes('<li>Expands a prompt template across a grid.</li>'), 'a list in the body is a list on the page');
   assert.ok(PAGE.includes('<div class="body">'), 'the body is wrapped, so the prose can be styled and the chrome not');
   assert.ok(!PAGE.includes('## Overview'), 'the body was printed rather than rendered');

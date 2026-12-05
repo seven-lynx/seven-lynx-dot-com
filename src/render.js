@@ -32,6 +32,13 @@
 // asks for beside the prose the file wrote: the words it was read from, then `images.N` as figures
 // (`renderImageFigure`) and `links.*` as the actions that file offers.
 //
+// The Guides index is `renderGuidesPage`, and section 8 is what it prints: the route's own word as its
+// one `h1`, then every guide as a card, the featured ones first and the newest after them. The guide
+// page is `renderGuidePage`: the title and the introduction, the date and the reading time, the tags,
+// the body, and the contents list section 8 asks a longer guide for - `renderTableOfContents`, over the
+// `##` headings `renderBody` collected while it rendered them, so a link in the list and the `id` on
+// the heading it names are one decision rather than two.
+//
 // What is deliberately absent, and which step brings it. There is no stylesheet link: the CSS arrives
 // with `02-pages/06`, and the class names the chrome and the cards carry are what it is written
 // against. There is no filter, no search field and no empty state: `renderFilterControls`,
@@ -40,7 +47,7 @@
 // and the mark on the current page are `03-discovery`'s too, so what is here is the smallest shell
 // that is a shell.
 
-import { marked } from 'marked';
+import { Marked } from 'marked';
 
 /** A page this renderer cannot print. The message carries `file` and the key, because that is the fix. */
 export class RenderError extends Error {
@@ -99,6 +106,9 @@ export const PRIMARY = [
  * word the navigation already prints for the route instead of a second word for one place.
  */
 const WORK = PRIMARY.find(({ path }) => path === '/work/');
+
+/** The guides' own row, read the same way, so their index prints the word the navigation does. */
+const GUIDES = PRIMARY.find(({ path }) => path === '/guides/');
 
 /**
  * One picture is two fields, `images.N.path` and `images.N.alt`, and this is the pair read together:
@@ -309,14 +319,21 @@ export function renderImageFigure(page, { base = ROOT } = {}) {
 }
 
 /**
- * One guide as the card the home page prints. Section 9 asks a guide card to emphasise the title and
- * the summary rather than a picture, so it carries the date the guide was published and its reading
- * time - a stated number the build may format, which is what `src/frontmatter.js` says `reading_time`
- * is, and not a measurement taken here.
+ * One guide as the card the home page and the Guides index print. Section 9 asks a guide card to
+ * emphasise the title and the summary rather than a picture, so it carries the date the guide was
+ * published and its reading time - a stated number the build may format, which is what
+ * `src/frontmatter.js` says `reading_time` is, and not a measurement taken here.
+ *
+ * `heading` is the level the page nests the card at, for the reason `renderProjectCard` takes it: the
+ * home page's guides block sits under an `h2` and prints `h3`, and the Guides index opens on its `h1`
+ * and prints `h2`.
  */
-export function renderGuideCard(guide, { base = ROOT } = {}) {
+export function renderGuideCard(guide, { base = ROOT, heading = 3 } = {}) {
   if (guide?.file === undefined) {
     throw new RenderError('renderGuideCard: the guide page carries no `file`, and a refusal has to say where to fix it');
+  }
+  if (!Number.isInteger(heading) || heading < 2 || heading > 6) {
+    throw new RenderError(`renderGuideCard: ${heading} is not a heading level, and a card prints h2 to h6`);
   }
   const slug = word(guide, 'slug', 'the card links to the guide by it');
   const title = word(guide, 'title', 'the card shows the name of the guide');
@@ -326,7 +343,7 @@ export function renderGuideCard(guide, { base = ROOT } = {}) {
   const tags = list(guide, 'tags', 'the card lists the topics the guide is found by');
   return [
     '<article class="guide-card">',
-    `<h3><a href="${escapeHtml(url(`/guides/${slug}/`, base))}">${escapeHtml(title)}</a></h3>`,
+    `<h${heading}><a href="${escapeHtml(url(`/guides/${slug}/`, base))}">${escapeHtml(title)}</a></h${heading}>`,
     `<p class="summary">${escapeHtml(summary)}</p>`,
     `<p class="meta"><time datetime="${escapeHtml(published)}">${escapeHtml(published)}</time> <span class="reading-time">${escapeHtml(minutes)} min read</span></p>`,
     renderTagList(tags),
@@ -343,15 +360,20 @@ function published(guide) {
 }
 
 /**
- * The guides the home page shows: the ones the file marks `featured: "true"` first, then the most
- * recent, and never more than three. Two rules and one limit, in one function, so the selection is a
- * decision a reader can state rather than a sort that happened to happen.
+ * The order the guides are read in: the ones the file marks `featured: "true"` first, then the most
+ * recent. Section 8 calls the listing "recent and featured guides", so the Guides index prints this
+ * order too and only the limit below is the home page's.
  */
-function selectedGuides(guides = []) {
+function orderedGuides(guides = []) {
   const recent = [...guides].sort((a, b) => published(b).localeCompare(published(a)));
   const featured = recent.filter((guide) => guide.fields?.get('featured') === 'true');
   const rest = recent.filter((guide) => guide.fields?.get('featured') !== 'true');
-  return [...featured, ...rest].slice(0, SELECTED);
+  return [...featured, ...rest];
+}
+
+/** The home page's small set: the order above, three at most, which is section 6's limit and not a rule. */
+function selectedGuides(guides = []) {
+  return orderedGuides(guides).slice(0, SELECTED);
 }
 
 /**
@@ -418,6 +440,59 @@ export function renderHomePage({ site, projects = [], guides = [], base = ROOT }
 }
 
 /**
+ * A heading's anchor: its words, lowercased, with every run of anything else becoming one dash. It is
+ * ASCII on purpose - an `id` is the fragment of a URL, and a fragment a browser or a chat window
+ * rewrites is a link that lands somewhere else.
+ */
+function anchor(text) {
+  return String(text ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+/**
+ * The body a page wrote, rendered once: the HTML printed under the page's header, and the `##` sections
+ * a contents list names. `marked` emits no `id` on a heading and a contents list is a list of links, so
+ * the `id` is added here - in the same pass that collects the list, because two passes are two chances
+ * to disagree about what a section is called. A heading whose words repeat takes a suffix: an anchor
+ * that names two sections names neither, and a link is only as good as the one place it lands.
+ */
+function renderBody(page) {
+  const seen = new Map();
+  const sections = [];
+  const renderer = {
+    heading({ tokens, depth, text }) {
+      const base = anchor(text) || 'section';
+      const count = (seen.get(base) ?? 0) + 1;
+      seen.set(base, count);
+      const id = count === 1 ? base : `${base}-${count}`;
+      const label = this.parser.parseInline(tokens);
+      if (depth === 2) sections.push({ id, label });
+      return `<h${depth} id="${id}">${label}</h${depth}>\n`;
+    },
+  };
+  const html = new Marked({ renderer }).parse(String(page.body ?? '')).trim();
+  return { html, sections };
+}
+
+/**
+ * Section 8's contents list: one link per `##` section, in the order the page meets them, inside the
+ * landmark a screen reader announces by name. It refuses a list of nothing, because an empty box is
+ * what a reader scrolls past; how many sections a guide needs is the guide page's own sentence, and
+ * that one can name the file, so this one states only what it was handed.
+ */
+export function renderTableOfContents(sections = []) {
+  if (sections.length === 0) {
+    throw new RenderError(
+      'renderTableOfContents: no section was passed, and a contents list of nothing is an empty box a reader scrolls past',
+    );
+  }
+  const items = sections.map(({ id, label }) => `<li><a href="#${escapeHtml(id)}">${label}</a></li>`);
+  return ['<nav class="toc" aria-label="On this page">', `<ol>${items.join('')}</ol>`, '</nav>'].join('\n');
+}
+
+/**
  * The four links a project page may carry, in the order section 11 lists the fields. One table, so the
  * word a page prints for `links.repository` is decided once and a fifth key cannot arrive as an action
  * the plan never named.
@@ -461,7 +536,7 @@ export function renderProjectPage(project, { site, base = ROOT } = {}) {
   const tags = list(project, 'tags', 'the page lists the tags it is found by');
   const siteTitle = word(site, 'title', 'no page title can carry the site name');
 
-  const rendered = marked.parse(project.body ?? '').trim();
+  const { html: rendered } = renderBody(project);
   const figures = renderImageFigure(project, { base });
   const actions = linkActions(project, base);
   const article = [
@@ -544,6 +619,144 @@ export function renderWorkPage({ site, projects = [], base = ROOT } = {}) {
     '<main>',
     `<h1>${escapeHtml(WORK.label)}</h1>`,
     `<ul class="work-list">${cards}</ul>`,
+    '</main>',
+    renderFooter({ site }),
+    '</body>',
+    '</html>',
+    '',
+  ].join('\n');
+}
+
+/**
+ * The Guides index, which is section 8's listing: the route's own word as the page's one `h1`, and then
+ * every guide in `content/guides/` as the card the home page already prints, at `h2` for the reason the
+ * Work index prints its cards there. The order is the featured guides first and the newest after them,
+ * which is what section 8's "recent and featured guides" asks for and the same rule the home page
+ * selects with - only the limit of three is the home page's.
+ *
+ * It lists and it does not search or filter. `renderSearchInput` and `renderFilterControls` are
+ * `03-discovery/01`-`02`'s: section 8 asks for search by title and summary, and a field that filters
+ * nothing is a control that costs a reader more than the list it orders. The description in the head is
+ * the site's one line, because a listing with no prose of its own prints its URL in a search result.
+ */
+export function renderGuidesPage({ site, guides = [], base = ROOT } = {}) {
+  if (site?.file === undefined) {
+    throw new RenderError('renderGuidesPage: no site page was passed (content/site.md), and the index title carries the site name');
+  }
+  if (GUIDES === undefined) {
+    throw new RenderError('renderGuidesPage: PRIMARY no longer names /guides/, and the index is that route');
+  }
+  const siteTitle = word(site, 'title', 'no page title can carry the site name');
+  const pitch = word(site, 'summary', 'the index states the one line the site is');
+  if (guides.length === 0) {
+    throw new RenderError(
+      'renderGuidesPage: content/guides/ holds no page, and the index is the guides - a listing with nothing in it is a blank a reader scrolls past',
+    );
+  }
+
+  const cards = orderedGuides(guides)
+    .map((guide) => `<li>${renderGuideCard(guide, { base, heading: 2 })}</li>`)
+    .join('');
+
+  return [
+    '<!doctype html>',
+    '<html lang="en">',
+    '<head>',
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    `<title>${escapeHtml(GUIDES.label)} - ${escapeHtml(siteTitle)}</title>`,
+    `<meta name="description" content="${escapeHtml(pitch)}">`,
+    '</head>',
+    '<body>',
+    renderHeader({ site, base }),
+    '<main>',
+    `<h1>${escapeHtml(GUIDES.label)}</h1>`,
+    `<ul class="guide-list">${cards}</ul>`,
+    '</main>',
+    renderFooter({ site }),
+    '</body>',
+    '</html>',
+    '',
+  ].join('\n');
+}
+
+/**
+ * One guide page as one document, which is section 8's reading layout: the title, the introduction, the
+ * tags and the date, the body, and the contents list for a guide long enough to need one. The date is
+ * `published`, and when the file carries `updated` the revision is printed beside it - a revised guide
+ * whose page shows only the first date is a reader told the wrong one.
+ *
+ * `table_of_contents` is read here rather than trusted. The two words are `true` and `false`, and
+ * `"true"` on a guide with fewer than two `##` sections is refused rather than printed: section 11 says
+ * the list names a page's own sections, and a list of one entry is not a list. A guide that is one
+ * section says `table_of_contents: "false"` and keeps its headings' `id`s anyway, because an anchor is a
+ * link a person may share whether or not the page lists it.
+ *
+ * It takes `base` for the chrome rather than for its own words: the header's links are built under it,
+ * while the contents list links fragments on the same page and no base moves those. The related work at
+ * the foot is `03-discovery/03`'s and arrives with the links that need one.
+ */
+export function renderGuidePage(guide, { site, base = ROOT } = {}) {
+  if (guide?.file === undefined) {
+    throw new RenderError('renderGuidePage: the guide page carries no `file`, and a refusal has to say where to fix it');
+  }
+  if (site?.file === undefined) {
+    throw new RenderError('renderGuidePage: no site page was passed (content/site.md), and the title carries the site name');
+  }
+
+  const title = word(guide, 'title', 'the page has no name to print at its top');
+  const summary = word(guide, 'summary', 'the page states no description');
+  const issued = word(guide, 'published', 'a card and its page say when the guide was published');
+  const minutes = word(guide, 'reading_time', 'the page says how long the guide takes to read');
+  const tags = list(guide, 'tags', 'the page lists the topics the guide is found by');
+  const contents = word(guide, 'table_of_contents', 'the page says whether the guide carries a contents list');
+  if (contents !== 'true' && contents !== 'false') {
+    throw new RenderError(
+      `${guide.file}: says \`table_of_contents: ${contents}\`, and the two words are "true" and "false"`,
+    );
+  }
+  const siteTitle = word(site, 'title', 'no page title can carry the site name');
+
+  const { html, sections } = renderBody(guide);
+  if (contents === 'true' && sections.length < 2) {
+    throw new RenderError(
+      `${guide.file}: says \`table_of_contents: "true"\` and carries ${sections.length} \`##\` heading${sections.length === 1 ? '' : 's'}, and a contents list of one entry is not a list - add a section or set it to "false"`,
+    );
+  }
+
+  const meta = [`<time datetime="${escapeHtml(issued)}">${escapeHtml(issued)}</time>`];
+  const updated = guide.fields?.get('updated');
+  if (typeof updated === 'string' && updated !== '') {
+    meta.push(`<span class="updated">Updated <time datetime="${escapeHtml(updated)}">${escapeHtml(updated)}</time></span>`);
+  }
+  meta.push(`<span class="reading-time">${escapeHtml(minutes)} min read</span>`);
+
+  const article = [
+    '<article class="guide">',
+    '<header>',
+    `<h1>${escapeHtml(title)}</h1>`,
+    `<p class="summary">${escapeHtml(summary)}</p>`,
+    `<p class="meta">${meta.join(' ')}</p>`,
+    renderTagList(tags),
+    '</header>',
+  ];
+  if (contents === 'true') article.push(renderTableOfContents(sections));
+  if (html !== '') article.push('<div class="body">', html, '</div>');
+  article.push('</article>');
+
+  return [
+    '<!doctype html>',
+    '<html lang="en">',
+    '<head>',
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    `<title>${escapeHtml(title)} - ${escapeHtml(siteTitle)}</title>`,
+    `<meta name="description" content="${escapeHtml(summary)}">`,
+    '</head>',
+    '<body>',
+    renderHeader({ site, base }),
+    '<main>',
+    ...article,
     '</main>',
     renderFooter({ site }),
     '</body>',

@@ -4,13 +4,14 @@
 //
 // What is built today, and what is still owed. `dist/index.html`, the home page, rendered by
 // `renderHomePage`; `dist/work/index.html`, the Work index, rendered by `renderWorkPage`; one
-// `dist/work/<slug>/index.html` per page in `content/projects/`, rendered by `renderProjectPage`; and
+// `dist/work/<slug>/index.html` per page in `content/projects/`, rendered by `renderProjectPage`;
+// `dist/guides/index.html`, the Guides index, rendered by `renderGuidesPage`; one
+// `dist/guides/<slug>/index.html` per page in `content/guides/`, rendered by `renderGuidePage`; and
 // `dist/images/`, copied from `content/images/`, because a figure whose `src` names a file the site
-// does not serve is a picture that 404s. The guide half is not here: there is no `renderGuidePage`
-// until the guide page lands in `02-pages/04`, and writing a guide through the project template would
-// print the wrong words instead of failing - so `content/guides/` is read for the cards the home page
-// shows and for nothing else. The Guides index, the about page and the 404 arrive with
-// `02-pages/04`-`05`, and the stylesheet with `02-pages/06`.
+// does not serve is a picture that 404s. Both directories are required: the navigation links `/work/`
+// and `/guides/` on every page, and a route that answers with a 404 is worse than a build that stops
+// and says which directory is missing. The about page and the 404 arrive with `02-pages/05`, and the
+// stylesheet with `02-pages/06`.
 // Every page carries the shell - a header, a main and a footer - and every link in it is built by
 // `url()`, so `--base` is the one thing that moves them all: `node src/build.js` at the root, and
 // `node src/build.js --base /seven-lynx-dot-com/` for a project page on GitHub Pages.
@@ -26,7 +27,7 @@ import { dirname, join, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { parseFrontMatter } from './frontmatter.js';
-import { renderHomePage, renderProjectPage, renderWorkPage } from './render.js';
+import { renderGuidePage, renderGuidesPage, renderHomePage, renderProjectPage, renderWorkPage } from './render.js';
 
 /** The site's own page, which every page title carries the name of. */
 const SITE = 'site.md';
@@ -34,7 +35,7 @@ const SITE = 'site.md';
 /** The directory the work is read from: one page per file, and the strip the home page selects from. */
 const PROJECTS = 'projects';
 
-/** The directory the guides are read from: cards on the home page today, their own pages in `02-pages/04`. */
+/** The directory the guides are read from: one page per file, and the index that lists them all. */
 const GUIDES = 'guides';
 
 /** The directory a page's `images.N.path` names, copied out with the pages so the figures resolve. */
@@ -71,15 +72,15 @@ function readPage(path) {
 }
 
 /**
- * `content/` into `dist/`: the home page, the Work index, then one page per project, and the paths
- * written, in the order they were written. Every page is rendered before the first file is written, so
- * a refusal costs nothing on disk. `base` is the path the site is served under, and it reaches every
- * link in every page through `url()`.
+ * `content/` into `dist/`: the home page, the Work index and the project pages, then the Guides index
+ * and the guide pages, and the paths written in the order they were written. Every page is rendered
+ * before the first file is written, so a refusal costs nothing on disk. `base` is the path the site is
+ * served under, and it reaches every link in every page through `url()`.
  *
- * `content/guides/` is read only when it is there, because the guide cards on the home page are the
- * one thing this build shows of the guides before `02-pages/04` gives them pages of their own. The
- * work is not optional: the index is every page in `content/projects/`, the strip is section 6's, and
- * a tree with nothing featured is refused by the renderer rather than built without it.
+ * Neither directory is optional. The Work index is every page in `content/projects/` and the Guides
+ * index every page in `content/guides/`, the navigation links both routes on every page of the site,
+ * and a route that answers with a 404 is worse than a build that stops and names the directory it could
+ * not read.
  */
 export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/' } = {}) {
   const sitePath = join(contentRoot, SITE);
@@ -89,14 +90,12 @@ export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/
   const site = readPage(sitePath);
 
   const projects = pages(contentRoot, PROJECTS).map(({ slug, path }) => ({ slug, page: readPage(path) }));
-  const guides = existsSync(join(contentRoot, GUIDES))
-    ? pages(contentRoot, GUIDES).map(({ path }) => readPage(path))
-    : [];
+  const guides = pages(contentRoot, GUIDES).map(({ slug, path }) => ({ slug, page: readPage(path) }));
 
   const rendered = [
     {
       out: join(outRoot, 'index.html'),
-      html: renderHomePage({ site, projects: projects.map(({ page }) => page), guides, base }),
+      html: renderHomePage({ site, projects: projects.map(({ page }) => page), guides: guides.map(({ page }) => page), base }),
     },
     {
       out: join(outRoot, 'work', 'index.html'),
@@ -105,6 +104,14 @@ export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/
     ...projects.map(({ slug, page }) => ({
       out: join(outRoot, 'work', slug, 'index.html'),
       html: renderProjectPage(page, { site, base }),
+    })),
+    {
+      out: join(outRoot, 'guides', 'index.html'),
+      html: renderGuidesPage({ site, guides: guides.map(({ page }) => page), base }),
+    },
+    ...guides.map(({ slug, page }) => ({
+      out: join(outRoot, 'guides', slug, 'index.html'),
+      html: renderGuidePage(page, { site, base }),
     })),
   ];
 

@@ -60,7 +60,7 @@ function project(slug, drop = [], featured = 'false') {
   return page(Object.entries(fields), `## Overview\n\n${slug} is one page.`);
 }
 
-/** One guide page, carrying the fields the home page's card prints. */
+/** One guide page, carrying the fields the home page's card and the guide page print. */
 function guide(slug, drop = []) {
   const fields = {
     title: `"${slug}"`,
@@ -73,7 +73,10 @@ function guide(slug, drop = []) {
     table_of_contents: '"true"',
   };
   for (const key of drop) delete fields[key];
-  return page(Object.entries(fields), `## Overview\n\n${slug} is a guide.`);
+  return page(
+    Object.entries(fields),
+    `## Overview\n\n${slug} is a guide.\n\n## Setup\n\nRun it.\n\n## Where it costs\n\nAn afternoon.`,
+  );
 }
 
 /** A content tree in a temporary directory: `{ 'content/site.md': '...' }` and nothing else. */
@@ -87,17 +90,21 @@ function tree(files) {
   return root;
 }
 
-/** A temporary tree with the site page and two projects, one of them featured, which is the smallest whole site. */
+/**
+ * A temporary tree with the site page, two projects one of them featured, and a guide - the smallest
+ * whole site, because every route the navigation links has to be a route the build writes.
+ */
 function site(files = {}) {
   return tree({
     'content/site.md': SITE,
     'content/projects/calotype.md': project('calotype', [], 'true'),
     'content/projects/roam.md': project('roam'),
+    'content/guides/one-step-one-commit.md': guide('one-step-one-commit'),
     ...files,
   });
 }
 
-test('the tree becomes the home page, the Work index and one file per project, in that order', (t) => {
+test('the tree becomes the home page, the Work index, the project pages, the Guides index and the guides', (t) => {
   const root = site({ 'content/projects/notes.txt': 'not a page, and not a slug\n' });
   t.after(() => rmSync(root, { recursive: true, force: true }));
 
@@ -111,8 +118,10 @@ test('the tree becomes the home page, the Work index and one file per project, i
       slash(join(outRoot, 'index.html')),
       slash(join(outRoot, 'work', 'index.html')),
       ...['calotype', 'roam'].map((slug) => slash(join(outRoot, 'work', slug, 'index.html'))),
+      slash(join(outRoot, 'guides', 'index.html')),
+      slash(join(outRoot, 'guides', 'one-step-one-commit', 'index.html')),
     ],
-    'the build did not write the home page, then the Work index, then one file per project, or reported something else as written',
+    'the build did not write the home page, the Work index, one file per project and then the guides, or reported something else as written',
   );
   for (const file of written) {
     assert.ok(existsSync(file), `${file} was reported and is not there`);
@@ -124,7 +133,7 @@ test('the tree becomes the home page, the Work index and one file per project, i
 });
 
 test('the home page is written at the root, with the featured work and the guides it read', (t) => {
-  const root = site({ 'content/guides/one-step-one-commit.md': guide('one-step-one-commit') });
+  const root = site();
   t.after(() => rmSync(root, { recursive: true, force: true }));
 
   const outRoot = join(root, 'dist');
@@ -170,6 +179,35 @@ test('the Work index is written beside the home page, and lists every page in co
   assert.ok(html.includes('<header class="site-header">'), 'the index is not the shell every page is');
 });
 
+test('the Guides index and the guide page are written, and the page carries its contents list', (t) => {
+  const root = site();
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  const outRoot = join(root, 'dist');
+  buildSite({ contentRoot: join(root, 'content'), outRoot });
+  const index = readFileSync(join(outRoot, 'guides', 'index.html'), 'utf8');
+
+  assert.ok(
+    index.includes('<title>Guides - seven-lynx</title>'),
+    'the Guides index title does not name the page and the site name the build passes in',
+  );
+  assert.ok(
+    index.includes('href="/guides/one-step-one-commit/"'),
+    'the index lists no page of content/guides/, so the navigation links a route with nothing under it',
+  );
+
+  const page = readFileSync(join(outRoot, 'guides', 'one-step-one-commit', 'index.html'), 'utf8');
+  assert.ok(
+    page.includes('<h2 id="overview">Overview</h2>'),
+    'the guide page does not print the body the file wrote, under the heading id its contents list links',
+  );
+  assert.ok(
+    page.includes('<nav class="toc" aria-label="On this page">'),
+    'the guide page lost the contents list the file asks for with table_of_contents',
+  );
+  assert.match(page, /<\/html>\n$/, 'the file stops before the document does, so the page is cut');
+});
+
 test('the pictures under content/images are copied into dist/images, and a tree without them writes none', (t) => {
   const root = site({ 'content/images/preview.webp': 'a picture, as far as the build cares\n' });
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -199,7 +237,11 @@ test('the pictures under content/images are copied into dist/images, and a tree 
 });
 
 test('a tree with nothing featured is refused before anything is written', (t) => {
-  const root = tree({ 'content/site.md': SITE, 'content/projects/calotype.md': project('calotype') });
+  const root = tree({
+    'content/site.md': SITE,
+    'content/projects/calotype.md': project('calotype'),
+    'content/guides/one-step-one-commit.md': guide('one-step-one-commit'),
+  });
   t.after(() => rmSync(root, { recursive: true, force: true }));
 
   const outRoot = join(root, 'dist');
@@ -224,7 +266,10 @@ test('the file a page becomes is the document the renderer prints, with the site
 
   assert.match(html, /^<!doctype html>\n<html lang="en">\n/, 'the file is not the document the renderer returns');
   assert.ok(html.includes('<title>calotype - seven-lynx</title>'), 'the page title lost the site name the build passes in');
-  assert.ok(html.includes('<h2>Overview</h2>'), 'the body was written unrendered, so the page prints its own markdown');
+  assert.ok(
+    html.includes('<h2 id="overview">Overview</h2>'),
+    'the body was written unrendered, so the page prints its own markdown, or its first heading carries no id',
+  );
   assert.ok(html.includes('<div class="body">'), 'the body the renderer wraps is missing from the file');
   assert.ok(html.includes('<header class="site-header">'), 'the shell the renderer prints did not reach the file');
   assert.ok(
@@ -270,6 +315,17 @@ test('a tree with no site page, or no work, is refused by the path that is missi
     { name: 'BuildError', message: /projects\/: is not there, and the build writes the pages live under it$/ },
     'a content tree with no projects/ built a site and said nothing, which reads as success',
   );
+
+  const noGuides = tree({
+    'content/site.md': SITE,
+    'content/projects/calotype.md': project('calotype', [], 'true'),
+  });
+  t.after(() => rmSync(noGuides, { recursive: true, force: true }));
+  assert.throws(
+    () => buildSite({ contentRoot: join(noGuides, 'content'), outRoot: join(noGuides, 'dist') }),
+    { name: 'BuildError', message: /guides\/: is not there, and the build writes the pages live under it$/ },
+    'a content tree with no guides/ built a site whose navigation links a route with nothing behind it',
+  );
 });
 
 test('a second build over the same tree writes the same bytes', (t) => {
@@ -306,7 +362,7 @@ test('node src/build.js writes the tree it is run in', (t) => {
   const stdout = execFileSync(process.execPath, [BUILD], { cwd: root, encoding: 'utf8' });
   assert.match(stdout, /^dist\/index\.html$/m, 'the command did not name the home page it wrote');
   assert.match(stdout, /^dist\/work\/calotype\/index\.html$/m, 'the command did not name the file it wrote');
-  assert.match(stdout, /^4 files written to dist$/m, 'the command did not say how many files it wrote');
+  assert.match(stdout, /^6 files written to dist$/m, 'the command did not say how many files it wrote');
   assert.ok(
     existsSync(join(root, 'dist', 'work', 'roam', 'index.html')),
     'run from a tree, the command wrote nothing into it',
@@ -361,7 +417,7 @@ test('node src/build.js --base writes every link under the path the site is serv
     cwd: root,
     encoding: 'utf8',
   });
-  assert.match(stdout, /^4 files written to dist$/m, 'the flag cost the command its printout');
+  assert.match(stdout, /^6 files written to dist$/m, 'the flag cost the command its printout');
   const html = readFileSync(join(root, 'dist', 'work', 'calotype', 'index.html'), 'utf8');
   assert.ok(
     html.includes('href="/seven-lynx-dot-com/work/"'),

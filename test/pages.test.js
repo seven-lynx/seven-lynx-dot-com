@@ -23,6 +23,8 @@ import {
   RenderError,
   renderFooter,
   renderGuideCard,
+  renderGuidePage,
+  renderGuidesPage,
   renderHeader,
   renderHero,
   renderHomePage,
@@ -31,6 +33,7 @@ import {
   renderProjectCard,
   renderProjectPage,
   renderStatusBadge,
+  renderTableOfContents,
   renderTagList,
   renderWorkPage,
   url,
@@ -234,8 +237,14 @@ function projectPage(slug, overrides = {}) {
   return { file, ...parseFrontMatter(frontMatter(fields), { file }) };
 }
 
-/** One guide page, with the fields its card prints. */
-function guidePage(slug, overrides = {}) {
+/**
+ * The body a guide fixture carries: section 8's shape, an overview and two sections after it, so a
+ * contents list has more than one entry to be a list of.
+ */
+const GUIDE_BODY = '## Overview\n\nOne sentence about the guide.\n\n## Setup\n\nRun it.\n\n## Where it costs\n\nAn afternoon.\n';
+
+/** One guide page, with the fields its card and its page print and `overrides` winning over the defaults. */
+function guidePage(slug, overrides = {}, body = GUIDE_BODY) {
   const fields = {
     title: `"${slug}"`,
     slug: `"${slug}"`,
@@ -248,7 +257,7 @@ function guidePage(slug, overrides = {}) {
     ...overrides,
   };
   const file = `content/guides/${slug}.md`;
-  return { file, ...parseFrontMatter(frontMatter(fields), { file }) };
+  return { file, ...parseFrontMatter(`${frontMatter(fields)}${body}`, { file }) };
 }
 
 /** Those fields as the block a page writes: the fence, one `key: value` per line, the closing fence. */
@@ -708,5 +717,263 @@ test('the project page prints the links its file carries, in section 11s order, 
     assert.ok(PLAN.includes(`\`${key}\``), `the page prints a label for ${key}, and section 11 names no such field`);
   }
   assert.ok(!PAGE.includes('class="links"'), 'a page that carries no link prints an empty block');
+});
+
+// The Guides index and the guide page (`02-pages/04`). Section 8 is the design: a library a visitor can
+// scan, and a reading layout with the date, the tags and a contents list that goes where it says. The
+// fixtures above are reused, so the index held here is the one the build writes, and the anchors are
+// proved against the page's own headings rather than against a string written to match the template.
+
+/** The Guides index over the two guides above, at the root and under the published site's base. */
+const GUIDE_INDEX = renderGuidesPage({ site: SITE, guides: [NEWER, OLDER] });
+const GUIDE_INDEX_SERVED = renderGuidesPage({ site: SITE, guides: [NEWER, OLDER], base: BASE });
+
+test('the Guides index is section 8s listing: one h1, then every guide, featured first and then the newest', () => {
+  const guides = PRIMARY.find(({ path }) => path === '/guides/');
+  assert.ok(
+    GUIDE_INDEX.includes(`<h1>${guides.label}</h1>`),
+    'the index opens on a word of its own instead of the one the navigation prints for the route',
+  );
+  assert.equal([...GUIDE_INDEX.matchAll(/<h1\b/g)].length, 1, 'the index prints two h1s, so its outline has two tops');
+  assert.equal(
+    [...GUIDE_INDEX.matchAll(/<article class="guide-card">/g)].length,
+    2,
+    'the index does not list every page in content/guides/',
+  );
+  assert.ok(
+    GUIDE_INDEX.indexOf('One step, one commit') < GUIDE_INDEX.indexOf('A guide that is newer'),
+    'a featured guide did not lead the list, so section 8s "recent and featured guides" is only a sort',
+  );
+  assert.ok(
+    GUIDE_INDEX.indexOf('<h1>') < GUIDE_INDEX.indexOf('<h2>') && !GUIDE_INDEX.includes('<h3>'),
+    'a card heading sits two levels under the h1, so the outline skips a level',
+  );
+  assert.ok(
+    !/<form|<input|<select|<button/i.test(GUIDE_INDEX),
+    'the index prints a control, and search and the filters are 03-discovery/01-02s to write',
+  );
+  assert.ok(GUIDE_INDEX.includes('<title>Guides - seven-lynx</title>'), 'the index title does not name the page and the site');
+  assert.ok(
+    GUIDE_INDEX.includes('<meta name="description" content="Software and guides, presented equally well.">'),
+    'the index carries no description, so a search result prints the URL instead',
+  );
+});
+
+test('every link on the Guides index is built under the base', () => {
+  assert.deepEqual(
+    links(GUIDE_INDEX_SERVED),
+    [
+      BASE,
+      `${BASE}work/`,
+      `${BASE}guides/`,
+      `${BASE}about/`,
+      `${BASE}contact/`,
+      `${BASE}guides/one-step-one-commit/`,
+      `${BASE}guides/a-guide-that-is-newer/`,
+    ],
+    'a link on the index is not built by url(), so it is a path that breaks on the first deploy',
+  );
+});
+
+test('the Guides index refuses a tree with no guide, and a call with no site page', () => {
+  assert.throws(
+    () => renderGuidesPage({ site: SITE }),
+    {
+      name: 'RenderError',
+      message:
+        'renderGuidesPage: content/guides/ holds no page, and the index is the guides - a listing with nothing in it is a blank a reader scrolls past',
+    },
+    'an index with no guide printed a page with nothing on it',
+  );
+  assert.throws(
+    () => renderGuidesPage({ guides: [OLDER] }),
+    {
+      name: 'RenderError',
+      message: 'renderGuidesPage: no site page was passed (content/site.md), and the index title carries the site name',
+    },
+  );
+});
+
+/** One guide page at the root, and the same page under the path a deployed site is served from. */
+const GUIDE = renderGuidePage(OLDER, { site: SITE });
+const GUIDE_SERVED = renderGuidePage(OLDER, { site: SITE, base: BASE });
+
+test('the guide page is section 8s reading layout: the words, the date, the reading time and the tags', () => {
+  assert.match(GUIDE, /^<!doctype html>\n<html lang="en">\n/, 'the page does not open on its doctype and language');
+  assert.ok(
+    GUIDE.includes('<title>One step, one commit - seven-lynx</title>'),
+    'the title is not the page name and the site name, which is the one format section 12 sets',
+  );
+  assert.ok(
+    GUIDE.includes('<meta name="description" content="One sentence about one-step-one-commit.">'),
+    'the page carries no description of its own, so a search result prints its URL',
+  );
+  assert.ok(GUIDE.includes('<h1>One step, one commit</h1>'), 'the page does not print the title the file carries');
+  assert.equal([...GUIDE.matchAll(/<h1\b/g)].length, 1, 'the page prints two h1s, so its outline has two tops');
+  assert.ok(
+    GUIDE.includes('<p class="summary">One sentence about one-step-one-commit.</p>'),
+    'the introduction the file wrote is not the one a reader meets',
+  );
+  assert.ok(
+    GUIDE.includes('<time datetime="2026-11-02">2026-11-02</time>'),
+    'the page prints no publication date, and section 8 asks for the date or the update',
+  );
+  assert.ok(
+    GUIDE.includes('<span class="reading-time">4 min read</span>'),
+    'the page prints the reading time another way than the card does, so one field has two renderings',
+  );
+  assert.ok(GUIDE.includes(renderTagList(['workflow', 'git'])), 'the page prints the tags another way than the card does');
+  assert.ok(
+    GUIDE.includes('<div class="body">\n<h2 id="overview">Overview</h2>'),
+    'the body is not rendered under the header, or its first heading lost the id a contents entry links',
+  );
+  const order = ['<header class="site-header">', '<main>', '</main>', '<footer class="site-footer">'];
+  const positions = order.map((part) => GUIDE.indexOf(part));
+  assert.ok(!positions.includes(-1), 'a landmark is missing, so the guide page is not the shell every page is');
+  assert.deepEqual(
+    [...positions].sort((a, b) => a - b),
+    positions,
+    'the page prints its header, main and footer out of order, so the tab order is not the reading order',
+  );
+});
+
+test('the guide page carries the base in the chrome it prints, and its contents list links fragments', () => {
+  const hrefs = links(GUIDE_SERVED);
+  assert.equal(hrefs[0], BASE, 'the link home is not built under the base, so it breaks on the first deploy');
+  assert.deepEqual(
+    hrefs.slice(1, 5),
+    [`${BASE}work/`, `${BASE}guides/`, `${BASE}about/`, `${BASE}contact/`],
+    'the navigation is not built under the base, so it breaks on the first deploy',
+  );
+  assert.ok(
+    hrefs.slice(5).every((href) => href.startsWith('#')),
+    'a link on the guide page is neither under the base nor a fragment on the same page',
+  );
+});
+
+test('the contents list names the pages own sections, and every entry lands on the id it names', () => {
+  assert.ok(
+    GUIDE.includes('<nav class="toc" aria-label="On this page">'),
+    'the guide page prints no contents list, and section 8 asks a longer guide for one',
+  );
+  const entries = [...GUIDE.matchAll(/<a href="#([^"]+)">/g)].map((match) => match[1]);
+  assert.deepEqual(
+    entries,
+    ['overview', 'setup', 'where-it-costs'],
+    'the contents list is not the pages own `##` sections, in the order the page meets them',
+  );
+  for (const id of entries) {
+    assert.ok(GUIDE.includes(`id="${id}"`), `the contents list links #${id} and no heading carries that id, so the link lands nowhere`);
+  }
+  assert.ok(
+    GUIDE.indexOf('<nav class="toc"') < GUIDE.indexOf('<div class="body">'),
+    'the contents list comes after the prose it lists, so a reader meets it when they no longer need it',
+  );
+
+  const plain = renderGuidePage(guidePage('short', { table_of_contents: '"false"' }), { site: SITE });
+  assert.ok(!plain.includes('class="toc"'), 'a guide that says `table_of_contents: "false"` printed a contents list anyway');
+  assert.ok(
+    plain.includes('<h2 id="overview">Overview</h2>'),
+    'a heading lost its id because the page lists no contents, so the section cannot be linked at all',
+  );
+});
+
+test('two headings that read the same take different ids, and a code span is in the id its words make', () => {
+  const body = '## Where it costs\n\nA day.\n\n## Where it costs\n\nAn hour.\n\n## Use `git` well\n\nAlways.\n';
+  const page = renderGuidePage(guidePage('anchors', {}, body), { site: SITE });
+  assert.ok(page.includes('<h2 id="where-it-costs">Where it costs</h2>'), 'the first heading is not anchored by its words');
+  assert.ok(
+    page.includes('<h2 id="where-it-costs-2">Where it costs</h2>'),
+    'two sections that read the same words took one anchor, so one of them cannot be linked',
+  );
+  assert.ok(
+    page.includes('<h2 id="use-git-well">Use <code>git</code> well</h2>'),
+    'an id kept the markdown the writer typed, so the anchor depends on how a word was marked up',
+  );
+  assert.ok(
+    page.includes('<a href="#use-git-well">Use <code>git</code> well</a>'),
+    'the contents entry drops the heading markup, so the list and the section it names read differently',
+  );
+});
+
+test('a guide the file revised prints the revision beside the date it was published', () => {
+  const revised = renderGuidePage(guidePage('revised', { updated: '"2026-12-06"' }), { site: SITE });
+  assert.ok(
+    revised.includes(
+      '<time datetime="2026-12-04">2026-12-04</time> <span class="updated">Updated <time datetime="2026-12-06">2026-12-06</time></span>',
+    ),
+    'a revised guide prints one date, so a reader cannot tell the page moved since it was published',
+  );
+  assert.ok(!GUIDE.includes('class="updated"'), 'a guide nobody revised prints an update it never had');
+});
+
+test('a guide card takes the level its page nests it at, and a title that is markup is printed as text', () => {
+  assert.ok(
+    renderGuideCard(OLDER, { heading: 2 }).includes('<h2><a href="/guides/one-step-one-commit/">One step, one commit</a></h2>'),
+    'the index prints a card at a level of its own, so the outline skips one',
+  );
+  assert.throws(
+    () => renderGuideCard(OLDER, { heading: 7 }),
+    { name: 'RenderError', message: 'renderGuideCard: 7 is not a heading level, and a card prints h2 to h6' },
+    'a card printed a heading no browser knows, so the outline it sits in is broken',
+  );
+  const page = renderGuidePage(guidePage('x', { title: '"<script>alert(1)</script>"' }), { site: SITE });
+  assert.ok(page.includes('<h1>&lt;script&gt;alert(1)&lt;/script&gt;</h1>'), 'a field is text, so a `<` in it is printed and not parsed');
+  assert.ok(!page.includes('<script>alert(1)</script>'), 'a guide title reached the page as markup');
+});
+
+test('the guide page refuses a contents list it cannot fill, and a page with a blank in it', () => {
+  assert.throws(
+    () => renderGuidePage({}),
+    {
+      name: 'RenderError',
+      message: 'renderGuidePage: the guide page carries no `file`, and a refusal has to say where to fix it',
+    },
+    'a page refused without saying where to fix it',
+  );
+  assert.throws(
+    () => renderGuidePage(OLDER),
+    {
+      name: 'RenderError',
+      message: 'renderGuidePage: no site page was passed (content/site.md), and the title carries the site name',
+    },
+  );
+  assert.equal(
+    pageRefusal(renderGuidePage, guidePage('one', {}, '## Overview\n\nOnly one section.\n')),
+    'content/guides/one.md: says `table_of_contents: "true"` and carries 1 `##` heading, and a contents list of one entry is not a list - add a section or set it to "false"',
+    'a guide with one section printed a contents list of one entry, and section 11 says a list of one is not a list',
+  );
+  assert.equal(
+    pageRefusal(renderGuidePage, guidePage('maybe', { table_of_contents: '"maybe"' })),
+    'content/guides/maybe.md: says `table_of_contents: maybe`, and the two words are "true" and "false"',
+    'a word outside the two the field takes was read as one of them',
+  );
+  const noDate = guidePage('undated');
+  noDate.fields.delete('published');
+  assert.equal(
+    pageRefusal(renderGuidePage, noDate),
+    'content/guides/undated.md: carries no `published:`, and a card and its page say when the guide was published',
+    'a page that cannot print its date printed the rest of itself instead',
+  );
+});
+
+test('renderTableOfContents is the landmark section 8 asks for, and it refuses a list of nothing', () => {
+  assert.equal(
+    renderTableOfContents([{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }]),
+    [
+      '<nav class="toc" aria-label="On this page">',
+      '<ol><li><a href="#a">A</a></li><li><a href="#b">B</a></li></ol>',
+      '</nav>',
+    ].join('\n'),
+    'the contents list is not one labelled landmark with one link per section',
+  );
+  assert.throws(
+    () => renderTableOfContents(),
+    {
+      name: 'RenderError',
+      message: 'renderTableOfContents: no section was passed, and a contents list of nothing is an empty box a reader scrolls past',
+    },
+    'a contents list of nothing printed an empty box a reader scrolls past',
+  );
 });
 

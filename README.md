@@ -29,21 +29,26 @@ node src/serve.js      # preview dist/ on a local port
 ```
 
 `node src/build.js` writes `dist/index.html`, `dist/work/index.html`, and `dist/work/<slug>/index.html`
-for every page in `content/projects/`, copies `content/images/` to `dist/images/`, prints each file it
-wrote with the count, and stops on a page it cannot print with the `file:key` to fix. The home page is
-section 6 of the plan: the identity as its `h1`, the pitch, the two actions, the strip of the one to
-three projects that say `featured: "true"`, the guides the page selects and one next step. The Work
-index is section 7's listing: the navigation's word as its `h1`, then every project as a card and no
-filters, which are `03-discovery`'s. A project page prints the words its file wrote, its pictures as
-figures carrying the descriptions the file gives them, and the links it offers. Every page carries the
+for every page in `content/projects/`, then `dist/guides/index.html` and
+`dist/guides/<slug>/index.html` for every page in `content/guides/`, copies `content/images/` to
+`dist/images/`, prints each file it wrote with the count, and stops on a page it cannot print with the
+`file:key` to fix. The home page is section 6 of the plan: the identity as its `h1`, the pitch, the two
+actions, the strip of the one to three projects that say `featured: "true"`, the guides the page
+selects and one next step. The Work index is section 7's listing: the navigation's word as its `h1`,
+then every project as a card and no filters, which are `03-discovery`'s. A project page prints the
+words its file wrote, its pictures as figures carrying the descriptions the file gives them, and the
+links it offers. The Guides index is section 8's: the same word for that route, then every guide,
+featured first and then the newest, and no search field, which is `03-discovery`'s too. A guide page
+prints its date, its reading time, its tags and its body, and a guide whose file says
+`table_of_contents: "true"` adds a contents list whose entries land on the headings they name -
+`marked` emits no `id`, so the renderer adds one to the headings of every page. Every page carries the
 shell - the site's name and the four links in a header, a main, and a footer holding the identity and
 the pitch - and every link in it is built by `url()`, so `node src/build.js --base /seven-lynx-dot-com/`
 writes the same tree with every link under that path: a GitHub project page is served from there until
 a `CNAME` names a domain, and the default `/` is what a preview of `dist/` wants. A flag the command
-does not have is refused with one line rather than ignored. Two commands are still owed: `content/guides/` gets its
-page with `renderGuidePage` in `02-pages/04-build-guides-index-guide-page`, and `node src/serve.js`
-with `04-publishing/01-add-local-preview-server`. `npm test` is `node --test`, and it is green from
-the first commit.
+does not have is refused with one line rather than ignored. One command is still owed: `node
+src/serve.js` with `04-publishing/01-add-local-preview-server`. `npm test` is `node --test`, and it is
+green from the first commit.
 
 ## The record
 
