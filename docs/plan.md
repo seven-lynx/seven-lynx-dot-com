@@ -895,6 +895,14 @@ hands a hand-written tree each of the four breaks, so every reason is proved by 
 - Publish the first set of projects and guides
 - Close the launch checklist in the plan
 
+### Phase 5: Authoring
+
+- Name the slice in the roadmap the order is kept in
+- Print the type word on a project card, so the kind is a word and not only a hue
+- Write the authoring guide, so adding work is a page rather than a section of a design document
+- Refuse an image the policy does not allow, before the build writes a page
+- State what the site will not do, one line per refusal naming its replacement
+
 ## 17. Launch checklist
 
 - [x] Home page clearly explains what the portfolio contains - `src/render.js` writes the site's name, its pitch, the selected work and the selected guides as one page, and `test/pages.test.js` holds each of those parts on `dist/index.html`.
