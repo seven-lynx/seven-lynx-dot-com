@@ -10,6 +10,8 @@ what was built, what a visitor can do with it, and where to go next.
 - `content/site.md` - the identity and the one-line pitch, the two words every page quotes.
 - `content/projects/<slug>.md`, `content/guides/<slug>.md` - the work. Front matter, a blank
   line, then the page as markdown. Adding work is adding a file.
+- `content/images/` - the pictures a page names with `images.N.path` and describes with
+  `images.N.alt`, copied into `dist/images/` by the build.
 - `src/` - the build. Node 22 or newer, ESM, one dependency (`marked`) pinned exactly.
 - `test/` - `node --test`. Every step in the plan proves itself with a file here;
   `test/plan.test.js` is the first, and it fails if the plan doc leaves this repository.
@@ -26,16 +28,19 @@ npm test               # the suite
 node src/serve.js      # preview dist/ on a local port
 ```
 
-`node src/build.js` writes `dist/index.html` and `dist/work/<slug>/index.html` for every page in
-`content/projects/`, prints each file it wrote with the count, and stops on a page it cannot print
-with the `file:key` to fix. The home page is section 6 of the plan: the identity as its `h1`, the
-pitch, the two actions, the strip of the one to three projects that say `featured: "true"`, the
-guides the page selects and one next step. Every page carries the shell - the site's name and the
-four links in a header, a main, and a footer holding the identity and the pitch - and every link in
-it is built by `url()`, so `node src/build.js --base /seven-lynx-dot-com/` writes the same tree with
-every link under that path: a GitHub project page is served from there until a `CNAME` names a
-domain, and the default `/` is what a preview of `dist/` wants. A flag the command does not have is
-refused with one line rather than ignored. Two commands are still owed: `content/guides/` gets its
+`node src/build.js` writes `dist/index.html`, `dist/work/index.html`, and `dist/work/<slug>/index.html`
+for every page in `content/projects/`, copies `content/images/` to `dist/images/`, prints each file it
+wrote with the count, and stops on a page it cannot print with the `file:key` to fix. The home page is
+section 6 of the plan: the identity as its `h1`, the pitch, the two actions, the strip of the one to
+three projects that say `featured: "true"`, the guides the page selects and one next step. The Work
+index is section 7's listing: the navigation's word as its `h1`, then every project as a card and no
+filters, which are `03-discovery`'s. A project page prints the words its file wrote, its pictures as
+figures carrying the descriptions the file gives them, and the links it offers. Every page carries the
+shell - the site's name and the four links in a header, a main, and a footer holding the identity and
+the pitch - and every link in it is built by `url()`, so `node src/build.js --base /seven-lynx-dot-com/`
+writes the same tree with every link under that path: a GitHub project page is served from there until
+a `CNAME` names a domain, and the default `/` is what a preview of `dist/` wants. A flag the command
+does not have is refused with one line rather than ignored. Two commands are still owed: `content/guides/` gets its
 page with `renderGuidePage` in `02-pages/04-build-guides-index-guide-page`, and `node src/serve.js`
 with `04-publishing/01-add-local-preview-server`. `npm test` is `node --test`, and it is green from
 the first commit.

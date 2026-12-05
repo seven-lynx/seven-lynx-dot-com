@@ -3,12 +3,14 @@
 // says nothing is a build nobody can check.
 //
 // What is built today, and what is still owed. `dist/index.html`, the home page, rendered by
-// `renderHomePage`; and one `dist/work/<slug>/index.html` per page in `content/projects/`, rendered
-// by `renderProjectPage`. The guide half is not here: there is no `renderGuidePage` until the guide
-// page lands in `02-pages/04`, and writing a guide through the project template would print the
-// wrong words instead of failing - so `content/guides/` is read for the cards the home page shows
-// and for nothing else. The two indexes, the about page and the 404 arrive with `02-pages/03`-`05`,
-// and the stylesheet with `02-pages/06`.
+// `renderHomePage`; `dist/work/index.html`, the Work index, rendered by `renderWorkPage`; one
+// `dist/work/<slug>/index.html` per page in `content/projects/`, rendered by `renderProjectPage`; and
+// `dist/images/`, copied from `content/images/`, because a figure whose `src` names a file the site
+// does not serve is a picture that 404s. The guide half is not here: there is no `renderGuidePage`
+// until the guide page lands in `02-pages/04`, and writing a guide through the project template would
+// print the wrong words instead of failing - so `content/guides/` is read for the cards the home page
+// shows and for nothing else. The Guides index, the about page and the 404 arrive with
+// `02-pages/04`-`05`, and the stylesheet with `02-pages/06`.
 // Every page carries the shell - a header, a main and a footer - and every link in it is built by
 // `url()`, so `--base` is the one thing that moves them all: `node src/build.js` at the root, and
 // `node src/build.js --base /seven-lynx-dot-com/` for a project page on GitHub Pages.
@@ -19,12 +21,12 @@
 // worked. `test/build.test.js` holds both halves on temp trees, and `node src/build.js` over the
 // real `content/` is the only thing that proves the pages themselves build.
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { parseFrontMatter } from './frontmatter.js';
-import { renderHomePage, renderProjectPage } from './render.js';
+import { renderHomePage, renderProjectPage, renderWorkPage } from './render.js';
 
 /** The site's own page, which every page title carries the name of. */
 const SITE = 'site.md';
@@ -34,6 +36,9 @@ const PROJECTS = 'projects';
 
 /** The directory the guides are read from: cards on the home page today, their own pages in `02-pages/04`. */
 const GUIDES = 'guides';
+
+/** The directory a page's `images.N.path` names, copied out with the pages so the figures resolve. */
+const IMAGES = 'images';
 
 /** A tree the build cannot work from: no site page, or no work to write. */
 export class BuildError extends Error {
@@ -66,15 +71,15 @@ function readPage(path) {
 }
 
 /**
- * `content/` into `dist/`: the home page, then one page per project, and the paths written, in the
- * order they were written. Every page is rendered before the first file is written, so a refusal
- * costs nothing on disk. `base` is the path the site is served under, and it reaches every link in
- * every page through `url()`.
+ * `content/` into `dist/`: the home page, the Work index, then one page per project, and the paths
+ * written, in the order they were written. Every page is rendered before the first file is written, so
+ * a refusal costs nothing on disk. `base` is the path the site is served under, and it reaches every
+ * link in every page through `url()`.
  *
  * `content/guides/` is read only when it is there, because the guide cards on the home page are the
  * one thing this build shows of the guides before `02-pages/04` gives them pages of their own. The
- * work is not optional: the strip is section 6's, and a tree with nothing featured is refused by the
- * renderer rather than built without it.
+ * work is not optional: the index is every page in `content/projects/`, the strip is section 6's, and
+ * a tree with nothing featured is refused by the renderer rather than built without it.
  */
 export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/' } = {}) {
   const sitePath = join(contentRoot, SITE);
@@ -93,6 +98,10 @@ export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/
       out: join(outRoot, 'index.html'),
       html: renderHomePage({ site, projects: projects.map(({ page }) => page), guides, base }),
     },
+    {
+      out: join(outRoot, 'work', 'index.html'),
+      html: renderWorkPage({ site, projects: projects.map(({ page }) => page), base }),
+    },
     ...projects.map(({ slug, page }) => ({
       out: join(outRoot, 'work', slug, 'index.html'),
       html: renderProjectPage(page, { site, base }),
@@ -103,7 +112,29 @@ export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/
     mkdirSync(dirname(out), { recursive: true });
     writeFileSync(out, html);
   }
-  return rendered.map(({ out }) => slash(out));
+  return [...rendered.map(({ out }) => slash(out)), ...copyImages(contentRoot, outRoot)];
+}
+
+/**
+ * `content/images/` into `dist/images/`: the files a page's `images.N.path` names, in the order a
+ * listing reads them, and nothing at all when the tree has no pictures. It runs after the pages are
+ * written, because the pages are the refusal this build is answerable for and a missing picture is
+ * the one thing a reader can see for themselves.
+ */
+function copyImages(contentRoot, outRoot) {
+  const from = join(contentRoot, IMAGES);
+  if (!existsSync(from)) return [];
+  const to = join(outRoot, IMAGES);
+  const copied = [];
+  for (const entry of readdirSync(from, { recursive: true }).sort()) {
+    const source = join(from, entry);
+    if (!statSync(source).isFile()) continue;
+    const out = join(to, entry);
+    mkdirSync(dirname(out), { recursive: true });
+    copyFileSync(source, out);
+    copied.push(slash(out));
+  }
+  return copied;
 }
 
 /**

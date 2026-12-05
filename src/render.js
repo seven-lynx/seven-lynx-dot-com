@@ -27,13 +27,18 @@
 // and `/about/` has no words until `02-pages/05`, so the pitch is not printed twice on one page to
 // fill the gap.
 //
-// What is deliberately absent, and which step brings it. There is no stylesheet link: the CSS
-// arrives with `02-pages/06`, and the class names the chrome and the cards carry are what it is
-// written against. There is no image figure: `images.N.path` is section 13's `renderImageFigure`,
-// and it lands with the designed project page in `02-pages/03` - a card prints the `card-preview`
-// slot instead, which is section 6's "carefully designed placeholder" until a page carries an image.
-// The search field, the skip link and the mark on the current page are `03-discovery`'s, so what is
-// here is the smallest shell that is a shell.
+// The Work index is `renderWorkPage`, and section 7 is what it prints: the route's own word as its one
+// `h1`, then every page in `content/projects/` as a card. The project page carries the frame section 7
+// asks for beside the prose the file wrote: the words it was read from, then `images.N` as figures
+// (`renderImageFigure`) and `links.*` as the actions that file offers.
+//
+// What is deliberately absent, and which step brings it. There is no stylesheet link: the CSS arrives
+// with `02-pages/06`, and the class names the chrome and the cards carry are what it is written
+// against. There is no filter, no search field and no empty state: `renderFilterControls`,
+// `renderSearchInput` and `renderEmptyState` are `03-discovery/01`-`02`'s, because a control written
+// before there is a second thing to sort costs a reader more than the list it orders. The skip link
+// and the mark on the current page are `03-discovery`'s too, so what is here is the smallest shell
+// that is a shell.
 
 import { marked } from 'marked';
 
@@ -88,6 +93,48 @@ export const PRIMARY = [
   { label: 'About', path: '/about/' },
   { label: 'Contact', path: '/contact/' },
 ];
+
+/**
+ * The index's own row: section 5's first link, read from the table above so the page's `h1` is the
+ * word the navigation already prints for the route instead of a second word for one place.
+ */
+const WORK = PRIMARY.find(({ path }) => path === '/work/');
+
+/**
+ * One picture is two fields, `images.N.path` and `images.N.alt`, and this is the pair read together:
+ * the numbered key section 11 states, and the only two fields of it this renderer prints.
+ */
+const IMAGE = /^images\.(\d+)\.(path|alt)$/;
+
+/**
+ * The pictures a page carries: one `{ path, alt }` per `images.N`, in numeric order rather than the
+ * order the file happens to write them, because the number is the order a person chose. A half pair
+ * stops the build instead of printing a picture with no description or a caption under nothing: both
+ * are what section 10 and the launch checklist ask about, and neither is visible from a browser tab.
+ */
+function imagesOf(page) {
+  const groups = new Map();
+  for (const [key, value] of page.fields ?? new Map()) {
+    const matched = IMAGE.exec(key);
+    if (matched === null) continue;
+    const [, number, field] = matched;
+    const group = groups.get(number) ?? {};
+    if (typeof value === 'string' && value !== '') group[field] = value;
+    groups.set(number, group);
+  }
+  return [...groups.entries()]
+    .sort(([left], [right]) => Number(left) - Number(right))
+    .map(([number, { path, alt }]) => {
+      if (path === undefined || alt === undefined) {
+        throw new RenderError(
+          path === undefined
+            ? `${page.file}: carries \`images.${number}.alt:\` and no \`images.${number}.path:\`, and a description with no picture under it is a caption for nothing`
+            : `${page.file}: carries \`images.${number}.path:\` and no \`images.${number}.alt:\`, and a picture with no description is one a screen reader reads as "image"`,
+        );
+      }
+      return { path, alt };
+    });
+}
 
 /**
  * One internal link, under the base the site is served from - `/work/` at the root, and
@@ -200,15 +247,23 @@ export function renderHero({ site, base = ROOT } = {}) {
 }
 
 /**
- * One project as the card a strip prints: the name linking its page, the one-sentence description,
- * the status word, the tags, and the slot section 6 calls "a visual preview, screenshot, or carefully
- * designed placeholder". The slot is empty on purpose - `renderImageFigure` fills it from
- * `images.1.path` in `02-pages/03` - so it carries only the type it is dressed by, and nothing a
- * reader has to read past.
+ * One project as the card a strip or an index prints: the name linking its page, the one-sentence
+ * description, the status word, the tags, and the slot section 6 calls "a visual preview, screenshot,
+ * or carefully designed placeholder". The slot holds the page's first picture when it has one, and the
+ * empty div a stylesheet dresses by `data-type` when it has not - the picture is decorative there,
+ * because the card's own words carry the meaning and the page prints the same picture with its `alt`.
+ *
+ * `heading` is the level the page nests the card at, so a card is one rendering placed once rather
+ * than two cards: the home page's strip sits under an `h2` and prints `h3`, and the Work index opens on
+ * its `h1` and prints `h2`. A level a browser has no element for is refused, because `<h7>` is an
+ * outline no reader can walk.
  */
-export function renderProjectCard(project, { base = ROOT } = {}) {
+export function renderProjectCard(project, { base = ROOT, heading = 3 } = {}) {
   if (project?.file === undefined) {
     throw new RenderError('renderProjectCard: the project page carries no `file`, and a refusal has to say where to fix it');
+  }
+  if (!Number.isInteger(heading) || heading < 2 || heading > 6) {
+    throw new RenderError(`renderProjectCard: ${heading} is not a heading level, and a card prints h2 to h6`);
   }
   const slug = word(project, 'slug', 'the card links to the page by it');
   const title = word(project, 'title', 'the card shows the name of the work');
@@ -216,15 +271,41 @@ export function renderProjectCard(project, { base = ROOT } = {}) {
   const status = word(project, 'status', 'a card and its page print that word');
   const type = word(project, 'type', 'the preview slot is dressed by it');
   const tags = list(project, 'tags', 'the card lists the tags the work is found by');
+  const [picture] = imagesOf(project);
+  const preview =
+    picture === undefined
+      ? `<div class="card-preview" data-type="${escapeHtml(type)}" aria-hidden="true"></div>`
+      : `<div class="card-preview" data-type="${escapeHtml(type)}" aria-hidden="true"><img src="${escapeHtml(url(picture.path, base))}" alt="" loading="lazy" decoding="async"></div>`;
   return [
     '<article class="project-card">',
-    `<div class="card-preview" data-type="${escapeHtml(type)}" aria-hidden="true"></div>`,
-    `<h3><a href="${escapeHtml(url(`/work/${slug}/`, base))}">${escapeHtml(title)}</a></h3>`,
+    preview,
+    `<h${heading}><a href="${escapeHtml(url(`/work/${slug}/`, base))}">${escapeHtml(title)}</a></h${heading}>`,
     `<p class="summary">${escapeHtml(summary)}</p>`,
     `<p class="meta">${renderStatusBadge(status)}</p>`,
     renderTagList(tags),
     '</article>',
   ].join('\n');
+}
+
+/**
+ * Every picture a page names as one figure: the `src` built by `url()` from the site root, and the
+ * `alt` the file wrote printed on the `img`, because a description in the field and not on the element
+ * is a description a screen reader never reads. A page that names none prints nothing - an empty
+ * gallery is an empty box a reader scrolls past - and `imagesOf` is what refuses a half pair.
+ */
+export function renderImageFigure(page, { base = ROOT } = {}) {
+  if (page?.file === undefined) {
+    throw new RenderError('renderImageFigure: the page carries no `file`, and a refusal has to say where to fix it');
+  }
+  return imagesOf(page)
+    .map(({ path, alt }) =>
+      [
+        '<figure class="figure">',
+        `<img src="${escapeHtml(url(path, base))}" alt="${escapeHtml(alt)}" loading="lazy" decoding="async">`,
+        '</figure>',
+      ].join('\n'),
+    )
+    .join('\n');
 }
 
 /**
@@ -337,6 +418,29 @@ export function renderHomePage({ site, projects = [], guides = [], base = ROOT }
 }
 
 /**
+ * The four links a project page may carry, in the order section 11 lists the fields. One table, so the
+ * word a page prints for `links.repository` is decided once and a fifth key cannot arrive as an action
+ * the plan never named.
+ */
+const PROJECT_LINKS = [
+  { key: 'links.demo', label: 'Demo' },
+  { key: 'links.repository', label: 'Repository' },
+  { key: 'links.documentation', label: 'Documentation' },
+  { key: 'links.download', label: 'Download' },
+];
+
+/**
+ * The actions a page's `links.*` become, in that order, and nothing for the keys the file left out -
+ * section 7 says to use only the links that are there, and an empty `<a>` is a link to nowhere.
+ */
+function linkActions(page, base) {
+  return PROJECT_LINKS.filter(({ key }) => {
+    const value = page.fields?.get(key);
+    return typeof value === 'string' && value !== '';
+  }).map(({ key, label }) => `<a class="link" href="${escapeHtml(url(page.fields.get(key), base))}">${escapeHtml(label)}</a>`);
+}
+
+/**
  * One project page as one document, or a `RenderError` naming the file and the key it is missing.
  * `project` and `site` are both pages in the parser's shape, and both have to say which file they
  * were read from - a refusal that cannot name the file is a refusal nobody can act on. `base` is the
@@ -358,6 +462,8 @@ export function renderProjectPage(project, { site, base = ROOT } = {}) {
   const siteTitle = word(site, 'title', 'no page title can carry the site name');
 
   const rendered = marked.parse(project.body ?? '').trim();
+  const figures = renderImageFigure(project, { base });
+  const actions = linkActions(project, base);
   const article = [
     '<article class="project">',
     '<header>',
@@ -365,8 +471,10 @@ export function renderProjectPage(project, { site, base = ROOT } = {}) {
     `<p class="summary">${escapeHtml(summary)}</p>`,
     `<p class="meta">${renderStatusBadge(status)} <span class="type">${escapeHtml(type)}</span></p>`,
     renderTagList(tags),
-    '</header>',
   ];
+  if (actions.length > 0) article.push(`<p class="links">${actions.join('')}</p>`);
+  article.push('</header>');
+  if (figures !== '') article.push('<div class="gallery">', figures, '</div>');
   if (rendered !== '') article.push('<div class="body">', rendered, '</div>');
   article.push('</article>');
 
@@ -383,6 +491,59 @@ export function renderProjectPage(project, { site, base = ROOT } = {}) {
     renderHeader({ site, base }),
     '<main>',
     ...article,
+    '</main>',
+    renderFooter({ site }),
+    '</body>',
+    '</html>',
+    '',
+  ].join('\n');
+}
+
+/**
+ * The Work index, which is section 7's listing: the route's own word as the page's one `h1`, and then
+ * every page in `content/projects/` as the card section 6 already prints, at `h2` because the `h1` is
+ * their parent and a card that opened at `h3` would leave a level out of the outline. The order is the
+ * one the build read and nothing is sorted: a listing that re-orders the work is a second decision
+ * about the same pages, and this one is the build's.
+ *
+ * It lists and it does not filter. The filters, the search field and the empty state are `03-discovery`'s,
+ * so this page carries no control at all - a control written before there is a second thing to sort
+ * costs a reader more than the list it orders. The description in the head is the site's one line,
+ * because the index has no prose of its own and a page with no description prints its URL in a result.
+ */
+export function renderWorkPage({ site, projects = [], base = ROOT } = {}) {
+  if (site?.file === undefined) {
+    throw new RenderError('renderWorkPage: no site page was passed (content/site.md), and the index title carries the site name');
+  }
+  if (WORK === undefined) {
+    throw new RenderError('renderWorkPage: PRIMARY no longer names /work/, and the index is that route');
+  }
+  const siteTitle = word(site, 'title', 'no page title can carry the site name');
+  const pitch = word(site, 'summary', 'the index states the one line the site is');
+  if (projects.length === 0) {
+    throw new RenderError(
+      'renderWorkPage: content/projects/ holds no page, and the index is the work - a listing with nothing in it is a blank a reader scrolls past',
+    );
+  }
+
+  const cards = projects
+    .map((project) => `<li>${renderProjectCard(project, { base, heading: 2 })}</li>`)
+    .join('');
+
+  return [
+    '<!doctype html>',
+    '<html lang="en">',
+    '<head>',
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    `<title>${escapeHtml(WORK.label)} - ${escapeHtml(siteTitle)}</title>`,
+    `<meta name="description" content="${escapeHtml(pitch)}">`,
+    '</head>',
+    '<body>',
+    renderHeader({ site, base }),
+    '<main>',
+    `<h1>${escapeHtml(WORK.label)}</h1>`,
+    `<ul class="work-list">${cards}</ul>`,
     '</main>',
     renderFooter({ site }),
     '</body>',

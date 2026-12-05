@@ -203,6 +203,34 @@ Recommended sections:
 
 Use only links that are available and current. If a project is a concept or work in progress, label it accurately rather than presenting it as released software.
 
+### What is set, and what is owed
+
+`02-pages/03` set the listing and the page's frame. `renderWorkPage` writes `/work/` as
+`dist/work/index.html`: section 5's word as the page's one `h1`, taken from the navigation's own table
+so a heading and a link cannot disagree about the route's name, and then every page in
+`content/projects/` as the card section 6 already prints - at `h2`, which is what
+`renderProjectCard`'s `heading` argument is for, because the index's `h1` is their parent and a card
+that opened at `h3` would leave a level out of the outline. The order is the one the build read and
+nothing is sorted.
+
+The listing does not filter, and that is a decision rather than an omission. `renderFilterControls`
+and `renderEmptyState` are `03-discovery/02`'s and the search field `03-discovery/01`'s, because a
+control written before there is a second thing to sort costs a reader more than the list it orders.
+Section 7's "possible filters" is the list that step chooses from once there is enough work to sort.
+
+The project page prints what section 7 asks of the frame rather than of the prose: the words the file
+wrote, then `images.N` as one figure each - `renderImageFigure`, the `src` built by `url()` from the
+site root and the `alt` on the `img` - and then `links.*` as the actions that file carries, in the
+order section 11 names them and never a word of its own. The card fills its `card-preview` from
+`images.1` when the page has one and keeps the designed placeholder when it has not, and the build
+copies `content/images/` into `dist/images/`, because a field naming a path the site does not serve is
+a figure that 404s.
+
+Two blocks of the page are not here, and each has an owner. **Related work** is `03-discovery/03`'s:
+it is built from `tags`, and the tags are in place. **The table of contents** is `02-pages/04`'s with
+`renderTableOfContents`, because a contents list links to its sections, `marked` emits no `id` on a
+heading, and the hook that adds one is a decision the guide page makes once for both.
+
 ## 8. Guides and writing
 
 The `/guides` page should make the library easy to browse as it grows.
@@ -361,6 +389,14 @@ leaves them out. Both lists are read by `test/content.test.js` from this paragra
 named here and nowhere else, and a page carrying a field named nowhere, are the same defect: a
 card with a blank where a word should be.
 
+`images.N.path` is a path from the site root - `images/preview.webp`, not a path beside the page - so
+`url()` builds it like every other link and `--base` moves it with them, and the build copies
+`content/images/` into `dist/images/` so the file it names is one the site serves. `images.N.alt` is
+the description, printed on the `img`: a path with no description, and a description with no path,
+each stop the build by `file` and key rather than shipping a picture a screen reader reads as
+"image". `links.*` is printed in the order this paragraph names the fields, and a page carrying none
+prints no block at all.
+
 The body under the fence is the page, and its headings are markdown, not fields. The body opens
 on the headings a reader scans: `## Overview`, `## Status`, `## What it does` and
 `## How to try it`. `## Design and implementation` and `## What I learned` follow where the work
@@ -414,8 +450,9 @@ build from versioned content: `content/projects/*.md` and `content/guides/*.md` 
   transitive dependencies; everything else - front matter, routing, the search index, the
   sitemap, the link check - is a module in `src/` with a `node:test` suite beside it.
 - **Build:** `node src/build.js` reads `content/`, writes `dist/` and prints what it wrote:
-  `dist/index.html` for the home page, one `dist/work/<slug>/index.html` per page in
-  `content/projects/`, and `dist/guides/<slug>/index.html` once the guide page brings
+  `dist/index.html` for the home page, `dist/work/index.html` for the Work index, one
+  `dist/work/<slug>/index.html` per page in `content/projects/`, `dist/images/` for every file in
+  `content/images/`, and `dist/guides/<slug>/index.html` once the guide page brings
   `renderGuidePage`. A page the parser or the renderer refuses stops the build before any file is
   written, so a failed build leaves `dist/` as it was rather than as half a site. `npm test` is
   `node --test`, so every step in the plan proves itself with a test file.

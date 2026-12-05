@@ -26,11 +26,13 @@ import {
   renderHeader,
   renderHero,
   renderHomePage,
+  renderImageFigure,
   renderPrimaryNav,
   renderProjectCard,
   renderProjectPage,
   renderStatusBadge,
   renderTagList,
+  renderWorkPage,
   url,
 } from '../src/render.js';
 
@@ -520,5 +522,191 @@ test('the home page and its cards refuse what they cannot print', () => {
     cardRefusal(renderGuideCard, noDate),
     'content/guides/x.md: carries no `published:`, and the card says when the guide was published',
   );
+});
+
+// The Work index, and the page's pictures and links (`02-pages/03`). Section 7 is the design: one
+// listing a visitor scans without opening a card, and a project page that carries what to look at and
+// where to go next. The fixtures above are reused, so the index held here is the one the build writes,
+// and every picture is a front matter pair rather than an `img` written into a test.
+
+/** The refusal a page earns, as the words it is refused in: a page with a blank in it is the defect. */
+function pageRefusal(render, page) {
+  try {
+    render(page, { site: SITE });
+  } catch (error) {
+    if (error instanceof RenderError) return error.message;
+    throw error;
+  }
+  return assert.fail('the page rendered, and this renderer prints no blank where a word should be');
+}
+
+/** The index over the three projects above, at the root and under the path a deployed site is served from. */
+const WORK = renderWorkPage({ site: SITE, projects: [HOUNDMIND, ROAM, SKYHOOK] });
+const WORK_SERVED = renderWorkPage({ site: SITE, projects: [HOUNDMIND, ROAM, SKYHOOK], base: BASE });
+
+test('the Work index is section 7s listing: one h1, then every page in the order the build read them', () => {
+  const work = PRIMARY.find(({ path }) => path === '/work/');
+  assert.ok(
+    WORK.includes(`<h1>${work.label}</h1>`),
+    'the index opens on a word of its own instead of the one the navigation prints for the route',
+  );
+  assert.equal([...WORK.matchAll(/<h1\b/g)].length, 1, 'the index prints two h1s, so its outline has two tops');
+  assert.equal(
+    [...WORK.matchAll(/<article class="project-card">/g)].length,
+    3,
+    'the index does not list every page in content/projects/',
+  );
+  assert.ok(
+    WORK.indexOf('/work/houndmind/') < WORK.indexOf('/work/roam/') &&
+      WORK.indexOf('/work/roam/') < WORK.indexOf('/work/skyhook/'),
+    'the index re-sorted the work, so its order is not the one the build read',
+  );
+  for (const slug of ['houndmind', 'roam', 'skyhook']) {
+    assert.ok(WORK.includes(`href="/work/${slug}/"`), `the index prints no card linking /work/${slug}/`);
+  }
+  assert.ok(
+    WORK.indexOf('<h1>') < WORK.indexOf('<h2>') && !WORK.includes('<h3>'),
+    'a card heading sits two levels under the h1, so the outline skips a level',
+  );
+  assert.ok(
+    !/<form|<input|<select|<button/i.test(WORK),
+    'the index prints a control, and the filters are 03-discovery/02s to write',
+  );
+  assert.ok(WORK.includes('<title>Work - seven-lynx</title>'), 'the index title does not name the page and the site');
+  assert.ok(
+    WORK.includes('<meta name="description" content="Software and guides, presented equally well.">'),
+    'the index carries no description, so a search result prints the URL instead',
+  );
+});
+
+test('every link on the Work index is built under the base', () => {
+  assert.deepEqual(
+    links(WORK_SERVED),
+    [
+      BASE,
+      `${BASE}work/`,
+      `${BASE}guides/`,
+      `${BASE}about/`,
+      `${BASE}contact/`,
+      `${BASE}work/houndmind/`,
+      `${BASE}work/roam/`,
+      `${BASE}work/skyhook/`,
+    ],
+    'a link on the index is not built by url(), so it is a path that breaks on the first deploy',
+  );
+});
+
+test('the Work index refuses a tree with no work, and a call with no site page', () => {
+  assert.throws(
+    () => renderWorkPage({ site: SITE }),
+    {
+      name: 'RenderError',
+      message:
+        'renderWorkPage: content/projects/ holds no page, and the index is the work - a listing with nothing in it is a blank a reader scrolls past',
+    },
+    'an index with no work printed a page with nothing on it',
+  );
+  assert.throws(
+    () => renderWorkPage({ projects: [ROAM] }),
+    {
+      name: 'RenderError',
+      message: 'renderWorkPage: no site page was passed (content/site.md), and the index title carries the site name',
+    },
+  );
+});
+
+/** One project page carrying two pictures, written in the order a page writes them and numbered in reverse. */
+const PICTURED = projectPage('pictured', {
+  'images.2.path': '"images/two.webp"',
+  'images.2.alt': '"One edition rendered into a folder."',
+  'images.1.path': '"images/one.webp"',
+  'images.1.alt': '"The main window, with one job running."',
+});
+
+test('a picture a page names is a figure, with its description on the img and its src under the base', () => {
+  const html = renderProjectPage(PICTURED, { site: SITE });
+  assert.ok(
+    html.includes(
+      '<div class="gallery">\n<figure class="figure">\n<img src="/images/one.webp" alt="The main window, with one job running." loading="lazy" decoding="async">\n</figure>',
+    ),
+    'the page does not print the picture the file names as a figure in its gallery',
+  );
+  assert.ok(
+    html.indexOf('/images/one.webp') < html.indexOf('/images/two.webp'),
+    'the figures are in the order the file wrote them and not the order the numbers say',
+  );
+  const served = renderProjectPage(PICTURED, { site: SITE, base: BASE });
+  assert.ok(
+    served.includes(`src="${BASE}images/one.webp"`),
+    'the src is not built by url(), so the picture breaks on the first deploy',
+  );
+  assert.ok(
+    renderImageFigure(PICTURED, { base: BASE }).includes(`src="${BASE}images/two.webp"`),
+    'the figure takes no base, so it cannot be the one the page prints',
+  );
+  assert.equal(renderImageFigure(ROAM), '', 'a page with no picture prints an empty figure rather than nothing');
+});
+
+test('a picture with no description, or a description with no picture, is refused by file and key', () => {
+  assert.equal(
+    pageRefusal(renderProjectPage, projectPage('half', { 'images.1.path': '"images/one.webp"' })),
+    'content/projects/half.md: carries `images.1.path:` and no `images.1.alt:`, and a picture with no description is one a screen reader reads as "image"',
+    'an image with no alt text shipped, and the launch checklist asks for one',
+  );
+  assert.equal(
+    pageRefusal(renderProjectPage, projectPage('half', { 'images.1.alt': '"The main window."' })),
+    'content/projects/half.md: carries `images.1.alt:` and no `images.1.path:`, and a description with no picture under it is a caption for nothing',
+  );
+  assert.throws(
+    () => renderImageFigure({ fields: new Map() }),
+    {
+      name: 'RenderError',
+      message: 'renderImageFigure: the page carries no `file`, and a refusal has to say where to fix it',
+    },
+    'a figure refused without saying where to fix it',
+  );
+});
+
+test('a card fills its preview from the first picture, and keeps the placeholder without one', () => {
+  assert.ok(
+    renderProjectCard(PICTURED).includes(
+      '<div class="card-preview" data-type="cli" aria-hidden="true"><img src="/images/one.webp" alt="" loading="lazy" decoding="async"></div>',
+    ),
+    'a card with a picture to show prints the empty slot, and section 6 asks for a preview or a designed placeholder',
+  );
+  assert.ok(
+    renderProjectCard(ROAM).includes('<div class="card-preview" data-type="cli" aria-hidden="true"></div>'),
+    'a card with no picture prints an img a browser draws as a broken icon instead of the placeholder',
+  );
+  assert.throws(
+    () => renderProjectCard(ROAM, { heading: 7 }),
+    { name: 'RenderError', message: 'renderProjectCard: 7 is not a heading level, and a card prints h2 to h6' },
+    'a card printed a heading no browser knows, so the outline it sits in is broken',
+  );
+});
+
+test('the project page prints the links its file carries, in section 11s order, and no others', () => {
+  const html = renderProjectPage(
+    projectPage('linked', {
+      'links.download': '"https://example.com/linked.zip"',
+      'links.demo': '"https://example.com/linked"',
+      'links.repository': '"https://github.com/seven-lynx/linked"',
+    }),
+    { site: SITE },
+  );
+  assert.ok(
+    html.includes(
+      '<p class="links"><a class="link" href="https://example.com/linked">Demo</a><a class="link" href="https://github.com/seven-lynx/linked">Repository</a><a class="link" href="https://example.com/linked.zip">Download</a></p>',
+    ),
+    'the page does not print the links the file carries, in the order section 11 names them',
+  );
+  assert.ok(
+    !html.includes('Documentation'),
+    'a link the file does not carry is printed, so the template invented an action',
+  );
+  for (const key of ['links.demo', 'links.repository', 'links.documentation', 'links.download']) {
+    assert.ok(PLAN.includes(`\`${key}\``), `the page prints a label for ${key}, and section 11 names no such field`);
+  }
+  assert.ok(!PAGE.includes('class="links"'), 'a page that carries no link prints an empty block');
 });
 

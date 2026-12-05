@@ -97,7 +97,7 @@ function site(files = {}) {
   });
 }
 
-test('the tree becomes the home page and one file per project, in that order', (t) => {
+test('the tree becomes the home page, the Work index and one file per project, in that order', (t) => {
   const root = site({ 'content/projects/notes.txt': 'not a page, and not a slug\n' });
   t.after(() => rmSync(root, { recursive: true, force: true }));
 
@@ -109,9 +109,10 @@ test('the tree becomes the home page and one file per project, in that order', (
     written,
     [
       slash(join(outRoot, 'index.html')),
+      slash(join(outRoot, 'work', 'index.html')),
       ...['calotype', 'roam'].map((slug) => slash(join(outRoot, 'work', slug, 'index.html'))),
     ],
-    'the build did not write the home page first and one file per project after it, or reported something else as written',
+    'the build did not write the home page, then the Work index, then one file per project, or reported something else as written',
   );
   for (const file of written) {
     assert.ok(existsSync(file), `${file} was reported and is not there`);
@@ -144,6 +145,56 @@ test('the home page is written at the root, with the featured work and the guide
   assert.ok(
     html.includes('href="/guides/one-step-one-commit/"'),
     'content/guides/ was read and its card did not reach the page, so the section is written and empty',
+  );
+});
+
+test('the Work index is written beside the home page, and lists every page in content/projects/', (t) => {
+  const root = site();
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  const outRoot = join(root, 'dist');
+  buildSite({ contentRoot: join(root, 'content'), outRoot });
+  const html = readFileSync(join(outRoot, 'work', 'index.html'), 'utf8');
+
+  assert.match(html, /^<!doctype html>\n<html lang="en">\n/, 'the index is not the document the renderer returns');
+  assert.ok(
+    html.includes('<title>Work - seven-lynx</title>'),
+    'the index title does not name the page and the site name the build passes in',
+  );
+  assert.equal(
+    [...html.matchAll(/<article class="project-card">/g)].length,
+    2,
+    'the index does not list every page in content/projects/, so a visitor cannot reach the work from it',
+  );
+  assert.ok(html.includes('href="/work/roam/"'), 'the index lists one page of the work and not the other');
+  assert.ok(html.includes('<header class="site-header">'), 'the index is not the shell every page is');
+});
+
+test('the pictures under content/images are copied into dist/images, and a tree without them writes none', (t) => {
+  const root = site({ 'content/images/preview.webp': 'a picture, as far as the build cares\n' });
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  const contentRoot = join(root, 'content');
+  const outRoot = join(root, 'dist');
+  const written = buildSite({ contentRoot, outRoot });
+  const picture = slash(join(outRoot, 'images', 'preview.webp'));
+
+  assert.ok(
+    written.includes(picture),
+    'the picture a page names is not reported as written, so the figure on that page is a 404',
+  );
+  assert.equal(
+    readFileSync(join(outRoot, 'images', 'preview.webp'), 'utf8'),
+    'a picture, as far as the build cares\n',
+    'the copy is not the file the tree carries',
+  );
+
+  const bare = site();
+  t.after(() => rmSync(bare, { recursive: true, force: true }));
+  const plain = buildSite({ contentRoot: join(bare, 'content'), outRoot: join(bare, 'dist') });
+  assert.ok(
+    !plain.some((file) => file.includes('images/')),
+    'a tree with no content/images/ reported a picture it did not write',
   );
 });
 
@@ -193,9 +244,9 @@ test('a page the renderer refuses stops the build before anything is written', (
     () => buildSite({ contentRoot, outRoot }),
     {
       name: 'RenderError',
-      message: `${slash(join(contentRoot, 'projects', 'zed.md'))}: carries no \`summary:\`, and the page states no description`,
+      message: `${slash(join(contentRoot, 'projects', 'zed.md'))}: carries no \`summary:\`, and the card states no description`,
     },
-    'a summary the page does not carry is a blank a reader sees, so the build stops here instead',
+    'a summary the page does not carry is a blank a reader sees, so the build stops here instead - the Work index renders every card before the pages, so the card is what refuses it',
   );
   assert.ok(
     !existsSync(join(outRoot, 'work')),
@@ -255,7 +306,7 @@ test('node src/build.js writes the tree it is run in', (t) => {
   const stdout = execFileSync(process.execPath, [BUILD], { cwd: root, encoding: 'utf8' });
   assert.match(stdout, /^dist\/index\.html$/m, 'the command did not name the home page it wrote');
   assert.match(stdout, /^dist\/work\/calotype\/index\.html$/m, 'the command did not name the file it wrote');
-  assert.match(stdout, /^3 files written to dist$/m, 'the command did not say how many files it wrote');
+  assert.match(stdout, /^4 files written to dist$/m, 'the command did not say how many files it wrote');
   assert.ok(
     existsSync(join(root, 'dist', 'work', 'roam', 'index.html')),
     'run from a tree, the command wrote nothing into it',
@@ -276,7 +327,7 @@ test('node src/build.js exits 1 and names the page it could not print', (t) => {
   assert.equal(thrown.status, 1, 'the command failed with a status a CI job would read as something else');
   assert.match(
     String(thrown.stderr),
-    /content\/projects\/roam\.md: carries no `title:`, and the page has no name to print at its top/,
+    /content\/projects\/roam\.md: carries no `title:`, and the card shows the name of the work/,
     'the refusal does not name the file and the key, which is the whole reason to refuse',
   );
 });
@@ -310,7 +361,7 @@ test('node src/build.js --base writes every link under the path the site is serv
     cwd: root,
     encoding: 'utf8',
   });
-  assert.match(stdout, /^3 files written to dist$/m, 'the flag cost the command its printout');
+  assert.match(stdout, /^4 files written to dist$/m, 'the flag cost the command its printout');
   const html = readFileSync(join(root, 'dist', 'work', 'calotype', 'index.html'), 'utf8');
   assert.ok(
     html.includes('href="/seven-lynx-dot-com/work/"'),

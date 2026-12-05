@@ -152,8 +152,8 @@ test('the page prints the shell, and every link in it is built under the base', 
   assert.ok(page.includes('<footer class="site-footer">'), 'the page lost its footer, so it ends mid-thought');
   assert.deepEqual(
     [...page.matchAll(/href="([^"]*)"/g)].map((match) => match[1]),
-    [`${base}`, `${base}work/`, `${base}guides/`, `${base}about/`, `${base}contact/`],
-    'a link on the page is not the one url() builds under the base, so it is a path that breaks on the first deploy',
+    [`${base}`, `${base}work/`, `${base}guides/`, `${base}about/`, `${base}contact/`, 'https://github.com/seven-lynx/calotype'],
+    'a link on the page is not the one url() builds under the base, so it is a path that breaks on the first deploy - the last one is the page\'s own `links.repository`, which url() leaves alone because it is not this site\'s',
   );
   assert.ok(PAGE.includes('href="/work/"'), 'with no base the same links are written from `/`, which is what dist/ is previewed at');
 });
