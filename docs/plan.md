@@ -501,6 +501,10 @@ moved.
 
 Keep content structured so new projects and guides can be added consistently.
 
+`docs/authoring.md` is the page a writer reads: the same fields and the same two closed sets, quoted
+from here rather than restated, and `test/docs.test.js` reads the two together, so a field or a word
+that moves in one page and not the other is a red run instead of a guide nobody can follow.
+
 ### Site fields
 
 `content/site.md` is the one content file that is not a page: `title` and `summary` are the

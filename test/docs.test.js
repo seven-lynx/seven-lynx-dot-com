@@ -11,6 +11,8 @@ import test from 'node:test';
 
 const LICENSE = readFileSync(new URL('../LICENSE', import.meta.url), 'utf8');
 const README = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+const PLAN = readFileSync(new URL('../docs/plan.md', import.meta.url), 'utf8');
+const AUTHORING = readFileSync(new URL('../docs/authoring.md', import.meta.url), 'utf8');
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
 test('LICENSE exists, and it is the MIT text', () => {
@@ -25,4 +27,76 @@ test('package.json names the same licence the file holds', () => {
 test('the README says which licence, and names the file', () => {
   assert.match(README, /^MIT\b/m, 'the README licence section does not open with MIT');
   assert.match(README, /LICENSE/, 'the README claims a licence and never names the file');
+});
+
+// `06-authoring/03`: `README.md` says "Adding work is adding a file", and the only statement of what
+// that file holds was section 11 of a 500-line design document. `docs/authoring.md` is the page a
+// writer reads while writing, and it is held to section 11 rather than trusted to agree with it: the
+// closed sets and the field lists below are read out of the plan, so a word that moves in one page and
+// not the other is a red run rather than an authoring guide with a field nobody can use.
+
+/**
+ * One `## N.` section of the plan, up to the next `## `, with its line breaks folded: a sentence
+ * that wraps is still one sentence, and the assertions below read sentences rather than lines.
+ */
+function section(markdown, number) {
+  const lines = markdown.split(/\r?\n/);
+  const start = lines.findIndex((line) => new RegExp(`^##\\s+${number}\\.`).test(line));
+  assert.notEqual(start, -1, `docs/plan.md has no \`## ${number}.\` section; the authoring page is held to it`);
+  const rest = lines.slice(start + 1);
+  const end = rest.findIndex((line) => /^##\s+/.test(line));
+  return (end === -1 ? rest : rest.slice(0, end)).join(' ').replace(/\s+/g, ' ');
+}
+
+/** The backticked words of the sentence that opens on `lead`, from its colon to its full stop. */
+function closedSet(markdown, name) {
+  const at = markdown.indexOf(`\`${name}\` is a closed set`);
+  assert.notEqual(at, -1, `docs/plan.md has no \`${name}\` closed set for the page to quote`);
+  const rest = markdown.slice(at);
+  const from = rest.indexOf(':');
+  const sentence = rest.slice(from, rest.indexOf('.', from));
+  return [...sentence.matchAll(/`([^`]+)`/g)].map((match) => match[1]);
+}
+
+/** The run of backticked field names that follows `lead`, stopping before the sentence does. */
+function fieldsAfter(markdown, lead) {
+  const at = markdown.indexOf(lead);
+  assert.notEqual(at, -1, `docs/plan.md has no "${lead}" line, so the fields cannot be read`);
+  const rest = markdown.slice(at + lead.length);
+  const run = rest.match(/`[^`]+`(?:\s*(?:,\s*|\s+and\s+)`[^`]+`)*/);
+  assert.ok(run, `"${lead}" is followed by no backticked field name`);
+  return [...run[0].matchAll(/`([^`]+)`/g)].map((match) => match[1]);
+}
+
+test('the authoring page quotes both closed sets from section 11, word for word', () => {
+  const model = section(PLAN, 11);
+  for (const name of ['status', 'type']) {
+    const words = closedSet(model, name);
+    assert.equal(words.length, 4, `section 11's \`${name}\` set reads ${words.length} word(s), and it states four`);
+    for (const word of words) {
+      assert.ok(
+        AUTHORING.includes(`\`${word}\``),
+        `docs/authoring.md never names \`${word}\`, so a writer cannot know it is one of the four \`${name}\` words`,
+      );
+    }
+  }
+});
+
+test('every field section 11 names is a field the authoring page names', () => {
+  const model = section(PLAN, 11);
+  const leads = ['A project page carries', 'A project page may also carry', 'A guide page carries', 'A guide page may also carry'];
+  const fields = leads.flatMap((lead) => fieldsAfter(model, lead));
+  assert.ok(fields.length >= 16, `section 11 names ${fields.length} field(s) across its four lists, and it names more`);
+  for (const field of fields) {
+    assert.ok(
+      AUTHORING.includes(`\`${field}\``),
+      `docs/authoring.md never names \`${field}\`, which section 11 lists as a field a page carries`,
+    );
+  }
+});
+
+test('the authoring page says where a picture lives, and the README tours it', () => {
+  assert.match(AUTHORING, /`content\/images\/`/, 'the authoring page never says which directory a picture is read from');
+  assert.match(README, /docs\/authoring\.md/, 'the README says adding work is adding a file and never names the page saying what that file holds');
+  assert.match(section(PLAN, 11), /docs\/authoring\.md/, 'section 11 does not name the page a writer is meant to read');
 });

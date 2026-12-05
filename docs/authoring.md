@@ -1,0 +1,109 @@
+# Adding work
+
+A project is a file in `content/projects/`, a guide is a file in `content/guides/`, and the build
+reads both. This is the page to read while writing one. `docs/plan.md` section 11 is the normative
+version, and `test/docs.test.js` reads the two together, so a field named here and not there - or
+there and not here - is a red run rather than a page that renders with a blank in it.
+
+Front matter is a flat `key: value` block between two `---` fences, with exactly three shapes
+beyond a scalar: an inline list (`tags: [a, b]`), a dotted key naming a group (`links.repository`),
+and a numbered key naming one image and one field of it (`images.1.path`). A line the parser cannot
+read stops the build with `file:line`.
+
+## A project
+
+```yaml
+---
+title: "ClipSpindle"
+slug: "clipspindle"
+summary: "One sentence saying what it is and who it is for."
+status: "in-development"
+type: "application"
+featured: "false"
+tags: [automation, media]
+links.repository: "https://github.com/seven-lynx/clipspindle"
+images.1.path: "images/clipspindle-main.webp"
+images.1.alt: "The job list, with one clip being cut."
+---
+```
+
+| Field | What it is |
+|---|---|
+| `title` | the name the card and the page's `h1` print |
+| `slug` | the route, `/work/<slug>/`, and it matches the file's name |
+| `summary` | one sentence, printed on the card and in the page's `description` |
+| `status` | one of the four words below |
+| `type` | one of the four words below |
+| `featured` | `"true"` puts the page in the home page's strip; any other value leaves it out |
+| `tags` | lowercase words, dashes for spaces; they decide the related block as well as the filter |
+| `links.demo`, `links.repository`, `links.documentation`, `links.download` | optional, printed as actions in that order; a page with none prints no block |
+| `images.N.path` | optional, and a path from the site root - `images/preview.webp`, never a path beside the file |
+| `images.N.alt` | required beside every path: the description a screen reader reads |
+
+### The two closed sets
+
+`status` is `released`, `in-development`, `experimental` or `archived`, and a fifth word stops the
+build. The four are not synonyms: `released` says a published, non-prerelease release exists, so a
+version tagged as a prerelease is `in-development`; `experimental` is work that exists to find out
+whether an idea works; `archived` is work kept and read rather than maintained. A card and its page
+print the word the file carries, so a label cannot drift from the page it summarises.
+
+`type` is `application`, `library`, `cli` or `experiment`, and a fifth word stops the build the same
+way. It is printed beside the status on a card and on the page, so the kind of thing a project is is
+a word rather than only the colour of its preview.
+
+### The body
+
+Open on `## Overview`, `## Status`, `## What it does` and `## How to try it`; `## Design and
+implementation` and `## What I learned` follow where the work has something to say. The contents
+list and the related block are derived from whichever of them are there and from `tags`, so a
+section is written once.
+
+## A guide
+
+```yaml
+---
+title: "Guide title"
+slug: "guide-title"
+summary: "What the reader will learn."
+published: "2026-12-05"
+featured: "false"
+tags: [tutorial, tooling]
+reading_time: "8"
+table_of_contents: "true"
+---
+```
+
+| Field | What it is |
+|---|---|
+| `title`, `slug`, `summary` | as on a project |
+| `published` | the day it went up, as `YYYY-MM-DD`, the one format a comparison sorts |
+| `updated` | optional, the day it was revised, printed beside the first date when it is there |
+| `featured` | `"true"` sorts it first on the Guides index and in the home page's selection |
+| `tags` | as on a project |
+| `reading_time` | a stated number of minutes, not a measured one: a guide that grows past it gets the number corrected in the same edit |
+| `table_of_contents` | `"true"` prints the contents list, and is refused on a guide with fewer than two `##` sections, because a list of one entry is not a list |
+
+A guide opens on `## Overview` and carries at least two more `##` headings. A tag is one lowercase
+word with dashes for spaces.
+
+## Pictures
+
+`content/images/` is the one directory the build copies, into `dist/images/`, so
+`images.1.path: "images/one.webp"` names `content/images/one.webp`. What the policy allows:
+
+- `webp`, `avif`, `png`, `jpeg` and `jpg`, and no other extension
+- 400 KiB (409600 bytes) a file
+
+A picture of another format, or one over the ceiling, stops the build naming the file and the
+number, rather than shipping bytes nobody measures. Size it for the width it is displayed at: a
+2400-pixel screenshot shown at 640 is bytes a reader pays for and never sees.
+
+## Before it lands
+
+- Is the title specific?
+- Does the opening explain what the reader will get?
+- Are the prerequisites clear?
+- Are screenshots and diagrams described?
+- Are links and instructions still current?
+- Is the status or the updated date accurate, rather than the one it shipped with?

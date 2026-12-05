@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 const PLAN = readFileSync(new URL('../docs/plan.md', import.meta.url), 'utf8');
 const README = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+const AUTHORING = readFileSync(new URL('../docs/authoring.md', import.meta.url), 'utf8');
 
 test('the plan doc opens with a title', () => {
   assert.match(PLAN, /^# \S/m, 'the plan doc opens with a title');
@@ -57,6 +58,7 @@ test('both pages are ASCII, because a mangled dash is a defect a reader sees', (
   for (const [name, text] of [
     ['docs/plan.md', PLAN],
     ['README.md', README],
+    ['docs/authoring.md', AUTHORING],
   ]) {
     const found = [...text].filter((char) => char.codePointAt(0) > 0x7f);
     const kinds = [...new Set(found)].join(' ');

@@ -7,6 +7,9 @@ what was built, what a visitor can do with it, and where to go next.
 
 - `docs/plan.md` - the design, the content model, the chosen implementation, and the roadmap.
   Normative: it is where a rule about the site lives.
+- `docs/authoring.md` - adding work: the fields a project or a guide carries, the two closed sets,
+  the image policy and the checklist. The page to read while writing one; `docs/plan.md` section 11
+  is the version a rule is measured against.
 - `content/site.md` - the identity and the one-line pitch, the two words every page quotes.
 - `content/about.md`, `content/contact.md` - the two pages that are the site rather than the work:
   an introduction, and the ways to get in touch. Pages like any other, so the words live in a file
