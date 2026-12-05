@@ -407,7 +407,7 @@ export function renderProjectCard(project, { base = ROOT, heading = 3 } = {}) {
     preview,
     `<h${heading}><a href="${escapeHtml(url(`/work/${slug}/`, base))}">${escapeHtml(title)}</a></h${heading}>`,
     `<p class="summary">${escapeHtml(summary)}</p>`,
-    `<p class="meta">${renderStatusBadge(status)}</p>`,
+    `<p class="meta">${renderStatusBadge(status)} <span class="type">${escapeHtml(type)}</span></p>`,
     renderTagList(tags),
     '</article>',
   ].join('\n');

@@ -765,6 +765,17 @@ test('a card fills its preview from the first picture, and keeps the placeholder
   );
 });
 
+test('a card prints the type word beside the status, because section 7 asks for a word and not a hue', () => {
+  assert.ok(
+    renderProjectCard(ROAM).includes('<span class="type">cli</span>'),
+    'a card reaches the type only through `data-type` on its preview slot, so a reader is told what kind of thing a project is by colour alone',
+  );
+  assert.ok(
+    renderProjectCard(SKYHOOK).includes('<span class="type">application</span>'),
+    'a card prints a type word of its own instead of the one its file carries',
+  );
+});
+
 test('the project page prints the links its file carries, in section 11s order, and no others', () => {
   const html = renderProjectPage(
     projectPage('linked', {
