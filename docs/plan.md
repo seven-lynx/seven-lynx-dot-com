@@ -422,7 +422,7 @@ Motion is one transition and one hover state, and every transition in the sheet 
 and a rule that escapes the guard fails `test/styles.test.js`. What is owed, and by whom: the contrast
 ratio and the reduced-motion audit are `03-discovery/06`'s, because measuring a pair is a different
 question from declaring a token, and the skip link and the mark on the current page are
-`03-discovery/05`'s.
+`03-discovery/05`'s, which section 10 records.
 
 ## 10. Responsive behavior and accessibility
 
@@ -452,6 +452,18 @@ described `img`, a labelled navigation and a status that prints its word rather 
 colour. The audit is `03-discovery/05`-`06`'s - keyboard reachability and description, then contrast
 and the motion budget - because a sheet that declares the rules is not the same evidence as a page
 that was read at 320 px.
+
+`03-discovery/05` read the keyboard half, and it is set. Every page prints a skip link as its first
+element - above the viewport until it has focus rather than hidden with `display: none`, which is a link
+nobody can tab to - and `<main id="main">` is the fragment it lands on, so the first tab stop is the way
+past four links rather than four links. `renderPrimaryNav` marks where the reader is: `aria-current="page"`
+on each of the four routes, `aria-current="true"` on the section a project or guide page belongs to, and
+nothing on the home page, because the home link is the site's name in the header rather than one of the
+four. `test/a11y.test.js` reads every page a build wrote and holds all of it - one `h1` and no level left
+out of the outline, the three landmarks and the labelled navigation, a described `img` and the card's
+decorative preview kept out of the tree instead of described twice, a labelled control and a legended
+group of choices, a link with a name, the skip link first in the document, and exactly one mark per page.
+The contrast ratio and the motion budget are `03-discovery/06`'s and are stated below.
 
 ## 11. Content model
 

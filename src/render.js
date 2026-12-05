@@ -251,9 +251,20 @@ export function renderHead({ title, description, base = ROOT, path = '', siteNam
 /**
  * The four links as a navigation landmark. `aria-label` is what tells a screen reader which of the
  * page's lists this one is, and section 10 asks for the landmark rather than a marked-up list.
+ *
+ * `current` is the route this page is served at and `section` the route it lives under, both `''` by
+ * default so a caller that knows neither gets the navigation it got before. The mark they print is
+ * section 10's "the current page": `aria-current="page"` on the link that is the page, and
+ * `aria-current="true"` on the link of the section a detail page belongs to, which is what a reader
+ * deep in the work needs to know about where they are. The home page marks nothing, because the home
+ * link is the site's name in the header rather than one of these four.
  */
-export function renderPrimaryNav({ base = ROOT } = {}) {
-  const items = PRIMARY.map(({ label, path }) => `<li><a href="${url(path, base)}">${escapeHtml(label)}</a></li>`);
+export function renderPrimaryNav({ base = ROOT, current = '', section = '' } = {}) {
+  const items = PRIMARY.map(({ label, path }) => {
+    const mark =
+      path === current ? ' aria-current="page"' : path === section ? ' aria-current="true"' : '';
+    return `<li><a href="${url(path, base)}"${mark}>${escapeHtml(label)}</a></li>`;
+  });
   return [
     '<nav class="primary-nav" aria-label="Primary">',
     `<ul>${items.join('')}</ul>`,
@@ -261,20 +272,36 @@ export function renderPrimaryNav({ base = ROOT } = {}) {
   ].join('\n');
 }
 
+/** The id the page's `main` carries, and the fragment the skip link is the only link to. */
+const MAIN = 'main';
+
+/**
+ * The way past the header, which is section 10's first requirement a page can fail: a keyboard reader who
+ * has to tab through four links before the words begin is a reader the chrome is standing in front of. It
+ * is the first element in `<body>` (the header prints it), it is hidden by the sheet until it has focus
+ * rather than by `display: none` - a link nobody can reach is not a link - and its `href` is the one in
+ * this tree that is a fragment rather than a route, because `#main` is on the page it came from and no
+ * base moves it.
+ */
+export function renderSkipLink() {
+  return `<a class="skip-link" href="#${MAIN}">Skip to content</a>`;
+}
+
 /**
  * The header: the site's name, linking home, and the four links beside it. It prints no heading, so
  * the `h1` inside `main` still opens the page's outline - a header that took the first heading would
  * give every page of the site the same outline.
  */
-export function renderHeader({ site, base = ROOT } = {}) {
+export function renderHeader({ site, base = ROOT, current = '', section = '' } = {}) {
   if (site?.file === undefined) {
     throw new RenderError('renderHeader: no site page was passed (content/site.md), and the site name is what the header prints');
   }
   const name = word(site, 'title', 'every page header prints the site name');
   return [
+    renderSkipLink(),
     '<header class="site-header">',
     `<a class="site-name" href="${url('/', base)}">${escapeHtml(name)}</a>`,
-    renderPrimaryNav({ base }),
+    renderPrimaryNav({ base, current, section }),
     '</header>',
   ].join('\n');
 }
@@ -528,7 +555,7 @@ export function renderHomePage({ site, projects = [], guides = [], about, base =
     ...renderHead({ title: siteTitle, description: pitch, base, path: '/', siteName: siteTitle, origin }),
     '<body>',
     renderHeader({ site, base }),
-    '<main>',
+    '<main id="main">',
     renderHero({ site, base }),
     '<section class="featured" aria-labelledby="featured-title">',
     '<h2 id="featured-title">Featured software</h2>',
@@ -789,8 +816,8 @@ export function renderProjectPage(project, { site, base = ROOT, projects = [], g
   return [
     ...renderHead({ title: `${title} - ${siteTitle}`, description: summary, base, path, siteName: siteTitle, origin, type: 'article' }),
     '<body>',
-    renderHeader({ site, base }),
-    '<main>',
+    renderHeader({ site, base, section: '/work/' }),
+    '<main id="main">',
     ...article,
     ...(related === '' ? [] : [related]),
     '</main>',
@@ -914,8 +941,8 @@ export function renderWorkPage({ site, projects = [], base = ROOT, origin = '' }
   return [
     ...renderHead({ title: `${WORK.label} - ${siteTitle}`, description: pitch, base, path: '/work/', siteName: siteTitle, origin }),
     '<body>',
-    renderHeader({ site, base }),
-    '<main>',
+    renderHeader({ site, base, current: '/work/' }),
+    '<main id="main">',
     `<h1>${escapeHtml(WORK.label)}</h1>`,
     `<ul class="work-list">${cards}</ul>`,
     '</main>',
@@ -972,8 +999,8 @@ export function renderGuidesPage({ site, guides = [], base = ROOT, origin = '' }
   return [
     ...renderHead({ title: `${GUIDES.label} - ${siteTitle}`, description: pitch, base, path: '/guides/', siteName: siteTitle, origin }),
     '<body>',
-    renderHeader({ site, base }),
-    '<main>',
+    renderHeader({ site, base, current: '/guides/' }),
+    '<main id="main">',
     `<h1>${escapeHtml(GUIDES.label)}</h1>`,
     `<div class="search-controls" data-search data-index="${escapeHtml(url(INDEX, base))}">`,
     renderSearchInput({ label: `Search the ${noun}`, id: 'guides-search' }),
@@ -1064,8 +1091,8 @@ export function renderGuidePage(guide, { site, base = ROOT, projects = [], guide
   return [
     ...renderHead({ title: `${title} - ${siteTitle}`, description: summary, base, path, siteName: siteTitle, origin, type: 'article' }),
     '<body>',
-    renderHeader({ site, base }),
-    '<main>',
+    renderHeader({ site, base, section: '/guides/' }),
+    '<main id="main">',
     ...article,
     ...(related === '' ? [] : [related]),
     '</main>',
@@ -1112,8 +1139,8 @@ export function renderAboutPage(about, { site, base = ROOT, origin = '' } = {}) 
   return [
     ...renderHead({ title: `${title} - ${siteTitle}`, description: summary, base, path: '/about/', siteName: siteTitle, origin }),
     '<body>',
-    renderHeader({ site, base }),
-    '<main>',
+    renderHeader({ site, base, current: '/about/' }),
+    '<main id="main">',
     ...article,
     '</main>',
     renderFooter({ site }),
@@ -1171,8 +1198,8 @@ export function renderContactPage(contact, { site, base = ROOT, origin = '' } = 
   return [
     ...renderHead({ title: `${title} - ${siteTitle}`, description: summary, base, path: '/contact/', siteName: siteTitle, origin }),
     '<body>',
-    renderHeader({ site, base }),
-    '<main>',
+    renderHeader({ site, base, current: '/contact/' }),
+    '<main id="main">',
     ...article,
     '</main>',
     renderFooter({ site }),
@@ -1209,7 +1236,7 @@ export function renderNotFound({ site, base = ROOT } = {}) {
     ...renderHead({ title: `Page not found - ${siteTitle}`, description: NOT_FOUND, base }),
     '<body>',
     renderHeader({ site, base }),
-    '<main>',
+    '<main id="main">',
     '<article class="not-found">',
     '<header>',
     '<h1>Page not found</h1>',

@@ -133,6 +133,29 @@ img {
   outline-offset: 3px;
 }
 
+/* Section 10's way past the header. The link is the first thing in the body and the first thing a
+ * keyboard reader tabs to; it sits above the viewport until it has focus, which is a link that is out of
+ * sight rather than a link that is gone - `display: none` would take it out of the tab order and out of
+ * the page a screen reader reads. Its box is a real box in the sheet's own tokens, so the one moment it
+ * is on screen it looks like the site rather than like a browser default. */
+.skip-link {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 1;
+  padding: var(--space-2) var(--space-4);
+  color: var(--color-text);
+  background-color: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  transform: translateY(calc(-100% - var(--space-6)));
+}
+
+.skip-link:focus-visible {
+  transform: none;
+}
+
 /* The three landmarks share one column, so the header, the prose and the footer sit on one measure. */
 .site-header,
 main,

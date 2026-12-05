@@ -69,8 +69,11 @@ The About page is its file's title, summary and prose; the Contact page turns it
 actions a reader can take, `mailto:` included, which `url()` leaves alone because it is not this site's
 link, and refuses a page with no way to reach anyone. `dist/404.html` is the page a host serves on a
 miss: one heading, one line, and the two actions the hero already offers, every link under the base
-because a miss answers at whatever depth was typed. Every page carries the shell - the site's name and
-the four links in a header, a main, and a footer holding the identity and the pitch - and every link in
+because a miss answers at whatever depth was typed. Every page carries the shell - a skip link before the
+header, the site's name and
+the four links in a header, a main, and a footer holding the identity and the pitch - and the navigation
+marks the route a reader is on, or the section a page belongs to, so where you are is announced rather than
+only coloured. Every link in
 it is built by `url()`, the stylesheet's included, so `node src/build.js --base /seven-lynx-dot-com/`
 writes the same tree with
 every link under that path: a GitHub project page is served from there until a `CNAME` names a domain,
