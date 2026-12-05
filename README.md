@@ -29,6 +29,10 @@ what was built, what a visitor can do with it, and where to go next.
   `/dir/` to their `index.html` and a miss to the site's own `404.html`. `--root` names the tree, `--port`
   the port (`0` for one the machine picks), and `--base` the path it is served from, so the deployed tree
   previews where it is served. It rebuilds nothing: the tree it serves is the one the build wrote.
+- `src/links.js` - the link check: `node src/links.js` resolves every `href`, every `src` and the one
+  `data-index` the search is fetched from against the files beside them, and names each link that lands on
+  nothing with one of four reasons. `--root` names the tree (`dist`), and `--base` and `--origin` are what
+  the build was told, so a page's links are checked at the address it will be served at.
 - `.github/workflows/` - the two gates. `test.yml` runs the suite on two platforms and two Node versions,
   and files an issue when `main` goes red; `pages.yml` is the deploy: a push to `main` builds `dist/` with
   both halves of the address and hands it to Pages, so `dist/` stays out of history and the artifact is
@@ -46,6 +50,7 @@ what was built, what a visitor can do with it, and where to go next.
 node src/build.js      # content/ -> dist/
 node src/build.js --base /seven-lynx-dot-com/ --origin https://seven-lynx.github.io   # the deployed tree
 npm test               # the suite
+node src/links.js      # every internal link in dist/ resolves
 node src/serve.js      # preview dist/ on a local port
 ```
 
@@ -98,7 +103,11 @@ so `--base /seven-lynx-dot-com/` previews the deployed tree where it answers; it
 wrote and rebuilds nothing. The push itself is `.github/workflows/pages.yml`, and it runs that same line -
 `npm ci`, then the build with `--base /seven-lynx-dot-com/ --origin https://seven-lynx.github.io`, then
 `dist/` uploaded as the Pages artifact and deployed - so the address this paragraph types is the address
-the workflow types. `npm test` is `node --test`, and it is green from the first commit.
+the workflow types. `node src/links.js` checks that tree: every `href`, every `src` and the one `data-index`
+the search is fetched from, resolved against the files beside them, with `--base` and `--origin` handed the
+same two values the build was told - so a link written for the root, a page the build did not write and a
+fragment that names no heading are caught before the host serves them, one line each, one of four reasons,
+and an exit code. `npm test` is `node --test`, and it is green from the first commit.
 
 ## The record
 

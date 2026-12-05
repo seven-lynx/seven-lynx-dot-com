@@ -629,8 +629,10 @@ build from versioned content: `content/projects/*.md` and `content/guides/*.md` 
   required, because the navigation links those four routes on every page of the site and a route that
   answers with a 404 is worse than a build that stops and names the directory or the file it could not
   read. A page the parser or the renderer refuses stops the build before any file is written, so a
-  failed build leaves `dist/` as it was rather than as half a site. `npm test` is `node --test`, so
-  every step in the plan proves itself with a test file.
+  failed build leaves `dist/` as it was rather than as half a site. The link check is not part of it:
+  `node src/links.js` reads the tree the build wrote and names every internal link that does not land, so
+  a link nobody can follow is a command's finding rather than a build that stops with eight files on
+  disk. `npm test` is `node --test`, so every step in the plan proves itself with a test file.
 
   Three of those files are `03-discovery/04`'s and they are conditional, because the reader they exist
   for cannot use them without a host: `dist/sitemap.xml`, `dist/feed.xml` and `dist/robots.txt`, built by
@@ -814,7 +816,20 @@ the origin in the same line as `--base`, which is the one thing that puts the si
 robots file on the site at all: a push to `main` builds those three into the artifact Pages serves, and a
 build told no origin - the preview's, and every local one - writes none of them and prints the line naming
 the flag.
-"Check links regularly" is `04-publishing/03`'s and is a check over `dist/`, not a sitemap.
+"Check links regularly" is `04-publishing/03`'s and it is a check over `dist/`, not over a sitemap:
+`node src/links.js` reads every page the build wrote and resolves each `href`, each `src` and the one
+`data-index` the Guides index fetches its search from against the files beside them. A value carrying a
+scheme, or starting with `//`, is somebody else's address and is left alone - the call `url()` makes when
+the page is rendered - while a path starting with `/` has to start with the prefix `url()` wrote, a
+relative one resolves against the page it is on, `/` and `/dir/` land on `index.html`, and a fragment has
+to name an `id` on the page it lands on. `--root` names the tree (`dist`), `--base` the path it was built
+under, `--origin` the host it was built for: with an origin the site's own absolute addresses are resolved
+after it is stripped - a canonical, a sitemap `<loc>`, a feed `<id>`, the `Sitemap:` line - and with no
+origin those three files are read against the host they name themselves, because the path is the part
+`--base` owns and the part that goes wrong. A break is one line and an exit code, and there are four
+reasons and no fifth: not under the base, no file in the tree, no id for the fragment, not a path.
+`test/links.test.js` builds one page of every type at the root, under `--base` and with `--origin`, and
+hands a hand-written tree each of the four breaks, so every reason is proved by the tree that earns it.
 
 ## 16. Roadmap
 
