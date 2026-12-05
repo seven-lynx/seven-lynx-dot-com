@@ -81,6 +81,16 @@ once: an index and a page both end in one, and `/404.html` is the name a static 
 miss. Nothing is hard-coded absolute, because the site answers under `/seven-lynx-dot-com/` until a
 `CNAME` names a domain.
 
+Three of those routes are not work, and `02-pages/05` built them. `/about/` and `/contact/` are
+`dist/about/index.html` and `dist/contact/index.html`, rendered from `content/about.md` and
+`content/contact.md` - the two content files that are the site rather than the work - and each page's
+`h1` is the word this section's navigation already prints for its route, so a link and the heading it
+leads to cannot disagree about what a place is called. `/404.html` is `renderNotFound`, a template
+because a miss has no file to read: its one `h1` reads `Page not found`, and the two actions it offers
+are section 6's own. It is served from the depth of the address that missed, which is the one place in
+the tree where a link written from the root would land in the wrong directory, so every link in it is
+built by `url()` like the rest.
+
 The individual guide and project pages should be useful landing pages in their own right, not just details available through the home page.
 
 ## 6. Home-page layout
@@ -139,10 +149,11 @@ because a small set is three - and `renderHomePage` joins them, with `node src/b
 page as `dist/index.html`. The closing block is one link to `/contact/`, which is the route the hero
 does not already offer, and the title is the site's one word rather than the site name twice.
 
-Part 4 is not among them. `content/site.md` carries no introduction for an about preview, and
-`/about/` has no words until `02-pages/05`, so the home page does not print the pitch a second time
-to fill the gap: `02-pages/05` owes the preview on the day the About page has something to preview.
-Until then a card carries the placeholder and no image, because `images.1` is `02-pages/03`'s.
+Part 4 is `02-pages/05`'s, and it closes the list: `renderAboutPreview` prints `content/about.md`'s
+`summary` under the word the navigation prints for `/about/`, and one link to the route labelled
+**More about me**. A preview and the page it previews quote one line, so the home page introduces that
+page rather than printing the pitch a second time to fill the gap, and all five parts of this section
+are now set.
 
 ## 7. Software portfolio
 
@@ -375,6 +386,23 @@ identity and the one-line pitch, the same two fields a project or a guide carrie
 that needs the site's name or its pitch reads them from there, so the words live in one place and
 `test/content.test.js` holds the plan and the README to it.
 
+### About and Contact fields
+
+`content/about.md` and `content/contact.md` are the two pages that are the site rather than the work,
+and they are pages like any other: `title`, `summary`, then the body under the fence as markdown,
+rendered by the same `renderBody` a project or a guide uses, so their `##` headings carry the `id`s a
+shared link lands on without the page asking for them.
+
+`title` is the word section 5's navigation prints for the route - `About` and `Contact` - and
+`test/content.test.js` holds the file to that one table, which `src/render.js` prints from, so the
+heading and the link cannot drift apart. `summary` is the one line the page's head carries and, for
+About, the line the home page's preview quotes.
+
+A contact page may also carry `links.email` and `links.github`, printed in that order as the actions a
+reader can take, and a contact page carrying neither is refused rather than rendered: a route whose
+whole purpose is to be reachable, with nothing to reach, is the placeholder the launch checklist rules
+out.
+
 ### Project fields
 
 Front matter is a flat `key: value` block between two `---` fences, with exactly three shapes
@@ -485,13 +513,15 @@ build from versioned content: `content/projects/*.md` and `content/guides/*.md` 
 - **Build:** `node src/build.js` reads `content/`, writes `dist/` and prints what it wrote:
   `dist/index.html` for the home page, `dist/work/index.html` for the Work index, one
   `dist/work/<slug>/index.html` per page in `content/projects/`, `dist/guides/index.html` for the
-  Guides index, one `dist/guides/<slug>/index.html` per page in `content/guides/`, and
-  `dist/images/` for every file in `content/images/`. `content/projects/` and `content/guides/` are
-  both required, because the navigation links both routes on every page of the site and a route that
-  answers with a 404 is worse than a build that stops and names the directory it could not read. A
-  page the parser or the renderer refuses stops the build before any file is written, so a failed
-  build leaves `dist/` as it was rather than as half a site. `npm test` is `node --test`, so every
-  step in the plan proves itself with a test file.
+  Guides index, one `dist/guides/<slug>/index.html` per page in `content/guides/`,
+  `dist/about/index.html` and `dist/contact/index.html` for the two prose pages, `dist/404.html` for
+  the page a host serves on a miss, and `dist/images/` for every file in `content/images/`.
+  `content/projects/`, `content/guides/`, `content/about.md` and `content/contact.md` are all
+  required, because the navigation links those four routes on every page of the site and a route that
+  answers with a 404 is worse than a build that stops and names the directory or the file it could not
+  read. A page the parser or the renderer refuses stops the build before any file is written, so a
+  failed build leaves `dist/` as it was rather than as half a site. `npm test` is `node --test`, so
+  every step in the plan proves itself with a test file.
 - **Presentation:** plain CSS with custom properties. No framework, no bundler, no utility
   classes. Page templates are functions in `src/render.js` that return strings, and the title a
   page prints is its own name and the site name, in that order, joined by ` - `: a tab names the
@@ -525,6 +555,9 @@ no client-side hydration - and each is named for what it renders.
 - `renderPrimaryNav`
 - `renderFooter`
 - `renderHero`
+- `renderAboutPreview`
+- `renderAboutPage`
+- `renderContactPage`
 - `renderProjectCard`
 - `renderGuideCard`
 - `renderStatusBadge`

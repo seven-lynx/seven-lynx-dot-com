@@ -20,6 +20,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { parseFrontMatter } from '../src/frontmatter.js';
+import { PRIMARY } from '../src/render.js';
 
 const SITE = readFileSync(new URL('../content/site.md', import.meta.url), 'utf8');
 const PLAN = readFileSync(new URL('../docs/plan.md', import.meta.url), 'utf8');
@@ -352,5 +353,77 @@ test('a date is YYYY-MM-DD, and a tag is one lowercase word', () => {
       );
     }
   }
+});
+
+
+// The two pages that are the site rather than the work (`02-pages/05`). Section 11 states a `title`, a
+// `summary` and the body under the fence, and one optional pair on the contact page. The `title` is the
+// word the navigation prints for the route, and the navigation is one table in `src/render.js`, so this
+// file reads that table instead of restating it: a heading and the link beside it cannot disagree.
+
+/** One prose page: where it is, the route it answers, its fields, and the body under the fence. */
+function prosePages() {
+  return [
+    { file: 'about.md', path: '/about/' },
+    { file: 'contact.md', path: '/contact/' },
+  ].map(({ file, path }) => {
+    const text = readFileSync(join(CONTENT, file), 'utf8');
+    return { file, path, text, fields: parseFrontMatter(text, { file: `content/${file}` }).fields };
+  });
+}
+
+test('the plan states what the two prose pages carry, and the pages carry it', () => {
+  assert.ok(
+    PLAN.includes('`content/about.md` and `content/contact.md` are the two pages that are the site rather than the work'),
+    'docs/plan.md never states what content/about.md and content/contact.md are, so their fields are a guess',
+  );
+  assert.ok(
+    PLAN.includes('A contact page may also carry `links.email` and `links.github`'),
+    'docs/plan.md never names the ways a contact page offers, and a page cannot carry a field the plan has not stated',
+  );
+  const named = ['title', 'summary', 'links.email', 'links.github'];
+  const pages = prosePages();
+  assert.equal(pages.length, 2, 'the two prose pages section 5 names are not two files');
+  for (const { file, path, text, fields } of pages) {
+    for (const key of ['title', 'summary']) {
+      assert.ok(
+        fields.get(key) !== undefined && fields.get(key) !== '',
+        `content/${file} carries no \`${key}:\`, and section 11 says the page carries it`,
+      );
+    }
+    const route = PRIMARY.find((row) => row.path === path);
+    assert.ok(route !== undefined, `src/render.js links no ${path}, so the page has no word to agree with`);
+    assert.equal(
+      fields.get('title'),
+      route.label,
+      `content/${file} is titled \`${fields.get('title')}\`, and the navigation prints \`${route.label}\` for ${path} - a heading and the link it leads from cannot disagree`,
+    );
+    assert.match(
+      fields.get('summary'),
+      /^[^.!?]+\.$/,
+      `the summary in content/${file} is not one sentence ending in a period`,
+    );
+    assert.ok(
+      fields.get('summary').length <= 120,
+      `the summary in content/${file} is ${fields.get('summary').length} characters, and a line is at most 120`,
+    );
+    for (const key of fields.keys()) {
+      assert.ok(
+        named.includes(key),
+        `content/${file} carries \`${key}:\`, and section 11 names no such field`,
+      );
+    }
+    assert.notEqual(
+      parseFrontMatter(text, { file: `content/${file}` }).body,
+      '',
+      `content/${file} is front matter and no body, so the page is a heading and nothing under it`,
+    );
+  }
+
+  const contact = pages.find(({ file }) => file === 'contact.md');
+  assert.ok(
+    ['links.email', 'links.github'].some((key) => contact.fields.get(key) !== undefined),
+    'content/contact.md carries neither way to get in touch, so /contact/ is a route with nothing behind it',
+  );
 });
 

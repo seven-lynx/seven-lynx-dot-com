@@ -22,10 +22,8 @@
 //
 // The home page is `renderHomePage`, and section 6 is what it prints: the hero (`renderHero`), the
 // featured strip (`renderProjectCard` over the pages carrying `featured: "true"`), the selected
-// guides (`renderGuideCard` over the featured ones and then the most recent) and one closing action.
-// Its fourth part, the About preview, is not here: `content/site.md` carries no introduction for it
-// and `/about/` has no words until `02-pages/05`, so the pitch is not printed twice on one page to
-// fill the gap.
+// guides (`renderGuideCard` over the featured ones and then the most recent), the about preview
+// (`renderAboutPreview`, quoting `content/about.md`) and one closing action.
 //
 // The Work index is `renderWorkPage`, and section 7 is what it prints: the route's own word as its one
 // `h1`, then every page in `content/projects/` as a card. The project page carries the frame section 7
@@ -38,6 +36,16 @@
 // the body, and the contents list section 8 asks a longer guide for - `renderTableOfContents`, over the
 // `##` headings `renderBody` collected while it rendered them, so a link in the list and the `id` on
 // the heading it names are one decision rather than two.
+//
+// The two pages that are the site rather than the work are `renderAboutPage` and `renderContactPage`,
+// and they read `content/about.md` and `content/contact.md` the way every other page is read: a title,
+// a summary, and a body that `renderBody` turns into the page's own prose, so its headings carry the
+// ids a shared link needs and no page invents a second renderer for markdown. `renderAboutPreview` is
+// section 6's fourth part - the about page's summary under the navigation's own word for the route,
+// and one link to it - so the home page introduces that page instead of printing the pitch twice.
+// `renderNotFound` is the one page with no file behind it, because a miss has none, and the two actions
+// it offers are section 6's own. A 404 is served from the depth of the address that missed, which is
+// why every link in it is built by `url()` like the rest, and nothing in it is written from the root.
 //
 // What is deliberately absent, and which step brings it. There is no stylesheet link: the CSS arrives
 // with `02-pages/06`, and the class names the chrome and the cards carry are what it is written
@@ -109,6 +117,9 @@ const WORK = PRIMARY.find(({ path }) => path === '/work/');
 
 /** The guides' own row, read the same way, so their index prints the word the navigation does. */
 const GUIDES = PRIMARY.find(({ path }) => path === '/guides/');
+
+/** The about page's row: its heading, its preview's heading and the preview's link all read it here. */
+const ABOUT = PRIMARY.find(({ path }) => path === '/about/');
 
 /**
  * One picture is two fields, `images.N.path` and `images.N.alt`, and this is the pair read together:
@@ -376,18 +387,53 @@ function selectedGuides(guides = []) {
   return orderedGuides(guides).slice(0, SELECTED);
 }
 
+/** The one link section 6's fourth part offers: the page the preview is a preview of. */
+const ABOUT_ACTION = 'More about me';
+
 /**
- * The home page as one document, or a `RenderError` naming what it could not print. `projects` and
- * `guides` are the pages the build read, in the order it read them; which of them are featured is
+ * Section 6's fourth part: a short introduction and a way to the full page. The introduction is
+ * `content/about.md`'s `summary`, so the preview and the page it previews cannot drift apart, and the
+ * heading is the word the navigation already prints for the route, which is the rule the two indexes
+ * follow for their `h1`. It prints no picture and no second link, because a preview that repeats the
+ * page is the page.
+ */
+export function renderAboutPreview({ about, base = ROOT } = {}) {
+  if (about?.file === undefined) {
+    throw new RenderError(
+      'renderAboutPreview: no about page was passed (content/about.md), and the preview quotes the line that page carries',
+    );
+  }
+  if (ABOUT === undefined) {
+    throw new RenderError('renderAboutPreview: PRIMARY no longer names /about/, and the preview links that route');
+  }
+  const summary = word(about, 'summary', 'the preview states the one line the page it previews does');
+  return [
+    '<section class="about-preview" aria-labelledby="about-title">',
+    `<h2 id="about-title">${escapeHtml(ABOUT.label)}</h2>`,
+    `<p class="summary">${escapeHtml(summary)}</p>`,
+    `<p class="actions"><a class="action" href="${escapeHtml(url(ABOUT.path, base))}">${escapeHtml(ABOUT_ACTION)}</a></p>`,
+    '</section>',
+  ].join('\n');
+}
+
+/**
+ * The home page as one document, or a `RenderError` naming what it could not print. `projects`,
+ * `guides` and `about` are the pages the build read - the work in the order it read it, the guides
+ * the page selects from, and the page section 6 ends on a preview of; which of the work is featured is
  * section 6's rule, so the selection happens here instead of in a directory listing.
  *
  * The title is the site's one word: section 12 joins a page's own name and the site name, and this
  * page's own name is the site name, so `seven-lynx - seven-lynx` would be that rule applied to a page
  * that has no other name.
  */
-export function renderHomePage({ site, projects = [], guides = [], base = ROOT } = {}) {
+export function renderHomePage({ site, projects = [], guides = [], about, base = ROOT } = {}) {
   if (site?.file === undefined) {
     throw new RenderError('renderHomePage: no site page was passed (content/site.md), and the home page prints the identity');
+  }
+  if (about?.file === undefined) {
+    throw new RenderError(
+      'renderHomePage: no about page was passed (content/about.md), and section 6 ends on a preview of it',
+    );
   }
   const siteTitle = word(site, 'title', 'no page title can carry the site name');
   const pitch = word(site, 'summary', 'the home page states the one line the site is');
@@ -427,6 +473,7 @@ export function renderHomePage({ site, projects = [], guides = [], base = ROOT }
     );
   }
   page.push(
+    renderAboutPreview({ about, base }),
     '<section class="closing">',
     `<p><a class="action" href="${escapeHtml(url(CLOSING.path, base))}">${escapeHtml(CLOSING.label)}</a></p>`,
     '</section>',
@@ -502,6 +549,16 @@ const PROJECT_LINKS = [
   { key: 'links.repository', label: 'Repository' },
   { key: 'links.documentation', label: 'Documentation' },
   { key: 'links.download', label: 'Download' },
+];
+
+/**
+ * The two ways a contact page offers to be reached, in the order section 11 names the fields. One
+ * table, so the word a page prints for `links.email` is decided once, and a key the file leaves out
+ * prints nothing rather than an action with no destination.
+ */
+const CONTACT_LINKS = [
+  { key: 'links.email', label: 'Email' },
+  { key: 'links.github', label: 'GitHub' },
 ];
 
 /**
@@ -764,3 +821,174 @@ export function renderGuidePage(guide, { site, base = ROOT } = {}) {
     '',
   ].join('\n');
 }
+
+/**
+ * The About page: section 5's third link as one document, and the words `content/about.md` wrote. The
+ * `h1` is the title the file carries - the same word the navigation prints for the route, which
+ * `test/content.test.js` holds the two to - the summary is the line the head carries and the home
+ * page's preview quotes, and the body is markdown through `renderBody`, so its `##` headings carry the
+ * `id`s a shared link needs even though this page prints no contents list.
+ *
+ * It reads no `featured`, no `tags` and no pictures, because section 5 asks About for background,
+ * interests and working principles: a page that borrowed a card's fields to look like work is a page
+ * that says nothing about the person who wrote it.
+ */
+export function renderAboutPage(about, { site, base = ROOT } = {}) {
+  if (about?.file === undefined) {
+    throw new RenderError('renderAboutPage: the about page carries no `file`, and a refusal has to say where to fix it');
+  }
+  if (site?.file === undefined) {
+    throw new RenderError('renderAboutPage: no site page was passed (content/site.md), and the title carries the site name');
+  }
+  const title = word(about, 'title', 'the page has no name to print at its top');
+  const summary = word(about, 'summary', 'the page states no introduction');
+  const siteTitle = word(site, 'title', 'no page title can carry the site name');
+  const { html } = renderBody(about);
+
+  const article = [
+    '<article class="about">',
+    '<header>',
+    `<h1>${escapeHtml(title)}</h1>`,
+    `<p class="summary">${escapeHtml(summary)}</p>`,
+    '</header>',
+  ];
+  if (html !== '') article.push('<div class="body">', html, '</div>');
+  article.push('</article>');
+
+  return [
+    '<!doctype html>',
+    '<html lang="en">',
+    '<head>',
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    `<title>${escapeHtml(title)} - ${escapeHtml(siteTitle)}</title>`,
+    `<meta name="description" content="${escapeHtml(summary)}">`,
+    '</head>',
+    '<body>',
+    renderHeader({ site, base }),
+    '<main>',
+    ...article,
+    '</main>',
+    renderFooter({ site }),
+    '</body>',
+    '</html>',
+    '',
+  ].join('\n');
+}
+
+
+/**
+ * The Contact page: section 5's fourth link, and section 2's "a straightforward way to get in touch".
+ * The `links.*` the file carries become the page's actions in the order section 11 names them, and a
+ * page carrying neither key is refused rather than printed, because a route whose whole purpose is to
+ * be reachable with nothing to reach is the placeholder the launch checklist rules out.
+ *
+ * The words around those actions are the file's: a template that invented a channel would offer an
+ * address nobody can write to.
+ */
+export function renderContactPage(contact, { site, base = ROOT } = {}) {
+  if (contact?.file === undefined) {
+    throw new RenderError('renderContactPage: the contact page carries no `file`, and a refusal has to say where to fix it');
+  }
+  if (site?.file === undefined) {
+    throw new RenderError('renderContactPage: no site page was passed (content/site.md), and the title carries the site name');
+  }
+  const title = word(contact, 'title', 'the page has no name to print at its top');
+  const summary = word(contact, 'summary', 'the page states no introduction');
+  const siteTitle = word(site, 'title', 'no page title can carry the site name');
+  const actions = CONTACT_LINKS.filter(({ key }) => {
+    const value = contact.fields?.get(key);
+    return typeof value === 'string' && value !== '';
+  }).map(
+    ({ key, label }) =>
+      `<a class="link" href="${escapeHtml(url(contact.fields.get(key), base))}">${escapeHtml(label)}</a>`,
+  );
+  if (actions.length === 0) {
+    throw new RenderError(
+      `${contact.file}: carries no \`links.email:\` and no \`links.github:\`, and a contact page with no way to reach anyone is a page a reader cannot act on`,
+    );
+  }
+  const { html } = renderBody(contact);
+
+  const article = [
+    '<article class="contact">',
+    '<header>',
+    `<h1>${escapeHtml(title)}</h1>`,
+    `<p class="summary">${escapeHtml(summary)}</p>`,
+    `<p class="links">${actions.join('')}</p>`,
+    '</header>',
+  ];
+  if (html !== '') article.push('<div class="body">', html, '</div>');
+  article.push('</article>');
+
+  return [
+    '<!doctype html>',
+    '<html lang="en">',
+    '<head>',
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    `<title>${escapeHtml(title)} - ${escapeHtml(siteTitle)}</title>`,
+    `<meta name="description" content="${escapeHtml(summary)}">`,
+    '</head>',
+    '<body>',
+    renderHeader({ site, base }),
+    '<main>',
+    ...article,
+    '</main>',
+    renderFooter({ site }),
+    '</body>',
+    '</html>',
+    '',
+  ].join('\n');
+}
+
+
+/** The one line the not-found page prints, and the description its head carries: one sentence, and true. */
+const NOT_FOUND =
+  'That address does not match a page on this site, and the work and the guides are one click away.';
+
+/**
+ * The page a host serves on a miss (`/404.html`, section 5), which is section 15's "useful not-found
+ * page". It reads no content file, because a miss has none, and the two actions it offers are section
+ * 6's own - the hero's, in its order - so the words a visitor meets here are words the design already
+ * named rather than a third set invented for one page.
+ *
+ * Every link in it is built by `url()`, which matters more here than anywhere else in the tree: a 404
+ * is served from the depth of the address that missed, so a path written from the root would be
+ * relative to whatever the visitor happened to type.
+ */
+export function renderNotFound({ site, base = ROOT } = {}) {
+  if (site?.file === undefined) {
+    throw new RenderError('renderNotFound: no site page was passed (content/site.md), and the title carries the site name');
+  }
+  const siteTitle = word(site, 'title', 'no page title can carry the site name');
+  const actions = ACTIONS.map(
+    ({ label, path }) => `<a class="action" href="${escapeHtml(url(path, base))}">${escapeHtml(label)}</a>`,
+  );
+  return [
+    '<!doctype html>',
+    '<html lang="en">',
+    '<head>',
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    `<title>Page not found - ${escapeHtml(siteTitle)}</title>`,
+    `<meta name="description" content="${escapeHtml(NOT_FOUND)}">`,
+    '</head>',
+    '<body>',
+    renderHeader({ site, base }),
+    '<main>',
+    '<article class="not-found">',
+    '<header>',
+    '<h1>Page not found</h1>',
+    `<p class="summary">${escapeHtml(NOT_FOUND)}</p>`,
+    `<p class="actions">${actions.join('')}</p>`,
+    '</header>',
+    '</article>',
+    '</main>',
+    renderFooter({ site }),
+    '</body>',
+    '</html>',
+    '',
+  ].join('\n');
+}
+

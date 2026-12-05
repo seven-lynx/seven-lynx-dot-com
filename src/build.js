@@ -6,12 +6,15 @@
 // `renderHomePage`; `dist/work/index.html`, the Work index, rendered by `renderWorkPage`; one
 // `dist/work/<slug>/index.html` per page in `content/projects/`, rendered by `renderProjectPage`;
 // `dist/guides/index.html`, the Guides index, rendered by `renderGuidesPage`; one
-// `dist/guides/<slug>/index.html` per page in `content/guides/`, rendered by `renderGuidePage`; and
-// `dist/images/`, copied from `content/images/`, because a figure whose `src` names a file the site
-// does not serve is a picture that 404s. Both directories are required: the navigation links `/work/`
-// and `/guides/` on every page, and a route that answers with a 404 is worse than a build that stops
-// and says which directory is missing. The about page and the 404 arrive with `02-pages/05`, and the
-// stylesheet with `02-pages/06`.
+// `dist/guides/<slug>/index.html` per page in `content/guides/`, rendered by `renderGuidePage`;
+// `dist/about/index.html` and `dist/contact/index.html`, rendered by `renderAboutPage` and
+// `renderContactPage` from the two content files that are the site rather than the work;
+// `dist/404.html`, rendered by `renderNotFound`, one file at the root because that is the name a static
+// host serves for a miss; and `dist/images/`, copied from `content/images/`, because a figure whose
+// `src` names a file the site does not serve is a picture that 404s. Every route the navigation links
+// is required - `content/projects/`, `content/guides/`, `content/about.md` and `content/contact.md` -
+// because a route that answers with a 404 is worse than a build that stops and says which path is
+// missing. The stylesheet arrives with `02-pages/06`.
 // Every page carries the shell - a header, a main and a footer - and every link in it is built by
 // `url()`, so `--base` is the one thing that moves them all: `node src/build.js` at the root, and
 // `node src/build.js --base /seven-lynx-dot-com/` for a project page on GitHub Pages.
@@ -27,7 +30,16 @@ import { dirname, join, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { parseFrontMatter } from './frontmatter.js';
-import { renderGuidePage, renderGuidesPage, renderHomePage, renderProjectPage, renderWorkPage } from './render.js';
+import {
+  renderAboutPage,
+  renderContactPage,
+  renderGuidePage,
+  renderGuidesPage,
+  renderHomePage,
+  renderNotFound,
+  renderProjectPage,
+  renderWorkPage,
+} from './render.js';
 
 /** The site's own page, which every page title carries the name of. */
 const SITE = 'site.md';
@@ -40,6 +52,12 @@ const GUIDES = 'guides';
 
 /** The directory a page's `images.N.path` names, copied out with the pages so the figures resolve. */
 const IMAGES = 'images';
+
+/** Section 5's third route: one page rather than a directory of work, and a file the build requires. */
+const ABOUT = 'about.md';
+
+/** Section 5's fourth route, required for the same reason: the navigation links it on every page. */
+const CONTACT = 'contact.md';
 
 /** A tree the build cannot work from: no site page, or no work to write. */
 export class BuildError extends Error {
@@ -72,6 +90,19 @@ function readPage(path) {
 }
 
 /**
+ * One page that is the site rather than the work: `content/about.md` and `content/contact.md`. The
+ * navigation links both routes on every page of the site, so a tree without one is refused by the path
+ * that is missing instead of built into a site whose About link is a 404 the design never planned.
+ */
+function single(contentRoot, name) {
+  const path = join(contentRoot, name);
+  if (!existsSync(path)) {
+    throw new BuildError(`${slash(path)}: is not there, and the navigation links its route on every page`);
+  }
+  return readPage(path);
+}
+
+/**
  * `content/` into `dist/`: the home page, the Work index and the project pages, then the Guides index
  * and the guide pages, and the paths written in the order they were written. Every page is rendered
  * before the first file is written, so a refusal costs nothing on disk. `base` is the path the site is
@@ -80,7 +111,9 @@ function readPage(path) {
  * Neither directory is optional. The Work index is every page in `content/projects/` and the Guides
  * index every page in `content/guides/`, the navigation links both routes on every page of the site,
  * and a route that answers with a 404 is worse than a build that stops and names the directory it could
- * not read.
+ * not read. `content/about.md` and `content/contact.md` are required the same way, by the file that is
+ * missing rather than by a directory, and `/404.html` is written last among the pages because it is the
+ * one route with no content behind it.
  */
 export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/' } = {}) {
   const sitePath = join(contentRoot, SITE);
@@ -88,6 +121,8 @@ export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/
     throw new BuildError(`${slash(sitePath)}: is not there, and no page title can carry the site name`);
   }
   const site = readPage(sitePath);
+  const about = single(contentRoot, ABOUT);
+  const contact = single(contentRoot, CONTACT);
 
   const projects = pages(contentRoot, PROJECTS).map(({ slug, path }) => ({ slug, page: readPage(path) }));
   const guides = pages(contentRoot, GUIDES).map(({ slug, path }) => ({ slug, page: readPage(path) }));
@@ -95,7 +130,13 @@ export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/
   const rendered = [
     {
       out: join(outRoot, 'index.html'),
-      html: renderHomePage({ site, projects: projects.map(({ page }) => page), guides: guides.map(({ page }) => page), base }),
+      html: renderHomePage({
+        site,
+        projects: projects.map(({ page }) => page),
+        guides: guides.map(({ page }) => page),
+        about,
+        base,
+      }),
     },
     {
       out: join(outRoot, 'work', 'index.html'),
@@ -113,6 +154,18 @@ export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/
       out: join(outRoot, 'guides', slug, 'index.html'),
       html: renderGuidePage(page, { site, base }),
     })),
+    {
+      out: join(outRoot, 'about', 'index.html'),
+      html: renderAboutPage(about, { site, base }),
+    },
+    {
+      out: join(outRoot, 'contact', 'index.html'),
+      html: renderContactPage(contact, { site, base }),
+    },
+    {
+      out: join(outRoot, '404.html'),
+      html: renderNotFound({ site, base }),
+    },
   ];
 
   for (const { out, html } of rendered) {

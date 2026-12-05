@@ -21,6 +21,9 @@ import { parseFrontMatter } from '../src/frontmatter.js';
 import {
   PRIMARY,
   RenderError,
+  renderAboutPage,
+  renderAboutPreview,
+  renderContactPage,
   renderFooter,
   renderGuideCard,
   renderGuidePage,
@@ -29,6 +32,7 @@ import {
   renderHero,
   renderHomePage,
   renderImageFigure,
+  renderNotFound,
   renderPrimaryNav,
   renderProjectCard,
   renderProjectPage,
@@ -52,6 +56,54 @@ const ROUTES = PLAN.slice(PLAN.indexOf('### Suggested routes'), PLAN.indexOf('##
 
 /** The path the site is served under until a `CNAME` names a domain. */
 const BASE = '/seven-lynx-dot-com/';
+
+/**
+ * The two pages that are the site rather than the work (`02-pages/05`). They are fixtures like every
+ * page here - a string handed to the parser - and they sit beside `SITE` because the home page quotes
+ * the about page's summary in section 6's fourth part.
+ */
+const ABOUT = {
+  file: 'content/about.md',
+  ...parseFrontMatter(
+    [
+      '---',
+      'title: "About"',
+      'summary: "I build small, self-hosted tools and write down what it took to make them work."',
+      '---',
+      '',
+      '## What I build',
+      '',
+      'Tools I want to use and cannot buy.',
+      '',
+      '## How I work',
+      '',
+      'Plain markdown and one pinned dependency.',
+      '',
+    ].join('\n'),
+    { file: 'content/about.md' },
+  ),
+};
+
+/** The contact page, carrying both ways section 11 names, so a page with one can be told from it. */
+const CONTACT = {
+  file: 'content/contact.md',
+  ...parseFrontMatter(
+    [
+      '---',
+      'title: "Contact"',
+      'summary: "Email is the fastest way to reach me; GitHub is where the work and its issues are."',
+      'links.email: "mailto:seven@example.com"',
+      'links.github: "https://github.com/seven-lynx"',
+      '---',
+      '',
+      '## Email',
+      '',
+      'Write to the address above.',
+      '',
+    ].join('\n'),
+    { file: 'content/contact.md' },
+  ),
+};
 
 /** The site's own page: the identity and the pitch, which the chrome prints and the footer restates. */
 const SITE = {
@@ -289,11 +341,12 @@ const OLDER = guidePage('one-step-one-commit', {
 const NEWER = guidePage('a-guide-that-is-newer', { title: '"A guide that is newer"', published: '"2026-12-04"' });
 
 /** The home page at the root, and the same page under the path a deployed site is served from. */
-const HOME = renderHomePage({ site: SITE, projects: [HOUNDMIND, ROAM, SKYHOOK], guides: [NEWER, OLDER] });
+const HOME = renderHomePage({ site: SITE, projects: [HOUNDMIND, ROAM, SKYHOOK], guides: [NEWER, OLDER], about: ABOUT });
 const HOME_SERVED = renderHomePage({
   site: SITE,
   projects: [HOUNDMIND, ROAM, SKYHOOK],
   guides: [NEWER, OLDER],
+  about: ABOUT,
   base: BASE,
 });
 
@@ -379,7 +432,7 @@ test('the selected guides are the featured ones first, then the newest, three at
   const four = [1, 2, 3, 4].map((day) =>
     guidePage(`guide-${day}`, { title: `"Guide ${day}"`, published: `"2026-12-0${day}"` }),
   );
-  const home = renderHomePage({ site: SITE, projects: [HOUNDMIND], guides: four });
+  const home = renderHomePage({ site: SITE, projects: [HOUNDMIND], guides: four, about: ABOUT });
   assert.equal(
     [...home.matchAll(/<article class="guide-card">/g)].length,
     3,
@@ -392,7 +445,7 @@ test('the selected guides are the featured ones first, then the newest, three at
 });
 
 test('a site with no guide prints no guides block, and still ends on its one next step', () => {
-  const home = renderHomePage({ site: SITE, projects: [HOUNDMIND] });
+  const home = renderHomePage({ site: SITE, projects: [HOUNDMIND], about: ABOUT });
   assert.ok(
     !home.includes('Selected guides'),
     'the block is printed with nothing in it, which is an empty box a reader scrolls past',
@@ -439,6 +492,7 @@ test('every link on the home page is built under the base', () => {
       `${BASE}work/skyhook/`,
       `${BASE}guides/one-step-one-commit/`,
       `${BASE}guides/a-guide-that-is-newer/`,
+      `${BASE}about/`,
       `${BASE}contact/`,
     ],
     'a link on the home page is not built by url(), so it is a path that breaks on the first deploy',
@@ -457,6 +511,7 @@ test('every link on the home page is built under the base', () => {
       '/work/skyhook/',
       '/guides/one-step-one-commit/',
       '/guides/a-guide-that-is-newer/',
+      '/about/',
       '/contact/',
     ],
     'at the root the same links are written from `/`, and nothing else is printed',
@@ -467,6 +522,7 @@ test('a card prints a title that is markup as text', () => {
   const home = renderHomePage({
     site: SITE,
     projects: [projectPage('x', { title: '"<script>alert(1)</script>"', featured: '"true"' })],
+    about: ABOUT,
   });
   assert.ok(
     home.includes('<h3><a href="/work/x/">&lt;script&gt;alert(1)&lt;/script&gt;</a></h3>'),
@@ -488,13 +544,21 @@ function cardRefusal(render, page) {
 
 test('the home page and its cards refuse what they cannot print', () => {
   assert.throws(
-    () => renderHomePage({ site: SITE, projects: [ROAM] }),
+    () => renderHomePage({ site: SITE, projects: [ROAM], about: ABOUT }),
     {
       name: 'RenderError',
       message:
         'renderHomePage: no page in content/projects/ carries `featured: "true"`, and section 6 shows one to three of them',
     },
     'a tree with nothing featured printed a strip with nothing in it',
+  );
+  assert.throws(
+    () => renderHomePage({ site: SITE, projects: [HOUNDMIND] }),
+    {
+      name: 'RenderError',
+      message: 'renderHomePage: no about page was passed (content/about.md), and section 6 ends on a preview of it',
+    },
+    'a tree with no about page printed four of section 6s five parts and said nothing',
   );
   assert.throws(
     () => renderHomePage({ projects: [HOUNDMIND] }),
@@ -974,6 +1038,219 @@ test('renderTableOfContents is the landmark section 8 asks for, and it refuses a
       message: 'renderTableOfContents: no section was passed, and a contents list of nothing is an empty box a reader scrolls past',
     },
     'a contents list of nothing printed an empty box a reader scrolls past',
+  );
+});
+
+
+// The About page, the Contact page and the not-found page (`02-pages/05`). Section 5 is the design:
+// two routes that are the site rather than the work, and a real 404 for a host to serve on a miss.
+// Section 6's fourth part arrives with them - the preview the home page owed until this step - so the
+// page that has something to preview and the preview of it are held in one place. The fixtures above
+// are the parser's output, so a page held here is the page the build writes.
+
+/** The About page at the root, and the same page under the path a deployed site is served from. */
+const ABOUT_PAGE = renderAboutPage(ABOUT, { site: SITE });
+const ABOUT_SERVED = renderAboutPage(ABOUT, { site: SITE, base: BASE });
+
+test('the About page is the words its file carries, with an id on every heading a link can land on', () => {
+  assert.match(ABOUT_PAGE, /^<!doctype html>\n<html lang="en">\n/, 'the page does not open on its doctype and language');
+  assert.ok(ABOUT_PAGE.includes('<title>About - seven-lynx</title>'), 'the title is not the page name and the site name');
+  assert.ok(
+    ABOUT_PAGE.includes(
+      '<meta name="description" content="I build small, self-hosted tools and write down what it took to make them work.">',
+    ),
+    'the page carries no description of its own, so a search result prints its URL',
+  );
+  assert.ok(ABOUT_PAGE.includes('<h1>About</h1>'), 'the page does not print the title the file carries');
+  assert.equal([...ABOUT_PAGE.matchAll(/<h1\b/g)].length, 1, 'the page prints two h1s, so its outline has two tops');
+  assert.ok(
+    ABOUT_PAGE.includes('<h2 id="what-i-build">What I build</h2>'),
+    'a body heading lost the id a shared link lands on, and marked emits none',
+  );
+  assert.ok(ABOUT_PAGE.includes('<div class="body">'), 'the body is not rendered under the header');
+  const order = ['<header class="site-header">', '<main>', '</main>', '<footer class="site-footer">'];
+  const positions = order.map((part) => ABOUT_PAGE.indexOf(part));
+  assert.ok(!positions.includes(-1), 'a landmark is missing, so the About page is not the shell every page is');
+  assert.deepEqual(
+    [...positions].sort((a, b) => a - b),
+    positions,
+    'the page prints its header, main and footer out of order, so the tab order is not the reading order',
+  );
+});
+
+test('the About preview is section 6s fourth part, between the guides and the closing action', () => {
+  assert.ok(
+    PLAN.includes('Use a short introduction and link to the full About page.'),
+    'section 6 no longer asks the home page for a preview of the About page, so the block has no design behind it',
+  );
+  assert.ok(
+    PLAN.includes('**More about me**'),
+    'the preview links the route with a word section 6 does not name, so the block invented its own copy',
+  );
+  assert.ok(
+    HOME.includes('<section class="about-preview" aria-labelledby="about-title">'),
+    'the home page prints four of section 6s five parts, so /about/ is reachable only from the header',
+  );
+  const about = PRIMARY.find(({ path }) => path === '/about/');
+  assert.ok(
+    HOME.includes(`<h2 id="about-title">${about.label}</h2>`),
+    'the preview heads itself with a word of its own instead of the one the navigation prints for the route',
+  );
+  assert.ok(
+    HOME.includes('<p class="summary">I build small, self-hosted tools and write down what it took to make them work.</p>'),
+    'the preview does not quote the line content/about.md carries, so it is a second introduction to keep in step',
+  );
+  assert.ok(
+    HOME.includes('<a class="action" href="/about/">More about me</a>'),
+    'the preview links no page, so it is a paragraph rather than a preview',
+  );
+  assert.ok(
+    HOME.indexOf('guides-title') < HOME.indexOf('about-title') &&
+      HOME.indexOf('about-title') < HOME.indexOf('<section class="closing">'),
+    'the preview is not the fourth of section 6s five parts, in the order the section states them',
+  );
+  assert.throws(
+    () => renderAboutPreview({}),
+    {
+      name: 'RenderError',
+      message:
+        'renderAboutPreview: no about page was passed (content/about.md), and the preview quotes the line that page carries',
+    },
+    'a preview with nothing to quote printed an empty block',
+  );
+});
+
+
+/** The Contact page at the root and under the base, and the not-found page rendered the same two ways. */
+const CONTACT_PAGE = renderContactPage(CONTACT, { site: SITE });
+const CONTACT_SERVED = renderContactPage(CONTACT, { site: SITE, base: BASE });
+const NOT_FOUND = renderNotFound({ site: SITE });
+const NOT_FOUND_SERVED = renderNotFound({ site: SITE, base: BASE });
+
+test('the Contact page prints the ways to get in touch its file carries, in section 11s order', () => {
+  assert.ok(CONTACT_PAGE.includes('<title>Contact - seven-lynx</title>'), 'the title is not the page name and the site name');
+  assert.ok(CONTACT_PAGE.includes('<h1>Contact</h1>'), 'the page does not print the title the file carries');
+  assert.equal([...CONTACT_PAGE.matchAll(/<h1\b/g)].length, 1, 'the page prints two h1s, so its outline has two tops');
+  assert.ok(
+    CONTACT_PAGE.includes(
+      '<p class="links"><a class="link" href="mailto:seven@example.com">Email</a><a class="link" href="https://github.com/seven-lynx">GitHub</a></p>',
+    ),
+    'the page does not print the channels its file carries, in the order section 11 names them',
+  );
+  for (const key of ['links.email', 'links.github']) {
+    assert.ok(PLAN.includes(`\`${key}\``), `the page prints a label for ${key}, and section 11 names no such field`);
+  }
+  assert.ok(
+    CONTACT_PAGE.includes('<h2 id="email">Email</h2>'),
+    'the body is not rendered, so the words the file wrote are a template`s problem instead of the writer`s',
+  );
+
+  const fields = new Map(CONTACT.fields);
+  fields.delete('links.github');
+  const emailOnly = renderContactPage({ ...CONTACT, fields }, { site: SITE });
+  assert.ok(emailOnly.includes('<a class="link" href="mailto:seven@example.com">Email</a>'), 'a channel the file carries did not print');
+  assert.ok(
+    !emailOnly.includes('<a class="link" href="https://github.com/seven-lynx">GitHub</a>'),
+    'a channel the file does not carry is printed, so the template invented a way to get in touch',
+  );
+});
+
+test('a contact page with nothing to reach is refused by file and key', () => {
+  const bare = new Map(CONTACT.fields);
+  bare.delete('links.email');
+  bare.delete('links.github');
+  assert.equal(
+    pageRefusal(renderContactPage, { ...CONTACT, fields: bare }),
+    'content/contact.md: carries no `links.email:` and no `links.github:`, and a contact page with no way to reach anyone is a page a reader cannot act on',
+    'a contact route with nothing behind it shipped as a page, and the launch checklist rules that out',
+  );
+});
+
+test('the not-found page is the shell, one line, and the two actions section 6 names', () => {
+  assert.ok(NOT_FOUND.includes('<title>Page not found - seven-lynx</title>'), 'the title is not the page name and the site name');
+  assert.ok(NOT_FOUND.includes('<h1>Page not found</h1>'), 'the page prints no heading, so a reader meets a miss with nothing naming it');
+  assert.equal([...NOT_FOUND.matchAll(/<h1\b/g)].length, 1, 'the page prints two h1s, so its outline has two tops');
+  const actions = (html) =>
+    [...html.matchAll(/<a class="action" href="([^"]+)">([^<]+)<\/a>/g)].map(([, href, label]) => ({ href, label }));
+  assert.deepEqual(
+    actions(NOT_FOUND),
+    actions(renderHero({ site: SITE })),
+    'the 404 offers actions of its own instead of section 6s two, so a miss sends a reader somewhere the design never named',
+  );
+  const order = ['<header class="site-header">', '<main>', '</main>', '<footer class="site-footer">'];
+  const positions = order.map((part) => NOT_FOUND.indexOf(part));
+  assert.ok(!positions.includes(-1), 'a landmark is missing, so a visitor who missed a page also lost the way back');
+});
+
+
+test('every link on the About, Contact and not-found pages is built under the base, and an address is not', () => {
+  assert.deepEqual(
+    links(ABOUT_SERVED),
+    [BASE, `${BASE}work/`, `${BASE}guides/`, `${BASE}about/`, `${BASE}contact/`],
+    'a link on the About page is not built by url(), so it is a path that breaks on the first deploy',
+  );
+  assert.deepEqual(
+    links(CONTACT_SERVED),
+    [
+      BASE,
+      `${BASE}work/`,
+      `${BASE}guides/`,
+      `${BASE}about/`,
+      `${BASE}contact/`,
+      'mailto:seven@example.com',
+      'https://github.com/seven-lynx',
+    ],
+    'the page put the base in front of an address, so a mailto: link points at a directory on this site',
+  );
+  assert.deepEqual(
+    links(NOT_FOUND_SERVED),
+    [BASE, `${BASE}work/`, `${BASE}guides/`, `${BASE}about/`, `${BASE}contact/`, `${BASE}work/`, `${BASE}guides/`],
+    'a link on the 404 is written from the root, and a 404 is served from whatever depth missed',
+  );
+});
+
+test('the prose pages print a field as text, and refuse a page they cannot name', () => {
+  const fields = new Map(ABOUT.fields);
+  fields.set('title', '<script>alert(1)</script>');
+  const about = renderAboutPage({ ...ABOUT, fields }, { site: SITE });
+  assert.ok(about.includes('<h1>&lt;script&gt;alert(1)&lt;/script&gt;</h1>'), 'a field is text, so a `<` in it is printed and not parsed');
+  assert.ok(!about.includes('<script>alert(1)</script>'), 'an about title reached the page as markup');
+
+  for (const [render, message] of [
+    [renderAboutPage, 'renderAboutPage: the about page carries no `file`, and a refusal has to say where to fix it'],
+    [renderContactPage, 'renderContactPage: the contact page carries no `file`, and a refusal has to say where to fix it'],
+  ]) {
+    assert.throws(() => render({}), { name: 'RenderError', message }, 'a page refused without saying where to fix it');
+  }
+  for (const [render, page, message] of [
+    [
+      renderAboutPage,
+      ABOUT,
+      'renderAboutPage: no site page was passed (content/site.md), and the title carries the site name',
+    ],
+    [
+      renderContactPage,
+      CONTACT,
+      'renderContactPage: no site page was passed (content/site.md), and the title carries the site name',
+    ],
+  ]) {
+    assert.throws(() => render(page), { name: 'RenderError', message }, 'a page printed a title with no site name in it');
+  }
+  assert.throws(
+    () => renderNotFound({}),
+    {
+      name: 'RenderError',
+      message: 'renderNotFound: no site page was passed (content/site.md), and the title carries the site name',
+    },
+    'the 404 printed a title with no site name in it',
+  );
+
+  const noSummary = new Map(CONTACT.fields);
+  noSummary.delete('summary');
+  assert.equal(
+    pageRefusal(renderContactPage, { ...CONTACT, fields: noSummary }),
+    'content/contact.md: carries no `summary:`, and the page states no introduction',
+    'a page that cannot print its introduction printed the rest of itself instead',
   );
 });
 
