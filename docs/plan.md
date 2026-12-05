@@ -720,6 +720,13 @@ build from versioned content: `content/projects/*.md` and `content/guides/*.md` 
   It binds `127.0.0.1` and has no flag that widens it, its responses are `no-store`, and it rebuilds
   nothing and watches nothing: what it serves is the tree `node src/build.js` wrote.
 
+  Every action those workflows use is pinned at or above the major that targets the Node 24 runtime,
+  because an action left on Node 20 is a deprecation the runner annotates on every run and then stops
+  running: `checkout@v5`, `setup-node@v5` and `upload-pages-artifact@v5` are the first of each whose
+  `action.yml` reads `using: node24` - the last is composite, so the runtime that warns is the
+  `upload-artifact` it wraps - read on 2026-12-05, and `test/publish.test.js` holds the floor, so the next
+  pin is read against a number rather than a memory.
+
 The deploy has run once, and the run is the evidence that bullet was missing. `07-deploy` pushed `main` at
 `b1da067` on 2026-12-05; `pages.yml` built and deployed it as run 47534086619 - build 14s, deploy 8s, both
 jobs green - and the artifact answers at `https://seven-lynx.github.io/seven-lynx-dot-com/`, which is the

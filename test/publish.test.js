@@ -42,6 +42,25 @@ const NO_ORIGIN =
 /** The deploy, read as text: the one file in the tree that passes `--origin`, because it is the one with a host. */
 const PAGES = new URL('../.github/workflows/pages.yml', import.meta.url);
 
+/** Every workflow the repository runs, read as text, because a runtime is a fact about all of them at once. */
+const WORKFLOWS = ['pages.yml', 'test.yml'].map((name) => ({
+  name: `.github/workflows/${name}`,
+  text: readFileSync(new URL(`../.github/workflows/${name}`, import.meta.url), 'utf8'),
+}));
+
+/**
+ * The first major of each action whose `action.yml` reads `using: node24`, read on 2026-12-05, because a
+ * Node 20 action is a deprecation the runner annotates on every run and then stops running: the annotation
+ * is issue #6, and a pin below its floor is the defect that filed it. `upload-pages-artifact` is composite
+ * and has no runtime of its own, so `@v5` is the major that wraps an `upload-artifact` at `node24`.
+ */
+const NODE24_FLOOR = {
+  'actions/checkout': 5,
+  'actions/setup-node': 5,
+  'actions/upload-pages-artifact': 5,
+  'actions/deploy-pages': 5,
+};
+
 /** One page as the parser reads it: front matter, a blank line, the body. */
 function page(fields, body = '') {
   const lines = ['---', ...fields.map(([key, value]) => `${key}: ${value}`), '---'];
@@ -479,5 +498,29 @@ test('the Pages workflow builds dist at the address the site answers at, and nev
       !workflow.includes(forbidden),
       `the workflow runs \`${forbidden}\`, and dist/ is the output of a command rather than a source`,
     );
+  }
+});
+
+test('every action a workflow runs targets a runtime GitHub still runs', () => {
+  for (const { name, text } of WORKFLOWS) {
+    const used = [...text.matchAll(/uses:\s*(\S+)@(\S+)/g)].map(([, action, version]) => ({ action, version }));
+    assert.notEqual(used.length, 0, `${name}: no \`uses:\` line, so the file says nothing about what it runs`);
+    for (const { action, version } of used) {
+      const floor = NODE24_FLOOR[action];
+      const major = Number(/^v(\d+)$/.exec(version)?.[1]);
+      assert.notEqual(
+        floor,
+        undefined,
+        `${name} runs \`${action}\`, which this test has no runtime for - read its \`action.yml\` \`using:\` field and add its floor`,
+      );
+      assert.ok(
+        Number.isInteger(major),
+        `${name} runs \`${action}@${version}\`, which is not a \`v<major>\` pin, so nobody reading the file knows what runtime it asks for`,
+      );
+      assert.ok(
+        major >= floor,
+        `${name} runs \`${action}@${version}\` on the Node 20 runtime the runner annotates, where \`@v${floor}\` is the first major that targets Node 24 (issue #6)`,
+      );
+    }
   }
 });
