@@ -38,7 +38,9 @@ node src/serve.js      # preview dist/ on a local port
 for every page in `content/projects/`, then `dist/guides/index.html` and
 `dist/guides/<slug>/index.html` for every page in `content/guides/`, then `dist/about/index.html` and
 `dist/contact/index.html` from the two content files that are the site rather than the work, then
-`dist/404.html`, writes `dist/styles.css` from `src/styles.css`, copies `content/images/` to
+`dist/404.html`, then `dist/search-index.json` - one entry per page, carrying its title, its summary,
+its tags, its body's words with the markup gone, and the link the card beside it prints - writes
+`dist/styles.css` from `src/styles.css`, copies `content/images/` to
 `dist/images/`, prints each file it wrote with the count,
 and stops on a page it cannot print or a file it needs and cannot find with the path to fix. The home
 page is section 6 of the plan: the identity as its `h1`, the pitch, the two actions, the strip of the

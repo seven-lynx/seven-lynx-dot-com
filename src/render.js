@@ -81,8 +81,12 @@ export function escapeHtml(text) {
   return String(text ?? '').replace(/[&<>"']/g, (char) => ESCAPES[char]);
 }
 
-/** One scalar the renderer prints. `what` says what would be blank without it, so the fix is obvious. */
-function word(page, key, what) {
+/**
+ * One scalar a page carries, read by everything that prints a page or indexes one. `what` says what
+ * would be blank without it, so the fix is obvious; `src/search.js` reads the fields section 12 indexes
+ * through this, so a page with no `summary` reads as one refusal rather than two that disagree.
+ */
+export function word(page, key, what) {
   const value = page.fields?.get(key);
   if (typeof value !== 'string' || value === '') {
     throw new RenderError(`${page.file}: carries no \`${key}:\`, and ${what}`);
@@ -90,8 +94,8 @@ function word(page, key, what) {
   return value;
 }
 
-/** One inline list the renderer prints, refused the same way a scalar is. */
-function list(page, key, what) {
+/** One inline list, refused the same way a scalar is, and read by the same two modules. */
+export function list(page, key, what) {
   const value = page.fields?.get(key);
   if (!Array.isArray(value) || value.length === 0) {
     throw new RenderError(`${page.file}: carries no \`${key}:\`, and ${what}`);

@@ -13,7 +13,10 @@
 // host serves for a miss; `dist/images/`, copied from `content/images/`, because a figure whose `src`
 // names a file the site does not serve is a picture that 404s; and `dist/styles.css`, copied from
 // `src/styles.css`, because every page links it through `url()` and a link to a file the build did not
-// write is a page dressed by nothing. Every route the navigation links is required -
+// write is a page dressed by nothing; and `dist/search-index.json`, written by `searchIndex` from the
+// same pages rather than from a second reading of the tree, because section 12 makes search one
+// generated index of what the pages already say and a copy of a title is a search that disagrees with
+// the page it links to. Every route the navigation links is required -
 // `content/projects/`, `content/guides/`, `content/about.md` and `content/contact.md` - because a route
 // that answers with a 404 is worse than a build that stops and says which path is missing.
 // Every page carries the shell - a header, a main and a footer - and every link in it is built by
@@ -41,6 +44,7 @@ import {
   renderProjectPage,
   renderWorkPage,
 } from './render.js';
+import { searchIndex } from './search.js';
 
 /** The site's own page, which every page title carries the name of. */
 const SITE = 'site.md';
@@ -115,9 +119,11 @@ function single(contentRoot, name) {
 
 /**
  * `content/` into `dist/`: the home page, the Work index and the project pages, then the Guides index
- * and the guide pages, and the paths written in the order they were written. Every page is rendered
- * before the first file is written, so a refusal costs nothing on disk. `base` is the path the site is
- * served under, and it reaches every link in every page through `url()`.
+ * and the guide pages, then the search index, and the paths written in the order they were written. The
+ * JSON is built from the pages already in hand rather than read a second time, and `url()` builds each
+ * entry's link, so a result and the card beside it are one address. Every page is rendered before the
+ * first file is written, so a refusal costs nothing on disk. `base` is the path the site is served
+ * under, and it reaches every link in every page through `url()`.
  *
  * Neither directory is optional. The Work index is every page in `content/projects/` and the Guides
  * index every page in `content/guides/`, the navigation links both routes on every page of the site,
@@ -138,50 +144,54 @@ export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/
   const projects = pages(contentRoot, PROJECTS).map(({ slug, path }) => ({ slug, page: readPage(path) }));
   const guides = pages(contentRoot, GUIDES).map(({ slug, path }) => ({ slug, page: readPage(path) }));
 
+  // The pages themselves, in the order the directories were read. Three callers want them - the
+  // rendered files, the two indexes and the search index - and one array is why they cannot disagree
+  // about which pages the site has or about the order it read them in.
+  const work = projects.map(({ page }) => page);
+  const library = guides.map(({ page }) => page);
+
   const rendered = [
     {
       out: join(outRoot, 'index.html'),
-      html: renderHomePage({
-        site,
-        projects: projects.map(({ page }) => page),
-        guides: guides.map(({ page }) => page),
-        about,
-        base,
-      }),
+      text: renderHomePage({ site, projects: work, guides: library, about, base }),
     },
     {
       out: join(outRoot, 'work', 'index.html'),
-      html: renderWorkPage({ site, projects: projects.map(({ page }) => page), base }),
+      text: renderWorkPage({ site, projects: work, base }),
     },
     ...projects.map(({ slug, page }) => ({
       out: join(outRoot, 'work', slug, 'index.html'),
-      html: renderProjectPage(page, { site, base }),
+      text: renderProjectPage(page, { site, base }),
     })),
     {
       out: join(outRoot, 'guides', 'index.html'),
-      html: renderGuidesPage({ site, guides: guides.map(({ page }) => page), base }),
+      text: renderGuidesPage({ site, guides: library, base }),
     },
     ...guides.map(({ slug, page }) => ({
       out: join(outRoot, 'guides', slug, 'index.html'),
-      html: renderGuidePage(page, { site, base }),
+      text: renderGuidePage(page, { site, base }),
     })),
     {
       out: join(outRoot, 'about', 'index.html'),
-      html: renderAboutPage(about, { site, base }),
+      text: renderAboutPage(about, { site, base }),
     },
     {
       out: join(outRoot, 'contact', 'index.html'),
-      html: renderContactPage(contact, { site, base }),
+      text: renderContactPage(contact, { site, base }),
     },
     {
       out: join(outRoot, '404.html'),
-      html: renderNotFound({ site, base }),
+      text: renderNotFound({ site, base }),
+    },
+    {
+      out: join(outRoot, 'search-index.json'),
+      text: `${JSON.stringify(searchIndex({ projects: work, guides: library, base }), null, 2)}\n`,
     },
   ];
 
-  for (const { out, html } of rendered) {
+  for (const { out, text } of rendered) {
     mkdirSync(dirname(out), { recursive: true });
-    writeFileSync(out, html);
+    writeFileSync(out, text);
   }
   return [
     ...rendered.map(({ out }) => slash(out)),
