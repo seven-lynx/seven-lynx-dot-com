@@ -312,7 +312,11 @@ test('the plan states the fields a guide page carries, and the guides carry all 
 // `04-publishing/04`: section 17 recommends a first release whose Guides index carries "several useful
 // articles", and one guide is not several. The floor is asserted here, against the library itself,
 // because the count is what the sentence is about - the six project pages were already documented when
-// this step opened, and the writing was the half that was owed.
+// that step opened, and the writing was the half that was owed.
+//
+// `09-library/05`: the floor is one fewer than the count, so a single page can be retired without a red
+// suite and no more than that. The library holds seven after this slice, and a floor left at three would
+// let it lose four pages while the suite stayed green.
 
 test('the library holds several guides, which is the first release section 17 asks for', () => {
   assert.ok(
@@ -321,7 +325,7 @@ test('the library holds several guides, which is the first release section 17 as
   );
   const found = guides();
   assert.ok(
-    found.length >= 3,
+    found.length >= 6,
     `content/guides/ holds ${found.length} guide(s), and the first release section 17 recommends is a Guides index with several useful articles`,
   );
 });

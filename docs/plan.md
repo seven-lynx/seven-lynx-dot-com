@@ -347,9 +347,10 @@ them arrive through, the four shapes it reads and the thirteen lines it refuses 
 `contrast-you-can-measure` is section 9's tokens measured rather than declared - fifteen pairs, the ratio
 each has to clear, and the one that fell under it; `preview-that-cannot-publish` is `src/serve.js` read as
 four refusals, because a preview that could read the repository would be a way to publish it. Section 17's
-first release asks for "a Guides index
-with several useful articles", and four was what that sentence was owed at `04-publishing/04`, so `test/content.test.js` holds
-the floor at three: the library cannot return to one without a red suite. The tags answer this section
+first release asks for "a Guides index with several useful articles", and four was what that sentence was
+owed at `04-publishing/04`; the library holds seven pages now, so `test/content.test.js` holds the floor at
+six - one fewer than the count, so a single page can be retired and no more - and the library cannot return
+to three without a red suite. The tags answer this section
 as well as the filter - `nodejs` relates the build guide to ClipSpindle, `self-hosted` and `local-first`
 relate the stance to four project pages - because a tag that relates nothing prints no related block on
 either page.
