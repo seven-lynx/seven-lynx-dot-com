@@ -648,9 +648,9 @@ number written as a quoted string like every other value this parser reads. A pa
 belongs to no series and prints no tree, which is the seven pages the library held before the first one
 arrived. Five things stop the build by `file` rather than rendering a page that says "Part 2" twice: a
 `series` naming a slug no guide carries, a `series` with no `series.part` or a part with no series, a
-part that is not a whole number from `1`, two pages of one series carrying the same part, and a series
-holding one page - the same sentence as the contents list above, because a tree of one entry is not a
-tree.
+part that is not a whole number from `1`, two pages of one series carrying the same part or a set
+numbered with a gap in it, and a series holding one page - the same sentence as the contents list
+above, because a tree of one entry is not a tree.
 
 `reading_time` is a stated number, not a measured one: a guide whose text grows past it gets
 the number corrected in the same edit that grows it.

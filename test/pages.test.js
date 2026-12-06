@@ -37,6 +37,7 @@ import {
   renderProjectCard,
   renderProjectPage,
   renderRelatedContent,
+  renderSeries,
   renderStatusBadge,
   renderTableOfContents,
   renderTagList,
@@ -1458,6 +1459,124 @@ test('the block refuses a page it cannot name, a group this site has not got, an
     cardRefusal(renderRelatedContent, bare),
     'content/projects/bare.md: carries no `tags:`, and the related block is picked by the tags two pages share',
     'a page the block cannot pick from printed the rest of the page and said nothing',
+  );
+});
+
+// The series (`10-field-guides/03`). A guide body cannot link another page - `renderBody` adds heading
+// `id`s and every internal `href` is `url()`'s - so the one link that crosses from one part of a guide
+// to another is the one `renderSeries` builds. This holds the order, the part a reader is on, the page
+// that belongs to no series, the related block that leaves the siblings to the tree, and the five
+// things a series can get wrong.
+
+/** Three parts of one guide, handed over in an order that is not the reading order. */
+const PART_TWO = guidePage('part-two', { title: '"Part two"', series: '"a-guide"', 'series.part': '"2"' });
+const PART_ONE = guidePage('a-guide', { title: '"A guide"', series: '"a-guide"', 'series.part': '"1"' });
+const PART_THREE = guidePage('part-three', { title: '"Part three"', series: '"a-guide"', 'series.part': '"3"' });
+const GUIDE_TREE = [PART_TWO, PART_ONE, PART_THREE];
+
+/** The tree one guide page printed, from its nav to the `</nav>` that closes that nav and not the header's. */
+function treeOf(html) {
+  const at = html.indexOf('<nav class="series"');
+  return html.slice(at, html.indexOf('</nav>', at));
+}
+
+/** The message a series page refuses with, when the pages around it are the ones handed in. */
+function seriesRefusal(page, guides) {
+  try {
+    renderGuidePage(page, { site: SITE, guides });
+  } catch (error) {
+    if (error instanceof RenderError) return error.message;
+    throw error;
+  }
+  return assert.fail('the page rendered, and a series that is not a tree is the defect this refuses');
+}
+
+test('a series prints as a tree, in part order, with the part a reader is on printed as text', () => {
+  const page = renderGuidePage(PART_TWO, { site: SITE, guides: GUIDE_TREE });
+  assert.ok(
+    page.includes('<nav class="series" aria-label="Parts of A guide">'),
+    'the tree prints no navigation, or one a screen reader cannot name after the page it starts at',
+  );
+  assert.ok(
+    page.includes('<p class="series-part">Part 2 of 3</p>'),
+    'the page does not say which part of how many it is, so a reader cannot tell where they are',
+  );
+  assert.deepEqual(
+    links(treeOf(page)),
+    ['/guides/a-guide/', '/guides/part-three/'],
+    'the tree is out of order, or it links the page a reader is already on',
+  );
+  assert.ok(
+    page.includes('<li class="current"><span>Part two</span></li>'),
+    'the part a reader is on is a link or an empty entry, so the tree says nothing about where they are',
+  );
+  assert.equal(
+    (page.match(/aria-current=/g) ?? []).length,
+    1,
+    'the page spends a second `aria-current`, and section 10 holds a page to one mark the header navigation already makes',
+  );
+});
+
+test('every link in the tree is built under the base, like every other link on the page', () => {
+  assert.deepEqual(
+    links(renderSeries(PART_ONE, { guides: GUIDE_TREE, base: BASE })),
+    [`${BASE}guides/part-two/`, `${BASE}guides/part-three/`],
+    'a link in the tree is written from the root, so it breaks on the first deploy like any other',
+  );
+});
+
+test('a guide that belongs to no series prints no tree, and the related block leaves the siblings to it', () => {
+  assert.equal(renderSeries(OLDER, { guides: [OLDER] }), '', 'a page in no series printed a tree anyway');
+  const neighbour = guidePage('neighbour', { title: '"Neighbour"' });
+  const page = renderGuidePage(PART_TWO, { site: SITE, guides: [...GUIDE_TREE, neighbour] });
+  const related = page.slice(page.indexOf('<section class="related"'));
+  assert.ok(related.includes('/guides/neighbour/'), 'a guide sharing a tag is missing from the related block');
+  assert.ok(
+    !related.includes('/guides/part-three/'),
+    'a sibling is printed twice on one page - once as the tree and once as a relation',
+  );
+});
+
+test('the tree refuses a series that is not a tree', () => {
+  assert.equal(
+    seriesRefusal(PART_ONE, [PART_ONE]),
+    'content/guides/a-guide.md: is the only page of `series: a-guide`, and a tree of one entry is not a tree - add a second part or drop the two fields',
+    'a series of one page printed a tree of one entry',
+  );
+
+  const stranger = guidePage('stranger', { series: '"no-such-guide"', 'series.part': '"2"' });
+  assert.equal(
+    seriesRefusal(stranger, [PART_ONE, PART_TWO, stranger]),
+    'content/guides/stranger.md: says `series: no-such-guide`, and no guide carries `slug: no-such-guide` - a series is named for the page it starts at',
+    'a series named for a page the library has not got was rendered as one',
+  );
+
+  const placed = guidePage('placed', { series: '"a-guide"' });
+  assert.equal(
+    seriesRefusal(placed, [PART_ONE, PART_TWO, placed]),
+    'content/guides/placed.md: carries `series: a-guide` and no `series.part:`, and a page with no place in the order is one the tree cannot place',
+    'a page with no part number was given one',
+  );
+
+  const loose = guidePage('loose', { 'series.part': '"4"' });
+  assert.equal(
+    seriesRefusal(loose, [PART_ONE, PART_TWO, loose]),
+    'content/guides/loose.md: carries `series.part:` and no `series:`, and a part with no series is a page with no guide around it',
+    'a part with no series printed a tree around nothing',
+  );
+
+  const numbered = guidePage('numbered', { series: '"a-guide"', 'series.part': '"two"' });
+  assert.equal(
+    seriesRefusal(numbered, [PART_ONE, PART_TWO, numbered]),
+    'content/guides/numbered.md: says `series.part: two`, and a part is a whole number from 1',
+    'a part number that is not a number was ordered as one',
+  );
+
+  const twice = guidePage('twice', { series: '"a-guide"', 'series.part': '"2"' });
+  assert.equal(
+    seriesRefusal(twice, [PART_ONE, PART_TWO, twice]),
+    'content/guides/twice.md: `series: a-guide` reads the parts 1, 2, 2, and a series is numbered from 1 with no gap and no duplicate',
+    'two pages claiming one part number were printed as a tree',
   );
 });
 

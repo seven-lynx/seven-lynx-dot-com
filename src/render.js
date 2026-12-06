@@ -638,6 +638,80 @@ export function renderTableOfContents(sections = []) {
 }
 
 /**
+ * Section 8's series: the tree a set of guides is, printed above the contents list of every page in it.
+ * It exists because a body cannot link another page - `renderBody` adds a heading `id` and nothing else,
+ * and every internal `href` is `url()`'s - so the one link that crosses from one part of a guide to
+ * another is a link a renderer builds.
+ *
+ * The root is the page whose `series` names its own slug, so the set is found from that field rather
+ * than from a second field saying which page is first, and `series.part` is the place in the order. The
+ * parts are held to 1..N with no gap and no duplicate, and a set of one page is refused in the words
+ * section 11 uses about a contents list of one entry. The page a reader is on is text rather than a link
+ * and carries no `aria-current`: section 10 holds a page to one mark and the header navigation spends
+ * it, so the words "Part 3 of 6" are what tells a reader where they are.
+ */
+export function renderSeries(page, { guides = [], base = ROOT } = {}) {
+  const named = page?.fields?.get('series');
+  const placed = page?.fields?.get('series.part');
+  if (named === undefined && placed === undefined) return '';
+  if (named === undefined) {
+    throw new RenderError(
+      `${page.file}: carries \`series.part:\` and no \`series:\`, and a part with no series is a page with no guide around it`,
+    );
+  }
+  if (placed === undefined) {
+    throw new RenderError(
+      `${page.file}: carries \`series: ${named}\` and no \`series.part:\`, and a page with no place in the order is one the tree cannot place`,
+    );
+  }
+  const root = guides.find((candidate) => candidate.fields?.get('slug') === named);
+  if (root === undefined) {
+    throw new RenderError(
+      `${page.file}: says \`series: ${named}\`, and no guide carries \`slug: ${named}\` - a series is named for the page it starts at`,
+    );
+  }
+  const members = [...new Set([...guides, page])].filter(
+    (candidate) => candidate.fields?.get('series') === named,
+  );
+  if (members.length < 2) {
+    throw new RenderError(
+      `${page.file}: is the only page of \`series: ${named}\`, and a tree of one entry is not a tree - add a second part or drop the two fields`,
+    );
+  }
+  const parts = members.map((candidate) => {
+    const value = candidate.fields?.get('series.part');
+    if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value)) {
+      throw new RenderError(
+        `${candidate.file}: says \`series.part: ${value ?? ''}\`, and a part is a whole number from 1`,
+      );
+    }
+    return { page: candidate, part: Number(value) };
+  });
+  parts.sort((left, right) => left.part - right.part);
+  parts.forEach(({ page: member, part }, index) => {
+    if (part !== index + 1) {
+      throw new RenderError(
+        `${member.file}: \`series: ${named}\` reads the parts ${parts.map((entry) => entry.part).join(', ')}, and a series is numbered from 1 with no gap and no duplicate`,
+      );
+    }
+  });
+  const label = word(root, 'title', 'the tree is named after the page it starts at');
+  const items = parts.map(({ page: member }) => {
+    const title = escapeHtml(word(member, 'title', 'a part of a series has no name to print'));
+    if (member === page) return `<li class="current"><span>${title}</span></li>`;
+    const slug = word(member, 'slug', 'a part is linked by the slug its file carries');
+    return `<li><a href="${escapeHtml(url(`/guides/${slug}/`, base))}">${title}</a></li>`;
+  });
+  const here = parts.findIndex(({ page: member }) => member === page) + 1;
+  return [
+    `<nav class="series" aria-label="Parts of ${escapeHtml(label)}">`,
+    `<p class="series-part">Part ${here} of ${parts.length}</p>`,
+    `<ol>${items.join('')}</ol>`,
+    '</nav>',
+  ].join('\n');
+}
+
+/**
  * The four links a project page may carry, in the order section 11 lists the fields. One table, so the
  * word a page prints for `links.repository` is decided once and a fifth key cannot arrive as an action
  * the plan never named.
@@ -707,8 +781,13 @@ function relatedPages(page, candidates = []) {
   const slug = page.fields?.get('slug');
   const itself = (candidate) =>
     candidate === page || (typeof slug === 'string' && candidate?.fields?.get('slug') === slug);
+  const series = page.fields?.get('series');
+  // A part of a guide is not related to its own siblings: the tree above the contents list already lists
+  // them, and the foot of a part page is where a reader wants the project page instead.
+  const sibling = (candidate) =>
+    typeof series === 'string' && series !== '' && candidate?.fields?.get('series') === series;
   return candidates
-    .filter((candidate) => !itself(candidate))
+    .filter((candidate) => !itself(candidate) && !sibling(candidate))
     .map((candidate) => {
       const carried = candidate?.fields?.get('tags');
       return { candidate, shared: Array.isArray(carried) ? carried.filter((tag) => tags.has(tag)).length : 0 };
@@ -1079,6 +1158,8 @@ export function renderGuidePage(guide, { site, base = ROOT, projects = [], guide
     renderTagList(tags),
     '</header>',
   ];
+  const tree = renderSeries(guide, { guides, base });
+  if (tree !== '') article.push(tree);
   if (contents === 'true') article.push(renderTableOfContents(sections));
   if (html !== '') article.push('<div class="body">', html, '</div>');
   article.push('</article>');

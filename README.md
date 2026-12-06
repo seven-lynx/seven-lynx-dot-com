@@ -80,7 +80,10 @@ hides the cards it did not keep; a browser that never runs the script keeps the 
 sees the controls. The Work index is six cards and carries no control at all, which is section 7's
 decision. A guide page prints its date, its reading time, its tags and its body, and a
 guide whose file says `table_of_contents: "true"` adds a contents list whose entries land on the
-headings they name - `marked` emits no `id`, so the renderer adds one to the headings of every page.
+headings they name - `marked` emits no `id`, so the renderer adds one to the headings of every page -
+and a guide whose file names a `series` prints the parts of that series above the contents list, one
+link each built by `url()`, with the part a reader is on printed as text rather than as a second
+`aria-current` the header navigation has already spent.
 The About page is its file's title, summary and prose; the Contact page turns its `links.*` into the
 actions a reader can take, `mailto:` included, which `url()` leaves alone because it is not this site's
 link, and refuses a page with no way to reach anyone. `dist/404.html` is the page a host serves on a
