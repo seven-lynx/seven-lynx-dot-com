@@ -957,6 +957,15 @@ behind it rather than a rule a command can keep.
 - Push `main`, and read the annotation the bump should clear
 - Close the two issues the segment answers, with the commit and the run in each comment
 
+### Phase 8: Library
+
+- Name the library slice in the roadmap, so three guides have a home a reader can see
+- Write the front-matter guide, so the parser's refusals are a page rather than a module
+- Write the contrast guide, so a ratio the sheet is held to is a claim a reader can check
+- Write the preview guide, so the preview's four refusals read as reasons rather than flags
+- Lift the floor to six, so the library cannot shrink back to three without a red suite
+- Push `main`, so the three new guides answer at the addresses their cards link
+
 ## 17. Launch checklist
 
 - [x] Home page clearly explains what the portfolio contains - `src/render.js` writes the site's name, its pitch, the selected work and the selected guides as one page, and `test/pages.test.js` holds each of those parts on `dist/index.html`.
