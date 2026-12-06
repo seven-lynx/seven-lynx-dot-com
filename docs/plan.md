@@ -972,6 +972,18 @@ behind it rather than a rule a command can keep.
 - Lift the floor to six, so the library cannot shrink back to three without a red suite
 - Push `main`, so the three new guides answer at the addresses their cards link
 
+### Phase 9: Field guides
+
+- Name the field-guides slice in the roadmap, so the six pages of one guide have a home a reader can see
+- State the series in the content model, so two pages of one guide are one tree rather than two cards
+- Render the series block, so the tree is built by `url()` and not by a link no base can move
+- Dress the series in the sheet, so a class the pages print is a class the sheet answers
+- Write the guide root and the map, so every entry under `docs/` has a line a reader can find
+- Write the five parts, one page each, so a beginner is walked from the box to the interlock
+- Hold the series in the content suite, so a series with a gap in its parts is a red run
+- Lift the floor to twelve, so the library cannot lose six pages without a red suite
+- Push `main`, so the six pages answer at the addresses their navigation links
+
 ## 17. Launch checklist
 
 - [x] Home page clearly explains what the portfolio contains - `src/render.js` writes the site's name, its pitch, the selected work and the selected guides as one page, and `test/pages.test.js` holds each of those parts on `dist/index.html`.
