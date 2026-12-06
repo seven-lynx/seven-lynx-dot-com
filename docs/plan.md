@@ -336,7 +336,7 @@ the files spell them, because section 11 makes a tag one lowercase word and two 
 are two topics, and a page is never its own relative - by identity and by `slug`.
 
 The first set is `04-publishing/04`'s, and it is the writing rather than the machinery: `content/guides/`
-holds six pages, one per claim this repository can be held to. `one-step-one-commit` is the loop the
+holds seven pages, one per claim this repository can be held to. `one-step-one-commit` is the loop the
 steps run on; `a-build-that-fails-before-it-writes` is `src/build.js`'s two passes, its refusals quoted
 as the tree spells them, and `url()` as the only place a link is built;
 `search-with-one-script-and-no-server` is `dist/search-index.json` beside the one script that reads it;
@@ -345,7 +345,9 @@ about them - `self-hosted` on Skyhook and Videodyne, `local-first` on calotype a
 two pages that begin somewhere else named as such; `front-matter-or-stop-the-build` is the parser all of
 them arrive through, the four shapes it reads and the thirteen lines it refuses rather than guess at;
 `contrast-you-can-measure` is section 9's tokens measured rather than declared - fifteen pairs, the ratio
-each has to clear, and the one that fell under it. Section 17's first release asks for "a Guides index
+each has to clear, and the one that fell under it; `preview-that-cannot-publish` is `src/serve.js` read as
+four refusals, because a preview that could read the repository would be a way to publish it. Section 17's
+first release asks for "a Guides index
 with several useful articles", and four was what that sentence was owed at `04-publishing/04`, so `test/content.test.js` holds
 the floor at three: the library cannot return to one without a red suite. The tags answer this section
 as well as the filter - `nodejs` relates the build guide to ClipSpindle, `self-hosted` and `local-first`
