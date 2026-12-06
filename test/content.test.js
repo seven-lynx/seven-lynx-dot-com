@@ -317,6 +317,10 @@ test('the plan states the fields a guide page carries, and the guides carry all 
 // `09-library/05`: the floor is one fewer than the count, so a single page can be retired without a red
 // suite and no more than that. The library holds seven after this slice, and a floor left at three would
 // let it lose four pages while the suite stayed green.
+//
+// `10-field-guides/10`: the series is six pages of one guide, so the count is thirteen and the floor is
+// twelve. A floor left at six is the same defect one slice later - the six pages could go and the suite
+// would not notice that the library lost the only guide it has about the work.
 
 test('the library holds several guides, which is the first release section 17 asks for', () => {
   assert.ok(
@@ -325,7 +329,7 @@ test('the library holds several guides, which is the first release section 17 as
   );
   const found = guides();
   assert.ok(
-    found.length >= 6,
+    found.length >= 12,
     `content/guides/ holds ${found.length} guide(s), and the first release section 17 recommends is a Guides index with several useful articles`,
   );
 });
@@ -376,6 +380,54 @@ test('a date is YYYY-MM-DD, and a tag is one lowercase word', () => {
   }
 });
 
+
+// `10-field-guides/10`: a series is a tree or it is a list, and `renderSeries` refuses a broken one while
+// it renders - but a tree is a claim about `content/`, so the content suite holds it as well. The
+// renderer's own refusals are `test/pages.test.js`'s; what this reads is the tree the library actually
+// holds, so a series that loses its root or gains a gap in its numbering is a red run rather than a page
+// that prints six parts of five.
+
+test('a series is a tree: a root of its own, and parts numbered from one', () => {
+  const found = guides();
+  const slugs = new Set(found.map(({ fields }) => fields.get('slug')));
+  const series = new Map();
+  for (const { file, fields } of found) {
+    const named = fields.get('series');
+    const part = fields.get('series.part');
+    if (named === undefined) {
+      assert.equal(part, undefined, `content/guides/${file} carries \`series.part:\` and no \`series:\``);
+      continue;
+    }
+    assert.ok(
+      slugs.has(named),
+      `content/guides/${file} says \`series: ${named}\`, and no guide carries that slug - a series is named for the page it starts at`,
+    );
+    assert.match(
+      part ?? '',
+      /^[1-9]\d*$/,
+      `content/guides/${file} says \`series.part: ${part}\`, and a part is a whole number from 1`,
+    );
+    const parts = series.get(named) ?? [];
+    parts.push({ file, part: Number(part), slug: fields.get('slug') });
+    series.set(named, parts);
+  }
+  for (const [root, parts] of series) {
+    assert.ok(
+      parts.length >= 2,
+      `\`series: ${root}\` holds ${parts.length} page, and a tree of one entry is not a tree`,
+    );
+    assert.ok(
+      parts.some(({ slug }) => slug === root),
+      `\`series: ${root}\` has no page of its own, so the tree has no root to name it`,
+    );
+    const numbers = parts.map(({ part }) => part).sort((left, right) => left - right);
+    assert.deepEqual(
+      numbers,
+      numbers.map((_, index) => index + 1),
+      `\`series: ${root}\` is numbered ${numbers.join(', ')}, and a series is numbered from 1 with no gap and no duplicate`,
+    );
+  }
+});
 
 // The two pages that are the site rather than the work (`02-pages/05`). Section 11 states a `title`, a
 // `summary` and the body under the fence, and one optional pair on the contact page. The `title` is the

@@ -361,9 +361,9 @@ them arrive through, the four shapes it reads and the thirteen lines it refuses 
 each has to clear, and the one that fell under it; `preview-that-cannot-publish` is `src/serve.js` read as
 four refusals, because a preview that could read the repository would be a way to publish it. Section 17's
 first release asks for "a Guides index with several useful articles", and four was what that sentence was
-owed at `04-publishing/04`; the library holds thirteen pages now, and the floor
-`test/content.test.js` holds is the one that has to follow the count - `10-field-guides/10` is the step
-that moves it. The tags answer this section
+owed at `04-publishing/04`; the library holds thirteen pages, so `test/content.test.js` holds the floor
+at twelve - one fewer than the count, so a single page can be retired and no more - and the library
+cannot return to six without a red suite. The tags answer this section
 as well as the filter - `nodejs` relates the build guide to ClipSpindle, `self-hosted` and `local-first`
 relate the stance to four project pages - because a tag that relates nothing prints no related block on
 either page.
@@ -1024,7 +1024,7 @@ behind it rather than a rule a command can keep.
 
 - [x] Home page clearly explains what the portfolio contains - `src/render.js` writes the site's name, its pitch, the selected work and the selected guides as one page, and `test/pages.test.js` holds each of those parts on `dist/index.html`.
 - [x] Featured projects have accurate statuses and working links - `content/projects/` carries one page per project, `test/content.test.js` holds each `status` to one of the four words section 11 names, and `src/links.js` resolves every link the pages print.
-- [x] Guides have clear titles, summaries, and readable layouts - `content/guides/` holds four pages whose fields and `##` headings `test/content.test.js` holds, and `test/styles.test.js` proves every class a guide page prints is dressed by the one sheet.
+- [x] Guides have clear titles, summaries, and readable layouts - `content/guides/` holds thirteen pages whose fields and `##` headings `test/content.test.js` holds, and `test/styles.test.js` proves every class a guide page prints is dressed by the one sheet.
 - [x] Every image has appropriate alternative text or is marked decorative - `test/pages.test.js` refuses an `images.N.path` with no `images.N.alt` beside it, and `test/a11y.test.js` reads every `img` a build wrote; no page prints a figure today because the content tree holds no picture, so section 15's policy is what keeps the next one honest.
 - [x] Keyboard focus is visible throughout the site - `src/styles.css` prints one `:focus-visible` ring in the accent and never removes it, and `test/a11y.test.js` proves the skip link is the first tab stop on every page.
 - [x] Pages work at mobile, tablet, and desktop widths - `src/styles.css` grows the layout in the breakpoints section 10 names, written narrowest first, and `test/styles.test.js` reads them out of the sheet.
