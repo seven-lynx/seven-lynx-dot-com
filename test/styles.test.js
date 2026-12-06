@@ -38,6 +38,26 @@ const SITE = page([
   ['summary', 'Software and guides, presented equally well.'],
 ]);
 
+/**
+ * The second page of `GUIDE`'s series: without it the tree would be a list of one, and without a series
+ * page at all `test/styles.test.js` would pass on a sheet that never dresses `.series`.
+ */
+const GUIDE_PART_TWO = page(
+  [
+    ['title', '"a-second-part"'],
+    ['slug', '"a-second-part"'],
+    ['summary', '"One sentence about a-second-part."'],
+    ['published', '"2026-12-05"'],
+    ['featured', '"false"'],
+    ['tags', '[workflow, git]'],
+    ['reading_time', '"3"'],
+    ['table_of_contents', '"false"'],
+    ['series', '"one-step-one-commit"'],
+    ['series.part', '"2"'],
+  ],
+  '## Overview\n\nOne part of the same guide.\n\n## Setup\n\nRun it.',
+);
+
 /** One project page, carrying the type and the status the sheet keeps a rule for. */
 function project(slug, type, status, extra = []) {
   return page(
@@ -67,6 +87,8 @@ const GUIDE = page(
     ['tags', '[workflow, git]'],
     ['reading_time', '"4"'],
     ['table_of_contents', '"true"'],
+    ['series', '"one-step-one-commit"'],
+    ['series.part', '"1"'],
   ],
   [
     '## Overview',
@@ -119,6 +141,7 @@ function site() {
     'content/projects/skyhook.md': project('skyhook', 'cli', 'experimental'),
     'content/projects/houndmind.md': project('houndmind', 'experiment', 'archived'),
     'content/guides/one-step-one-commit.md': GUIDE,
+    'content/guides/a-second-part.md': GUIDE_PART_TWO,
     'content/images/preview.webp': 'a picture, as far as the build cares\n',
   };
   for (const [path, text] of Object.entries(files)) {
