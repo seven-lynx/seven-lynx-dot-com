@@ -83,9 +83,39 @@ table_of_contents: "true"
 | `tags` | as on a project |
 | `reading_time` | a stated number of minutes, not a measured one: a guide that grows past it gets the number corrected in the same edit |
 | `table_of_contents` | `"true"` prints the contents list, and is refused on a guide with fewer than two `##` sections, because a list of one entry is not a list |
+| `series` | optional: the `slug` of the page the set starts at, so two guides print as one tree |
+| `series.part` | required beside every `series`: the page's place in the order, a whole number from `1` |
 
 A guide opens on `## Overview` and carries at least two more `##` headings. A tag is one lowercase
 word with dashes for spaces.
+
+### A guide in parts
+
+A set of pages can be one guide, and then every page of it prints the tree at its top:
+
+```yaml
+---
+title: "HoundMind: proving it works"
+slug: "houndmind-proving-it-works"
+summary: "What the ladder proves, and what only the dog can."
+published: "2026-12-05"
+featured: "false"
+tags: [houndmind, pidog]
+reading_time: "8"
+table_of_contents: "true"
+series: "a-complete-guide-to-houndmind"
+series.part: "3"
+---
+```
+
+`series` is the `slug` of the page the set starts at, and that page carries its own slug there, so the
+tree has a root without a second field naming it. `series.part` is the page's place in the order: a
+whole number from `1`, no gap and no duplicate, at least two pages in the set. A guide carrying neither
+line belongs to no series and prints no tree - which is the right shape for one page that is one page.
+
+The block is built by the renderer, not by the file: a body cannot link another page, because every
+internal `href` is built by `url()` so it survives `--base`. That is why there is no field for a
+hand-written "next" link, and why a series is two lines of front matter rather than eight links.
 
 ## Pictures
 

@@ -315,6 +315,19 @@ one - and then the body. `table_of_contents` decides whether the page prints `re
 and `"true"` on a guide with fewer than two `##` sections is refused rather than printed: a contents
 list of one entry is not a list, which is the same sentence section 11 holds the content to.
 
+The series is `10-field-guides`'s, and it is the one way a guide links another guide. `renderSeries`
+prints `<nav class="series">` above the contents list, built from the pages the build already handed
+`renderGuidePage`: the parts of the series this page belongs to, in the order `series.part` states, and
+every `href` through `url()` because this is the one link on a guide page that crosses pages and no
+body can write it. The nav is named after the root's title, so the tree is named once, and the current
+part is text rather than a link and carries no `aria-current`: section 10 holds a page to one mark and
+the header navigation spends it, so a reader is told where they are by the words "Part 3 of 6" and the
+weight the sheet gives that line. `relatedPages` leaves the pages of the same series out of the related
+block, because the tree above already lists them and the foot of a part page is where a reader wants the
+project page instead. The five refusals are `renderGuidePage`'s, in the words the rest of that function
+uses, so a series with a gap in it stops the build by `file` rather than shipping two pages that both
+say "Part 2".
+
 A contents list is a list of links, and `marked` emits no `id` on a heading, so `renderBody` adds one:
 the heading's words, lowercased, with every run of anything else as one dash, and a suffix when two
 headings read the same, because an anchor that names two sections names neither. The `id` and the list
@@ -621,12 +634,23 @@ table_of_contents: "true"
 ```
 
 A guide page carries `title`, `slug`, `summary`, `published`, `featured`, `tags`,
-`reading_time` and `table_of_contents`. A guide page may also carry `updated`, and a page nobody
-has revised leaves it out.
+`reading_time` and `table_of_contents`. A guide page may also carry `updated`, `series` and
+`series.part`, and a page nobody has revised or filed in a series leaves them out.
 
 A date is `YYYY-MM-DD`, the one format a comparison sorts, and a tag is one lowercase word with
 dashes for spaces. A guide opens on `## Overview` and carries at least two more `##` headings,
 because `table_of_contents` lists a page's own sections and a list of one entry is not a list.
+
+`series` and `series.part` are how two pages are one guide. `series` is the `slug` of the page the set
+starts at, and that page carries its own slug there, so the tree has a root the build can find without
+a second field saying which page it is; `series.part` is the page's place in the reading order, a whole
+number written as a quoted string like every other value this parser reads. A page carrying neither
+belongs to no series and prints no tree, which is the seven pages the library held before the first one
+arrived. Five things stop the build by `file` rather than rendering a page that says "Part 2" twice: a
+`series` naming a slug no guide carries, a `series` with no `series.part` or a part with no series, a
+part that is not a whole number from `1`, two pages of one series carrying the same part, and a series
+holding one page - the same sentence as the contents list above, because a tree of one entry is not a
+tree.
 
 `reading_time` is a stated number, not a measured one: a guide whose text grows past it gets
 the number corrected in the same edit that grows it.
@@ -767,6 +791,7 @@ no client-side hydration - and each is named for what it renders.
 - `renderSearchInput`
 - `renderFilterControls`
 - `renderTableOfContents`
+- `renderSeries`
 - `renderCodeBlock`
 - `renderImageFigure`
 - `renderRelatedContent`
