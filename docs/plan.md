@@ -361,12 +361,23 @@ them arrive through, the four shapes it reads and the thirteen lines it refuses 
 each has to clear, and the one that fell under it; `preview-that-cannot-publish` is `src/serve.js` read as
 four refusals, because a preview that could read the repository would be a way to publish it. Section 17's
 first release asks for "a Guides index with several useful articles", and four was what that sentence was
-owed at `04-publishing/04`; the library holds seven pages now, so `test/content.test.js` holds the floor at
-six - one fewer than the count, so a single page can be retired and no more - and the library cannot return
-to three without a red suite. The tags answer this section
+owed at `04-publishing/04`; the library holds thirteen pages now, and the floor
+`test/content.test.js` holds is the one that has to follow the count - `10-field-guides/10` is the step
+that moves it. The tags answer this section
 as well as the filter - `nodejs` relates the build guide to ClipSpindle, `self-hosted` and `local-first`
 relate the stance to four project pages - because a tag that relates nothing prints no related block on
 either page.
+
+The second set is `10-field-guides`'s, and it is the work rather than this site: six pages that read
+HoundMind's own documentation for a person meeting the robot for the first time, ordered by `series.part`
+rather than by the day each was written. `a-complete-guide-to-houndmind` is the root - what the framework
+is, the map of its twenty-three top-level documents and the nine-file reference set beside them, the
+`Status:` line every one of them opens with, the five ways through the guide and the three things it will
+not do - and the five parts after it are `houndmind-getting-it-on-the-dog`,
+`houndmind-proving-it-works`, `houndmind-driving-it`, `houndmind-extending-it` and
+`houndmind-reading-the-design`. They carry the two tags `content/projects/houndmind.md` already carries,
+`pidog` and `raspberry-pi`, so the related block connects the guide to the work it is about instead of to
+its own parts, which the tree above each page already lists.
 
 Still owed, and by whom. `renderCodeBlock` is not written: `marked` already renders a fenced block, and a labelled or callout
 block would be a shape section 11's content format has not got. The stylesheet that dresses `.guide`,
