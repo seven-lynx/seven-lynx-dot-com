@@ -12,9 +12,10 @@
  * here is one column, the two `min-width` blocks at the foot add the second and the third, and nothing
  * about reaching a link, a heading or a table depends on a width.
  *
- * Motion is one small transition and nothing else, and every transition in this file sits inside
- * `@media (prefers-reduced-motion: no-preference)` - a motion rule outside that block is motion a
- * reader asked the page not to make.
+ * Motion is a budget rather than an absence (section 9): one-shot reveals and 160-240ms hover/focus
+transforms only, every transition, animation and keyframe inside `@media (prefers-reduced-motion:
+no-preference)`, and a `prefers-reduced-motion: reduce` override that disables `@view-transition`.
+No base state hides content, so a browser that never animates still sees every word.
  */
 
 :root {
@@ -218,6 +219,9 @@ main {
 }
 
 .site-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -226,6 +230,17 @@ main {
   padding-top: var(--space-5);
   padding-bottom: var(--space-5);
   border-bottom: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+}
+
+/* A translucent panel when the browser can blur what is behind it; without backdrop-filter the
+ * header keeps the solid `--color-surface` above, so it is never a see-through band over the work. */
+@supports (backdrop-filter: blur(12px)) {
+  .site-header {
+    background-color: var(--color-panel);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
 }
 
 .site-name {
@@ -263,6 +278,16 @@ a.site-name:hover {
   color: var(--color-text);
 }
 
+/* The route a reader is on keeps a thin underline in the accent, so the active-route state is a
+ * visible line and the `aria-current` mark is not only a colour or a screen reader's word. */
+.primary-nav a[aria-current] {
+  color: var(--color-text);
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.45rem;
+}
+
 .site-footer {
   display: grid;
   gap: var(--space-2);
@@ -285,13 +310,34 @@ a.site-name:hover {
   font-size: var(--text-md);
 }
 
-/* Section 6's hero: the identity, the pitch and two actions. The card is the one piece of raised
- * surface on the home page, so the eye lands there before it walks the strip below. */
+/* Section 6's hero under Night Signal: a two-column, borderless masthead rather than a boxed card.
+ * The copy sits beside the Signal Map at desktop, the count strip runs along the bottom, and the
+ * decorative radial sweep is clipped inside the hero so it never widens the page. */
 .hero {
-  padding: var(--space-7) var(--space-6);
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  gap: var(--space-6);
+  padding: var(--space-7) 0 var(--space-6);
+  background-color: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+/* The one slow radial sweep the hero carries: a decorative layer that crosses once per visit only
+ * inside the motion guard. At rest, or for a reader who asked for less motion, it is a quiet glow. */
+.hero::before {
+  content: '';
+  position: absolute;
+  top: -40%;
+  bottom: -40%;
+  left: 0;
+  z-index: -1;
+  width: 60%;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, var(--color-accent-glow), transparent 60%);
+  transform: translateX(20%);
 }
 
 .hero h1 {
@@ -400,7 +446,8 @@ a.site-name:hover {
   text-decoration: none;
 }
 
-.link:hover {
+.link:hover,
+.link:focus-visible {
   border-color: var(--color-accent);
   color: var(--color-accent);
 }
@@ -417,7 +464,8 @@ a.site-name:hover {
   text-decoration: none;
 }
 
-.action:hover {
+.action:hover,
+.action:focus-visible {
   background-color: var(--color-accent-strong);
   border-color: var(--color-accent-strong);
   color: var(--color-on-accent);
@@ -705,7 +753,8 @@ a.site-name:hover {
   border-radius: var(--radius-sm);
 }
 
-.search input:hover {
+.search input:hover,
+.search input:focus-visible {
   border-color: var(--color-accent);
 }
 
@@ -985,35 +1034,120 @@ a.site-name:hover {
   border-radius: var(--radius-md);
 }
 
-/* Section 9's motion: a small hover or focus change, and nothing that has to finish before the words
- * can be read. Every transition in this file is in this block, so a reader who asked for less motion
- * gets a page with none, and `test/styles.test.js` fails if one escapes. */
+/* Section 9's motion budget: one-shot reveals and 160-240ms hover/focus transforms only, every
+ * transition, animation and keyframe in this one guard. A reader who asked for less motion gets
+ * the base state below and none of this; `test/styles.test.js` fails if a rule escapes it. */
 @media (prefers-reduced-motion: no-preference) {
   a,
   a.site-name,
   .primary-nav a,
   .toc a,
   .series a,
-  .action,
-  .link,
   .project-card h2 a,
   .project-card h3 a,
   .guide-card h2 a,
   .guide-card h3 a {
-    transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease;
+    transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease;
   }
 
+  .action,
+  .link,
+  .search input,
   .project-card,
   .guide-card {
-    transition: border-color 160ms ease;
+    transition:
+      color 180ms ease,
+      background-color 180ms ease,
+      border-color 180ms ease,
+      transform 180ms ease;
+  }
+
+  .action:hover,
+  .action:focus-visible,
+  .link:hover,
+  .link:focus-visible,
+  .search input:hover,
+  .search input:focus-visible {
+    transform: translateY(-1px);
   }
 
   .project-card:hover,
-  .guide-card:hover {
-    border-color: var(--color-text-muted);
+  .project-card:focus-within,
+  .guide-card:hover,
+  .guide-card:focus-within {
+    border-color: var(--color-accent);
+    transform: translateY(-2px);
+  }
+
+  /* The hero's one-shot reveal: the title translates and unclips over 500ms and settles. */
+  .hero h1 {
+    animation: hero-title-reveal 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /* The Signal Map's links draw over 900ms, each link 40ms after the one before. */
+  .signal-link {
+    animation: signal-link-draw 900ms ease-out both;
+    animation-delay: calc(var(--i, 0) * 40ms);
+  }
+
+  /* One slow radial sweep crosses the hero field once per visit and stops. */
+  .hero::before {
+    animation: hero-sweep 2400ms ease-in-out 1 both;
+  }
+
+  @keyframes hero-title-reveal {
+    from {
+      transform: translateY(0.6rem);
+      clip-path: inset(0 0 100% 0);
+      opacity: 0;
+    }
+
+    to {
+      transform: none;
+      clip-path: inset(0);
+      opacity: 1;
+    }
+  }
+
+  @keyframes signal-link-draw {
+    from {
+      stroke-dashoffset: 28;
+      opacity: 0;
+    }
+
+    to {
+      stroke-dashoffset: 0;
+      opacity: 0.55;
+    }
+  }
+
+  @keyframes hero-sweep {
+    from {
+      transform: translateX(-140%);
+      opacity: 0.4;
+    }
+
+    50% {
+      opacity: 1;
+    }
+
+    to {
+      transform: translateX(160%);
+      opacity: 0;
+    }
   }
 }
 
+/* Cross-document view transitions are motion too; a reader who asked for less motion gets none. */
+@view-transition {
+  navigation: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}
 /* The second and third columns. Above the unset layout a strip stays one card wide, which is what a
  * 320px screen reads; these add cards side by side as the room arrives, and never below it. */
 @media (min-width: 40rem) {
@@ -1033,7 +1167,25 @@ a.site-name:hover {
 
 @media (min-width: 60rem) {
   .hero {
-    padding: var(--space-10) var(--space-8);
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    grid-template-areas:
+      'copy signal'
+      'counts counts';
+    align-items: center;
+    column-gap: var(--space-8);
+    padding: var(--space-10) 0 var(--space-8);
+  }
+
+  .hero-copy {
+    grid-area: copy;
+  }
+
+  .hero-signal {
+    grid-area: signal;
+  }
+
+  .hero-counts {
+    grid-area: counts;
   }
 
   .featured-strip {
@@ -1044,9 +1196,17 @@ a.site-name:hover {
 /* The narrowest screen the page is designed for: the four links and the site name stay on one line
  * each and wrap as one group, and the cards lose an inner step rather than shrinking their text. */
 @media (max-width: 30rem) {
-  .hero,
+  .hero {
+    gap: var(--space-5);
+    padding: var(--space-6) 0 var(--space-5);
+  }
+
   .about-preview {
     padding: var(--space-5);
+  }
+
+  .signal-map {
+    max-width: 16rem;
   }
 
   .primary-nav ul {
