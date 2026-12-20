@@ -400,10 +400,8 @@ stylesheet that dresses `.article`,
 
 ## 9. Visual direction
 
-The direction for the next pass is **Night Signal**: an inky, technical surface where the work is the
-signal, set on a deepened neutral ramp with one mint accent, a faint radial grid, and restrained,
-one-shot motion. Where this section and section 10 still describe the boxed system they replace, the
-Night Signal notes below are the amendment.
+**Night Signal** is the direction: an inky, technical surface where the work is the signal, set on a
+deep neutral ramp with one mint accent, a faint radial grid, and restrained, one-shot motion.
 
 ### Overall feel
 
@@ -415,9 +413,9 @@ Night Signal notes below are the amendment.
 
 Avoid using glowing borders, gradients, and animations on every element. One or two recognizable visual motifs will feel more intentional than a collection of effects.
 
-### Suggested color tokens
+### Color tokens
 
-These are starting points to test, not final design constraints:
+The ten colour tokens, as `src/styles.css` declares them:
 
 ```css
 :root {
@@ -437,28 +435,25 @@ These are starting points to test, not final design constraints:
 }
 ```
 
-Night Signal keeps those ten names and deepens the neutral ramp above - the background is near-black
-blue, and surface, raised surface and border step up in blue-grey from it. It adds three semantic
-tokens for the new surface work: `--color-grid` (`#182538`, the faint radial grid), `--color-panel`
-(`rgba(11, 17, 26, 0.82)`, the translucent sticky header panel) and `--color-accent-glow`
-(`rgba(139, 227, 193, 0.14)`, the single slow radial glow behind the hero). The mint `#8be3c1` and
-periwinkle `#9caeff` stay the two accents. No card carries a gradient and no element wears a glowing
-border by default.
+The background is near-black blue, and surface, raised surface and border step up in blue-grey from
+it. Three semantic tokens carry the surface work: `--color-grid` (`#182538`, the faint radial grid),
+`--color-panel` (`rgba(11, 17, 26, 0.82)`, the translucent sticky header panel) and
+`--color-accent-glow` (`rgba(139, 227, 193, 0.14)`, the single slow radial glow behind the hero). The
+mint `#8be3c1` and periwinkle `#9caeff` are the two accents. No card carries a gradient and no
+element wears a glowing border by default.
 
 Use one primary accent consistently. Reserve the secondary accent for occasional highlights, not every link or button. Check text and interactive-state contrast in the finished design.
 
 ### Typography
 
-Use a strong display style for large headings and a highly readable text face for body copy. If the site uses a monospaced face, keep it for small technical labels, code, or metadata - not paragraphs.
+The display style is technical: `--font-display` is the sans stack `ui-sans-serif, system-ui, "Segoe
+UI", Roboto, Helvetica, Arial, sans-serif`, and the type scale carries `--text-display` for the hero
+title and `--text-title` for a page's `h1`, both clamp tokens so the words scale between 320px and the
+desktop width without a breakpoint deciding their size. Body copy keeps a highly readable text face,
+and the monospaced face is for small technical labels, code and metadata - not paragraphs.
 
-Night Signal makes the display style technical: `--font-display` is the sans stack `ui-sans-serif,
-system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`, and the type scale gains `--text-display`
-for the hero title and `--text-title` for a page's `h1`, both clamp tokens so the words scale between
-320px and the desktop width without a breakpoint deciding their size. The body and mono faces stay as
-they are.
-
-Cards take a 2px corner (`--radius-card`) instead of the soft 12px and 20px radii of the boxed
-system, so a card reads as a technical plate rather than a rounded panel.
+Cards take a 2px corner (`--radius-card`), so a card reads as a technical plate rather than a rounded
+panel.
 
 ### Layout
 
@@ -1083,6 +1078,11 @@ behind it rather than a rule a command can keep.
 - Hold the series in the content suite, so a series with a gap in its parts is a red run
 - Lift the floor to twelve, so the library cannot lose six pages without a red suite
 - Push `main`, so the six pages answer at the addresses their navigation links
+
+### Phase 10: Night Signal
+
+- Name the redesign slice in the roadmap, so four steps and 1,035 inserted lines have a home a reader can see
+- Fold the two systems into one, so section 9 states the sheet it describes rather than amending itself
 
 ## 17. Launch checklist
 
