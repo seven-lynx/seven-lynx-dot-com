@@ -21,6 +21,7 @@ that field from then on.
 
 ### Docs
 
+- state the article body media rules in `docs/plan.md` sections 8 and 11 and in `docs/authoring.md`, covering code blocks, images and diagrams under the image policy, `<video controls>` from `content/video/`, tables, lists, blockquotes and callouts, and external links in the body only.
 - add community templates: issue templates (bug report and feature request), SECURITY.md, CONTRIBUTING.md and CODE_OF_CONDUCT.md.
 
 ### Changed

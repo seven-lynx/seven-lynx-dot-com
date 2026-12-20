@@ -117,6 +117,21 @@ The block is built by the renderer, not by the file: a body cannot link another 
 internal `href` is built by `url()` so it survives `--base`. That is why there is no field for a
 hand-written "next" link, and why a series is two lines of front matter rather than eight links.
 
+### Article body
+
+The body under the front matter is markdown through `marked`, and may carry, in addition to prose:
+
+- code blocks - fenced with an optional language name - and inline code; a fenced block contributes
+  no words to the search index
+- images and diagrams as markdown images with non-empty alt text, their `src` naming a file under
+  `content/images/` and built through `url()`; the image policy above applies (`webp`, `avif`, `png`,
+  `jpeg`, `jpg`; 400 KiB, 409600 bytes)
+- a `<video controls>` element whose `src` names a file under `content/video/`, with a poster and alt
+  text; `mp4` and `webm` at the same 400 KiB ceiling, and an externally hosted video is a link, not
+  an embed
+- tables, lists, blockquotes and callouts - a callout is a blockquote whose first line is bold
+- external links only in the body
+
 ## Pictures
 
 `content/images/` is the one directory the build copies, into `dist/images/`, so
@@ -128,6 +143,10 @@ hand-written "next" link, and why a series is two lines of front matter rather t
 A picture of another format, or one over the ceiling, stops the build naming the file and the
 number, rather than shipping bytes nobody measures. Size it for the width it is displayed at: a
 2400-pixel screenshot shown at 640 is bytes a reader pays for and never sees.
+
+`content/video/` is the one directory video is read from: a `<video controls>` element's `src` names a
+file there, with a poster and alt text. `mp4` and `webm` are the allowed formats, at the same 400 KiB
+(409600 bytes) ceiling. An externally hosted video is a link in the body, not an embed.
 
 ## Before it lands
 

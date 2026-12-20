@@ -279,6 +279,20 @@ A reading-focused layout should include:
 
 Keep navigation available but visually quieter than the article. Readers should be able to concentrate on the content, especially on smaller screens.
 
+**Article body.** A guide's body is markdown through `marked`, and may carry, in addition to prose:
+
+- **Code blocks:** a fenced block with an optional language name, and inline code; a fenced block
+  contributes no words to the search index, because a result that quotes a program is one a reader
+  scrolls past.
+- **Images and diagrams:** a markdown image with non-empty alt text, its `src` naming a file under
+  `content/images/` and built through `url()` so `--base` moves it; the image policy applies -
+  `webp`, `avif`, `png`, `jpeg` or `jpg`, at 400 KiB (409600 bytes) a file or under.
+- **Video:** a `<video controls>` element whose `src` names a file under `content/video/`, with a
+  poster and alt text; `mp4` and `webm`, at the same 400 KiB ceiling. An externally hosted video is a
+  link in the body, not an embed.
+- **Tables, lists, blockquotes and callouts:** a callout is a blockquote whose first line is bold.
+- **Links:** external links appear only in the body.
+
 ### What is set, and what is owed
 
 `02-pages/04` set the library. `renderGuidesPage` writes `/guides/` as `dist/guides/index.html`: the
@@ -379,8 +393,9 @@ not do - and the five parts after it are `houndmind-getting-it-on-the-dog`,
 `pidog` and `raspberry-pi`, so the related block connects the guide to the work it is about instead of to
 its own parts, which the tree above each page already lists.
 
-Still owed, and by whom. `renderCodeBlock` is not written: `marked` already renders a fenced block, and a labelled or callout
-block would be a shape section 11's content format has not got. The stylesheet that dresses `.guide`,
+Still owed, and by whom. `renderCodeBlock` is not written: `marked` already renders a fenced block,
+and the article body's callout is a blockquote whose first line is bold rather than a component. The
+stylesheet that dresses `.guide`,
 `.toc` and `.guide-card` arrived with `02-pages/06`, and section 9 is what it is written against.
 
 ## 9. Visual direction
@@ -694,6 +709,21 @@ above, because a tree of one entry is not a tree.
 
 `reading_time` is a stated number, not a measured one: a guide whose text grows past it gets
 the number corrected in the same edit that grows it.
+
+### Article body
+
+The body under a guide's front matter is markdown through `marked`, and may carry:
+
+- code blocks - fenced with an optional language name - and inline code; a fenced block contributes
+  no words to the search index
+- images and diagrams as markdown images with non-empty alt text, their `src` naming a file under
+  `content/images/` and built through `url()`; the image policy above applies (`webp`, `avif`, `png`,
+  `jpeg`, `jpg`; 400 KiB, 409600 bytes)
+- a `<video controls>` element whose `src` names a file under `content/video/`, with a poster and alt
+  text; `mp4` and `webm` at the same 400 KiB ceiling, and an externally hosted video is a link, not
+  an embed
+- tables, lists, blockquotes and callouts - a callout is a blockquote whose first line is bold
+- external links only in the body
 
 Use a writing checklist for each item:
 
