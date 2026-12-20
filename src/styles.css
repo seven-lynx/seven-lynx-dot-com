@@ -95,7 +95,7 @@ No base state hides content, so a browser that never animates still sees every w
   --radius-card: 2px;
 
   /* Section 9 asks for a centred content area and a narrower column for long-form writing: a project
-   * grid may use the page, a guide's prose may not. */
+   * grid may use the page, an article's prose may not. */
   --width-page: 72rem;
   --width-prose: 40rem;
   --gutter: var(--space-5);
@@ -424,7 +424,7 @@ a.site-name:hover {
   stroke-width: 1.5;
 }
 
-.signal-node[data-kind="guides"] {
+.signal-node[data-kind="articles"] {
   fill: var(--color-accent-secondary);
 }
 
@@ -483,7 +483,7 @@ a.site-name:hover {
  * page: one rhythm of section spacing and one heading size, so the page reads as a walk rather than as
  * four arrangements of the same card. */
 .featured,
-.selected-guides,
+.selected-articles,
 .about-preview,
 .closing,
 .related {
@@ -491,7 +491,7 @@ a.site-name:hover {
 }
 
 .featured > h2,
-.selected-guides > h2,
+.selected-articles > h2,
 .about-preview > h2,
 .related > h2 {
   margin-bottom: var(--space-4);
@@ -499,7 +499,7 @@ a.site-name:hover {
 }
 
 .featured-strip,
-.guide-list,
+.article-list,
 .work-list,
 .related-list {
   display: grid;
@@ -510,14 +510,14 @@ a.site-name:hover {
 }
 
 .featured-strip > li,
-.guide-list > li,
+.article-list > li,
 .work-list > li,
 .related-list > li {
   display: flex;
 }
 
 .project-card,
-.guide-card {
+.article-card {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -530,23 +530,23 @@ a.site-name:hover {
 
 .project-card h2,
 .project-card h3,
-.guide-card h2,
-.guide-card h3 {
+.article-card h2,
+.article-card h3 {
   font-size: var(--text-lg);
 }
 
 .project-card h2 a,
 .project-card h3 a,
-.guide-card h2 a,
-.guide-card h3 a {
+.article-card h2 a,
+.article-card h3 a {
   color: var(--color-text);
   text-decoration: none;
 }
 
 .project-card h2 a:hover,
 .project-card h3 a:hover,
-.guide-card h2 a:hover,
-.guide-card h3 a:hover {
+.article-card h2 a:hover,
+.article-card h3 a:hover {
   color: var(--color-accent);
 }
 
@@ -694,7 +694,7 @@ a.site-name:hover {
   margin: 0;
 }
 
-/* The related block at the foot of a project page and a guide page: the hairline the closing action
+/* The related block at the foot of a project page and an article page: the hairline the closing action
  * wears, because the block ends the page rather than continuing it. The list, its items and the cards
  * are the sheet's own rules in the group above, so this is the frame and nothing else - and a page that
  * shares a tag with nothing prints no section for it to frame. */
@@ -800,14 +800,14 @@ a.site-name:hover {
 
 /* A card the script hid. `hidden` is a user-agent `display: none`, and the list above states one of its
  * own, so this line is what makes the attribute win - without it a hidden card is still a flex item. */
-.guide-list > li[hidden] {
+.article-list > li[hidden] {
   display: none;
 }
 
 
 
 .project,
-.guide,
+.article,
 .about,
 .contact,
 .not-found {
@@ -816,7 +816,7 @@ a.site-name:hover {
 }
 
 .project header,
-.guide header,
+.article header,
 .about header,
 .contact header,
 .not-found header {
@@ -825,7 +825,7 @@ a.site-name:hover {
 }
 
 .project h1,
-.guide h1,
+.article h1,
 .about h1,
 .contact h1,
 .not-found h1 {
@@ -833,7 +833,7 @@ a.site-name:hover {
 }
 
 .project .summary,
-.guide .summary,
+.article .summary,
 .about .summary,
 .contact .summary,
 .not-found .summary {
@@ -859,7 +859,7 @@ a.site-name:hover {
 }
 
 /* Section 8's contents list: quieter than the article, and never wider than the column it introduces. */
-/* The tree a series of guides is (`10-field-guides/03`): section 8's block, above the contents list and
+/* The tree a series of articles is (`10-field-guides/03`): section 8's block, above the contents list and
  * quieter than it - a reader who has opened part three needs to know which part that is, and then what
  * else there is. The count is mono and muted, the links are the list, and the part a reader is on is
  * weight and the text colour rather than a hue alone, because section 10 says a state prints its word. */
@@ -989,7 +989,7 @@ a.site-name:hover {
 }
 
 /* `marked` writes the fence's own language onto the code element (`language-sh`, `language-js`, and as
- * many again as a guide invents), so one prefix selector dresses the family instead of a rule per
+ * many again as an article invents), so one prefix selector dresses the family instead of a rule per
  * language. It adds no colour: a block is `.body pre`'s, and a fence that highlighted its own tokens
  * would be a second palette and a second vocabulary. */
 .body pre code[class^="language-"] {
@@ -1045,8 +1045,8 @@ a.site-name:hover {
   .series a,
   .project-card h2 a,
   .project-card h3 a,
-  .guide-card h2 a,
-  .guide-card h3 a {
+  .article-card h2 a,
+  .article-card h3 a {
     transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease;
   }
 
@@ -1054,7 +1054,7 @@ a.site-name:hover {
   .link,
   .search input,
   .project-card,
-  .guide-card {
+  .article-card {
     transition:
       color 180ms ease,
       background-color 180ms ease,
@@ -1073,8 +1073,8 @@ a.site-name:hover {
 
   .project-card:hover,
   .project-card:focus-within,
-  .guide-card:hover,
-  .guide-card:focus-within {
+  .article-card:hover,
+  .article-card:focus-within {
     border-color: var(--color-accent);
     transform: translateY(-2px);
   }
@@ -1160,7 +1160,7 @@ a.site-name:hover {
     grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
   }
 
-  .guide-list {
+  .article-list {
     grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
   }
 }
@@ -1214,7 +1214,7 @@ a.site-name:hover {
   }
 
   .project-card,
-  .guide-card {
+  .article-card {
     padding: var(--space-3);
   }
 }

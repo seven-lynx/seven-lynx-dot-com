@@ -207,5 +207,5 @@ screen, notifications, several dogs and the ten ways it will not load. `FEATURES
 reference for each of the numbered features, with the key and default beside each. `ROUTINES.md` is the
 contract a client is held to, and `tests/fixtures/routines/` is one file per rule in it, accepted and
 refused, so the examples cannot drift from the format they document. `CONTROL_API.md` is the wire
-contract underneath all of this, and it is the next part of this guide.
+contract underneath all of this, and it is the next part of this article.
 

@@ -1,13 +1,13 @@
 // The index search reads, and nothing that runs in a browser. `searchIndex` takes the pages the build
-// read and returns `{ entries }`, one entry per page in `content/projects/` and `content/guides/`,
+// read and returns `{ entries }`, one entry per page in `content/projects/` and `content/articles/`,
 // because `docs/plan.md` section 12 makes search one generated JSON index of titles, summaries, tags
 // and body text - no index service, and no network call at page load.
 //
 // An entry is `{ kind, title, url, summary, tags, text }`. The first four are what section 12 names,
 // `kind` is which route the page belongs to, and `url` is the link the page's own card prints. `kind` is
-// load-bearing rather than decorative: it is `work` or `guides`, the words the two routes are served
+// load-bearing rather than decorative: it is `work` or `articles`, the words the two routes are served
 // at, and `url()` builds `url` from the same word - so a result cannot point somewhere the card beside
-// it does not, and section 14's "filter by `Work` or `Guides`" is that field when `03-discovery/02`
+// it does not, and section 14's "filter by `Work` or `Articles`" is that field when `03-discovery/02`
 // writes the control.
 //
 // `text` is the body's words with the markup gone, and it comes from `marked`'s lexer - the library
@@ -15,12 +15,12 @@
 // that strips markdown. A second reader of one body is a second answer to what the page says, and the
 // one that is wrong shows up as a result quoting `##` at a reader. A fenced code block and raw HTML
 // contribute nothing: a result that quotes a program is a result a reader scrolls past, and the prose a
-// guide teaches is the part a search can match.
+// article teaches is the part a search can match.
 //
 // What this is not, and which step owns it. The rule that decides which entries a query keeps, and the
 // wiring that shows the cards, are `src/query.js` and `03-discovery/02`'s: they read this file's shape
 // instead of inventing one beside it. `status`, `type` and `published` are still not carried, and the
-// step that chose the filter is the one that decided it: the guides are filtered by `tags`, which this
+// step that chose the filter is the one that decided it: the articles are filtered by `tags`, which this
 // file already indexes, and the work is six cards with no filter at all, so a field with no consumer
 // never arrived.
 
@@ -33,7 +33,7 @@ const MARKED = new Marked();
 
 /** The two routes the index carries, as the paths they are served at: `kind` and `url` are one decision. */
 const WORK = 'work';
-const GUIDES = 'guides';
+const ARTICLES = 'articles';
 
 /** A token that is not the page's prose: whitespace, a fenced block, and raw HTML. */
 const SKIPPED = new Set(['space', 'code', 'html']);
@@ -102,14 +102,14 @@ function entry(page, kind, base) {
 }
 
 /**
- * The whole index: the work in the order the build read it, then the guides in the order the build read
- * them. Nothing is sorted and nothing is selected here - the home page's three guides are section 6's
- * limit, the Guides index's featured-first order is section 8's, and a search that inherited either
+ * The whole index: the work in the order the build read it, then the articles in the order the build read
+ * them. Nothing is sorted and nothing is selected here - the home page's three articles are section 6's
+ * limit, the Articles index's featured-first order is section 8's, and a search that inherited either
  * would rank by a rule written for a listing. `03-discovery/02` decides the order a result list reads
  * in, from the seven fields this file carries.
  */
-export function searchIndex({ projects = [], guides = [], base = '/' } = {}) {
+export function searchIndex({ projects = [], articles = [], base = '/' } = {}) {
   return {
-    entries: [...projects.map((page) => entry(page, WORK, base)), ...guides.map((page) => entry(page, GUIDES, base))],
+    entries: [...projects.map((page) => entry(page, WORK, base)), ...articles.map((page) => entry(page, ARTICLES, base))],
   };
 }

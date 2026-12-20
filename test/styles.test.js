@@ -35,14 +35,14 @@ function page(fields, body = '') {
 /** The site's own page: the identity every page title carries beside its own name. */
 const SITE = page([
   ['title', 'seven-lynx'],
-  ['summary', 'Software and guides, presented equally well.'],
+  ['summary', 'Software and articles, presented equally well.'],
 ]);
 
 /**
- * The second page of `GUIDE`'s series: without it the tree would be a list of one, and without a series
+ * The second page of `ARTICLE`'s series: without it the tree would be a list of one, and without a series
  * page at all `test/styles.test.js` would pass on a sheet that never dresses `.series`.
  */
-const GUIDE_PART_TWO = page(
+const ARTICLE_PART_TWO = page(
   [
     ['title', '"a-second-part"'],
     ['slug', '"a-second-part"'],
@@ -55,7 +55,7 @@ const GUIDE_PART_TWO = page(
     ['series', '"one-step-one-commit"'],
     ['series.part', '"2"'],
   ],
-  '## Overview\n\nOne part of the same guide.\n\n## Setup\n\nRun it.',
+  '## Overview\n\nOne part of the same article.\n\n## Setup\n\nRun it.',
 );
 
 /** One project page, carrying the type and the status the sheet keeps a rule for. */
@@ -75,8 +75,8 @@ function project(slug, type, status, extra = []) {
   );
 }
 
-/** One guide, with a contents list, a revision and a code block, so the sheet's reading rules are printed. */
-const GUIDE = page(
+/** One article, with a contents list, a revision and a code block, so the sheet's reading rules are printed. */
+const ARTICLE = page(
   [
     ['title', '"one-step-one-commit"'],
     ['slug', '"one-step-one-commit"'],
@@ -140,8 +140,8 @@ function site() {
     'content/projects/calotype.md': project('calotype', 'library', 'in-development'),
     'content/projects/skyhook.md': project('skyhook', 'cli', 'experimental'),
     'content/projects/houndmind.md': project('houndmind', 'experiment', 'archived'),
-    'content/guides/one-step-one-commit.md': GUIDE,
-    'content/guides/a-second-part.md': GUIDE_PART_TWO,
+    'content/articles/one-step-one-commit.md': ARTICLE,
+    'content/articles/a-second-part.md': ARTICLE_PART_TWO,
     'content/images/preview.webp': 'a picture, as far as the build cares\n',
   };
   for (const [path, text] of Object.entries(files)) {
@@ -327,8 +327,8 @@ test('the background field is two fixed pointer-transparent radial layers', () =
 });
 
 test('cards take the 2px corner language and no card surface carries a gradient', () => {
-  const card = /\.project-card,\s*\.guide-card\s*\{([^}]*)\}/.exec(SHEET)?.[1] ?? '';
-  assert.match(card, /border-radius:\s*var\(--radius-card\)/, 'a project or guide card does not take the 2px corner');
+  const card = /\.project-card,\s*\.article-card\s*\{([^}]*)\}/.exec(SHEET)?.[1] ?? '';
+  assert.match(card, /border-radius:\s*var\(--radius-card\)/, 'a project or article card does not take the 2px corner');
   assert.ok(!/gradient/.test(card), 'a card surface carries a gradient, and section 9 keeps cards flat');
 });
 
@@ -348,7 +348,7 @@ test('a rule uses a token and never a shade of its own', () => {
 
 /**
  * The one printed class the sheet cannot name: `marked` writes the fence's language onto the code element,
- * so `language-sh` is one of as many again as a guide invents. The sheet dresses the family with one prefix
+ * so `language-sh` is one of as many again as an article invents. The sheet dresses the family with one prefix
  * selector, and this is that exception priced at a line rather than passed over in silence.
  */
 const FENCED = /^language-/;
@@ -519,7 +519,7 @@ test('the one-shot reveals and hover transforms stay inside the motion budget', 
   assert.match(body, /\.hero::before\s*\{[^}]*animation:\s*hero-sweep \d+ms[^;]*\b1\b/, 'the sweep is not one shot');
   assert.ok(!/\binfinite\b/.test(body), 'an animation repeats forever, and the motion budget is one-shot');
   assert.match(body, /\.project-card:hover,\s*\.project-card:focus-within/, 'focus-within does not mirror hover on a project card');
-  assert.match(body, /\.guide-card:hover,\s*\.guide-card:focus-within/, 'focus-within does not mirror hover on a guide card');
+  assert.match(body, /\.article-card:hover,\s*\.article-card:focus-within/, 'focus-within does not mirror hover on an article card');
 });
 
 test('base state is visible, so a browser that never animates hides nothing', () => {

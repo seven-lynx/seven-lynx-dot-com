@@ -25,9 +25,9 @@ import {
   renderAboutPreview,
   renderContactPage,
   renderFooter,
-  renderGuideCard,
-  renderGuidePage,
-  renderGuidesPage,
+  renderArticleCard,
+  renderArticlePage,
+  renderArticlesPage,
   renderHeader,
   renderHero,
   renderHomePage,
@@ -111,7 +111,7 @@ const CONTACT = {
 const SITE = {
   file: 'content/site.md',
   ...parseFrontMatter(
-    ['---', 'title: seven-lynx', 'summary: Software and guides, presented equally well.', '---', ''].join('\n'),
+    ['---', 'title: seven-lynx', 'summary: Software and articles, presented equally well.', '---', ''].join('\n'),
     { file: 'content/site.md' },
   ),
 };
@@ -152,7 +152,7 @@ function links(html) {
 test('the four links are section 5s, in its order, and each route is one it lists', () => {
   assert.deepEqual(
     PRIMARY.map(({ label }) => label),
-    ['Work', 'Guides', 'About', 'Contact'],
+    ['Work', 'Articles', 'About', 'Contact'],
     'the navigation prints another set of links than section 5 names',
   );
   for (const { label, path } of PRIMARY) {
@@ -184,7 +184,7 @@ test('the header prints the site name as a link home, and the four links beside 
     'the navigation carries no label, so a screen reader announces a list with no name',
   );
   assert.ok(
-    PAGE.includes('<ul><li><a href="/work/" aria-current="true">Work</a></li><li><a href="/guides/">Guides</a></li>'),
+    PAGE.includes('<ul><li><a href="/work/" aria-current="true">Work</a></li><li><a href="/articles/">Articles</a></li>'),
     'the navigation is not one list in section 5s order, or the section a project page belongs to is not the one link marked',
   );
   assert.equal(
@@ -197,7 +197,7 @@ test('the header prints the site name as a link home, and the four links beside 
 test('the footer carries the identity and the pitch, and no second navigation', () => {
   assert.ok(
     PAGE.includes(
-      '<footer class="site-footer">\n<p class="site-name">seven-lynx</p>\n<p class="pitch">Software and guides, presented equally well.</p>\n</footer>',
+      '<footer class="site-footer">\n<p class="site-name">seven-lynx</p>\n<p class="pitch">Software and articles, presented equally well.</p>\n</footer>',
     ),
     'the footer does not restate the two words content/site.md carries',
   );
@@ -222,12 +222,12 @@ test('url() joins the base and the path, and leaves a link that is not this site
 test('every link on the page is built under the base, and there are no others', () => {
   assert.deepEqual(
     links(SERVED),
-    [`${BASE}styles.css`, '#main', `${BASE}`, `${BASE}work/`, `${BASE}guides/`, `${BASE}about/`, `${BASE}contact/`],
+    [`${BASE}styles.css`, '#main', `${BASE}`, `${BASE}work/`, `${BASE}articles/`, `${BASE}about/`, `${BASE}contact/`],
     'a link on the page is not built under the base, so it is a path that breaks on the first deploy',
   );
   assert.deepEqual(
     links(PAGE),
-    ['/styles.css', '#main', '/', '/work/', '/guides/', '/about/', '/contact/'],
+    ['/styles.css', '#main', '/', '/work/', '/articles/', '/about/', '/contact/'],
     'at the root the sheet, the skip link and the same five links are written from `/`, and nothing else is printed',
   );
 });
@@ -263,7 +263,7 @@ test('the navigation alone is the four links, so a page can print it without a h
     renderPrimaryNav({ base: BASE }),
     [
       '<nav class="primary-nav" aria-label="Primary">',
-      `<ul><li><a href="${BASE}work/">Work</a></li><li><a href="${BASE}guides/">Guides</a></li><li><a href="${BASE}about/">About</a></li><li><a href="${BASE}contact/">Contact</a></li></ul>`,
+      `<ul><li><a href="${BASE}work/">Work</a></li><li><a href="${BASE}articles/">Articles</a></li><li><a href="${BASE}about/">About</a></li><li><a href="${BASE}contact/">Contact</a></li></ul>`,
       '</nav>',
     ].join('\n'),
     'the navigation is one list of four links, in order, and nothing else',
@@ -271,7 +271,7 @@ test('the navigation alone is the four links, so a page can print it without a h
 });
 
 // The home page (`02-pages/02`). Section 6 is the design and this is where the page it describes is
-// held: the hero with its two actions, the strip of one to three featured projects, the guides the
+// held: the hero with its two actions, the strip of one to three featured projects, the articles the
 // page selects, and one closing action. Every fixture is a string handed to `src/frontmatter.js`, so
 // a card held here is the card the build prints.
 
@@ -292,13 +292,13 @@ function projectPage(slug, overrides = {}) {
 }
 
 /**
- * The body a guide fixture carries: section 8's shape, an overview and two sections after it, so a
+ * The body an article fixture carries: section 8's shape, an overview and two sections after it, so a
  * contents list has more than one entry to be a list of.
  */
-const GUIDE_BODY = '## Overview\n\nOne sentence about the guide.\n\n## Setup\n\nRun it.\n\n## Where it costs\n\nAn afternoon.\n';
+const ARTICLE_BODY = '## Overview\n\nOne sentence about the article.\n\n## Setup\n\nRun it.\n\n## Where it costs\n\nAn afternoon.\n';
 
-/** One guide page, with the fields its card and its page print and `overrides` winning over the defaults. */
-function guidePage(slug, overrides = {}, body = GUIDE_BODY) {
+/** One article page, with the fields its card and its page print and `overrides` winning over the defaults. */
+function articlePage(slug, overrides = {}, body = ARTICLE_BODY) {
   const fields = {
     title: `"${slug}"`,
     slug: `"${slug}"`,
@@ -310,7 +310,7 @@ function guidePage(slug, overrides = {}, body = GUIDE_BODY) {
     table_of_contents: '"true"',
     ...overrides,
   };
-  const file = `content/guides/${slug}.md`;
+  const file = `content/articles/${slug}.md`;
   return { file, ...parseFrontMatter(`${frontMatter(fields)}${body}`, { file }) };
 }
 
@@ -334,20 +334,20 @@ const SKYHOOK = projectPage('skyhook', {
   featured: '"true"',
 });
 
-/** Two guides, the older one featured, so the two halves of the selection rule can be told apart. */
-const OLDER = guidePage('one-step-one-commit', {
+/** Two articles, the older one featured, so the two halves of the selection rule can be told apart. */
+const OLDER = articlePage('one-step-one-commit', {
   title: '"One step, one commit"',
   published: '"2026-11-02"',
   featured: '"true"',
 });
-const NEWER = guidePage('a-guide-that-is-newer', { title: '"A guide that is newer"', published: '"2026-12-04"' });
+const NEWER = articlePage('a-article-that-is-newer', { title: '"An article that is newer"', published: '"2026-12-04"' });
 
 /** The home page at the root, and the same page under the path a deployed site is served from. */
-const HOME = renderHomePage({ site: SITE, projects: [HOUNDMIND, ROAM, SKYHOOK], guides: [NEWER, OLDER], about: ABOUT });
+const HOME = renderHomePage({ site: SITE, projects: [HOUNDMIND, ROAM, SKYHOOK], articles: [NEWER, OLDER], about: ABOUT });
 const HOME_SERVED = renderHomePage({
   site: SITE,
   projects: [HOUNDMIND, ROAM, SKYHOOK],
-  guides: [NEWER, OLDER],
+  articles: [NEWER, OLDER],
   about: ABOUT,
   base: BASE,
 });
@@ -358,14 +358,14 @@ test('the hero is the identity, the pitch and the two actions section 6 names', 
     'the hero prints no h1, so the page has no title in its outline',
   );
   assert.ok(
-    HOME.includes('<p class="pitch">Software and guides, presented equally well.</p>'),
+    HOME.includes('<p class="pitch">Software and articles, presented equally well.</p>'),
     'the hero does not state the one line content/site.md carries',
   );
   assert.ok(
-    HOME.includes('<a class="action" href="/work/">Explore my work</a><a class="action" href="/guides/">Read the guides</a>'),
+    HOME.includes('<a class="action" href="/work/">Explore my work</a><a class="action" href="/articles/">Read the articles</a>'),
     'the hero does not offer the two actions, in the order section 6 states them',
   );
-  for (const action of ['**Explore my work**', '**Read the guides**']) {
+  for (const action of ['**Explore my work**', '**Read the articles**']) {
     assert.ok(
       PLAN.includes(action),
       `the hero prints ${action}, and section 6 names no such action, so the block invented one`,
@@ -389,7 +389,7 @@ test('the hero is a two-column masthead with the Signal Map and the counts the a
     counts,
     [
       ['Projects', 3],
-      ['Guides', 2],
+      ['Articles', 2],
       ['Topics', 4],
     ],
     'the bottom strip is not the counts the two arrays actually derive',
@@ -405,8 +405,8 @@ test('the hero is a two-column masthead with the Signal Map and the counts the a
     HOME.indexOf('class="signal-map"') < HOME.indexOf('<h2 id="featured-title">'),
     'the map prints before or below the featured work instead of inside the masthead above it',
   );
-  const tagged = guidePage('tagged', { title: '"Tagged"', tags: '[cli, workflow]' });
-  const linked = renderHero({ site: SITE, projects: [HOUNDMIND], guides: [tagged] });
+  const tagged = articlePage('tagged', { title: '"Tagged"', tags: '[cli, workflow]' });
+  const linked = renderHero({ site: SITE, projects: [HOUNDMIND], articles: [tagged] });
   assert.equal(
     (linked.match(/class="signal-node"/g) ?? []).length,
     2,
@@ -414,7 +414,7 @@ test('the hero is a two-column masthead with the Signal Map and the counts the a
   );
   assert.ok(
     linked.includes('class="signal-link"'),
-    'a project and a guide sharing a tag printed no connection between their nodes',
+    'a project and an article sharing a tag printed no connection between their nodes',
   );
 });
 
@@ -453,47 +453,47 @@ test('the featured strip is the one to three pages that say featured, as cards',
   );
 });
 
-test('the selected guides are the featured ones first, then the newest, three at most', () => {
+test('the selected articles are the featured ones first, then the newest, three at most', () => {
   assert.ok(
-    HOME.includes('<h2 id="guides-title">Selected guides</h2>'),
-    'the guides block has no heading, so the section is unnamed',
+    HOME.includes('<h2 id="articles-title">Selected articles</h2>'),
+    'the articles block has no heading, so the section is unnamed',
   );
   assert.ok(
-    HOME.includes('<h3><a href="/guides/one-step-one-commit/">One step, one commit</a></h3>'),
-    'a guide card does not link the title to the guide',
+    HOME.includes('<h3><a href="/articles/one-step-one-commit/">One step, one commit</a></h3>'),
+    'an article card does not link the title to the article',
   );
   assert.ok(
-    HOME.indexOf('One step, one commit') < HOME.indexOf('A guide that is newer'),
-    'a featured guide did not lead the list, so the selection ignored the word the file wrote',
+    HOME.indexOf('One step, one commit') < HOME.indexOf('An article that is newer'),
+    'a featured article did not lead the list, so the selection ignored the word the file wrote',
   );
   assert.ok(
     HOME.includes('<time datetime="2026-11-02">2026-11-02</time>'),
-    'a guide card prints no date, and section 6 asks for the publication date',
+    'an article card prints no date, and section 6 asks for the publication date',
   );
   assert.ok(
     HOME.includes('<span class="reading-time">4 min read</span>'),
-    'a guide card prints the reading time as written rather than as a number of minutes',
+    'an article card prints the reading time as written rather than as a number of minutes',
   );
 
   const four = [1, 2, 3, 4].map((day) =>
-    guidePage(`guide-${day}`, { title: `"Guide ${day}"`, published: `"2026-12-0${day}"` }),
+    articlePage(`article-${day}`, { title: `"Article ${day}"`, published: `"2026-12-0${day}"` }),
   );
-  const home = renderHomePage({ site: SITE, projects: [HOUNDMIND], guides: four, about: ABOUT });
+  const home = renderHomePage({ site: SITE, projects: [HOUNDMIND], articles: four, about: ABOUT });
   assert.equal(
-    [...home.matchAll(/<article class="guide-card">/g)].length,
+    [...home.matchAll(/<article class="article-card">/g)].length,
     3,
-    'the block printed more than three guides, and section 6 asks for a small set',
+    'the block printed more than three articles, and section 6 asks for a small set',
   );
   assert.ok(
-    home.includes('Guide 4') && !home.includes('Guide 1'),
+    home.includes('Article 4') && !home.includes('Article 1'),
     'the three are not the newest ones, so the list is not the recent set it says it is',
   );
 });
 
-test('a site with no guide prints no guides block, and still ends on its one next step', () => {
+test('a site with no article prints no articles block, and still ends on its one next step', () => {
   const home = renderHomePage({ site: SITE, projects: [HOUNDMIND], about: ABOUT });
   assert.ok(
-    !home.includes('Selected guides'),
+    !home.includes('Selected articles'),
     'the block is printed with nothing in it, which is an empty box a reader scrolls past',
   );
   assert.ok(
@@ -506,7 +506,7 @@ test('the home page is the three landmarks, and its headings nest', () => {
   assert.match(HOME, /^<!doctype html>\n<html lang="en">\n/, 'the page does not open on its doctype and language');
   assert.ok(HOME.includes('<title>seven-lynx</title>'), 'the title says the site name twice, or says something else');
   assert.ok(
-    HOME.includes('<meta name="description" content="Software and guides, presented equally well.">'),
+    HOME.includes('<meta name="description" content="Software and articles, presented equally well.">'),
     'the head carries no description, so a search result prints the URL instead',
   );
   const order = ['<header class="site-header">', '<main id="main">', '</main>', '<footer class="site-footer">'];
@@ -531,15 +531,15 @@ test('every link on the home page is built under the base', () => {
       '#main',
       BASE,
       `${BASE}work/`,
-      `${BASE}guides/`,
+      `${BASE}articles/`,
       `${BASE}about/`,
       `${BASE}contact/`,
       `${BASE}work/`,
-      `${BASE}guides/`,
+      `${BASE}articles/`,
       `${BASE}work/houndmind/`,
       `${BASE}work/skyhook/`,
-      `${BASE}guides/one-step-one-commit/`,
-      `${BASE}guides/a-guide-that-is-newer/`,
+      `${BASE}articles/one-step-one-commit/`,
+      `${BASE}articles/a-article-that-is-newer/`,
       `${BASE}about/`,
       `${BASE}contact/`,
     ],
@@ -552,15 +552,15 @@ test('every link on the home page is built under the base', () => {
       '#main',
       '/',
       '/work/',
-      '/guides/',
+      '/articles/',
       '/about/',
       '/contact/',
       '/work/',
-      '/guides/',
+      '/articles/',
       '/work/houndmind/',
       '/work/skyhook/',
-      '/guides/one-step-one-commit/',
-      '/guides/a-guide-that-is-newer/',
+      '/articles/one-step-one-commit/',
+      '/articles/a-article-that-is-newer/',
       '/about/',
       '/contact/',
     ],
@@ -626,7 +626,7 @@ test('the home page and its cards refuse what they cannot print', () => {
   );
   for (const [render, message] of [
     [renderProjectCard, 'renderProjectCard: the project page carries no `file`, and a refusal has to say where to fix it'],
-    [renderGuideCard, 'renderGuideCard: the guide page carries no `file`, and a refusal has to say where to fix it'],
+    [renderArticleCard, 'renderArticleCard: the article page carries no `file`, and a refusal has to say where to fix it'],
   ]) {
     assert.throws(() => render({}), { name: 'RenderError', message }, 'a card refused without saying where to fix it');
   }
@@ -639,11 +639,11 @@ test('the home page and its cards refuse what they cannot print', () => {
     'a card that cannot link its page stopped without naming the key that is missing',
   );
 
-  const noDate = guidePage('x');
+  const noDate = articlePage('x');
   noDate.fields.delete('published');
   assert.equal(
-    cardRefusal(renderGuideCard, noDate),
-    'content/guides/x.md: carries no `published:`, and the card says when the guide was published',
+    cardRefusal(renderArticleCard, noDate),
+    'content/articles/x.md: carries no `published:`, and the card says when the article was published',
   );
 });
 
@@ -697,7 +697,7 @@ test('the Work index is section 7s listing: one h1, then every page in the order
   );
   assert.ok(WORK.includes('<title>Work - seven-lynx</title>'), 'the index title does not name the page and the site');
   assert.ok(
-    WORK.includes('<meta name="description" content="Software and guides, presented equally well.">'),
+    WORK.includes('<meta name="description" content="Software and articles, presented equally well.">'),
     'the index carries no description, so a search result prints the URL instead',
   );
 });
@@ -710,7 +710,7 @@ test('every link on the Work index is built under the base', () => {
       '#main',
       BASE,
       `${BASE}work/`,
-      `${BASE}guides/`,
+      `${BASE}articles/`,
       `${BASE}about/`,
       `${BASE}contact/`,
       `${BASE}work/houndmind/`,
@@ -846,121 +846,121 @@ test('the project page prints the links its file carries, in section 11s order, 
   assert.ok(!PAGE.includes('class="links"'), 'a page that carries no link prints an empty block');
 });
 
-// The Guides index and the guide page (`02-pages/04`). Section 8 is the design: a library a visitor can
+// The Articles index and the article page (`02-pages/04`). Section 8 is the design: a library a visitor can
 // scan, and a reading layout with the date, the tags and a contents list that goes where it says. The
 // fixtures above are reused, so the index held here is the one the build writes, and the anchors are
 // proved against the page's own headings rather than against a string written to match the template.
 
-/** The Guides index over the two guides above, at the root and under the published site's base. */
-const GUIDE_INDEX = renderGuidesPage({ site: SITE, guides: [NEWER, OLDER] });
-const GUIDE_INDEX_SERVED = renderGuidesPage({ site: SITE, guides: [NEWER, OLDER], base: BASE });
+/** The Articles index over the two articles above, at the root and under the published site's base. */
+const ARTICLE_INDEX = renderArticlesPage({ site: SITE, articles: [NEWER, OLDER] });
+const ARTICLE_INDEX_SERVED = renderArticlesPage({ site: SITE, articles: [NEWER, OLDER], base: BASE });
 
-test('the Guides index is section 8s listing: one h1, then every guide, featured first and then the newest', () => {
-  const guides = PRIMARY.find(({ path }) => path === '/guides/');
+test('the Articles index is section 8s listing: one h1, then every article, featured first and then the newest', () => {
+  const articles = PRIMARY.find(({ path }) => path === '/articles/');
   assert.ok(
-    GUIDE_INDEX.includes(`<h1>${guides.label}</h1>`),
+    ARTICLE_INDEX.includes(`<h1>${articles.label}</h1>`),
     'the index opens on a word of its own instead of the one the navigation prints for the route',
   );
-  assert.equal([...GUIDE_INDEX.matchAll(/<h1\b/g)].length, 1, 'the index prints two h1s, so its outline has two tops');
+  assert.equal([...ARTICLE_INDEX.matchAll(/<h1\b/g)].length, 1, 'the index prints two h1s, so its outline has two tops');
   assert.equal(
-    [...GUIDE_INDEX.matchAll(/<article class="guide-card">/g)].length,
+    [...ARTICLE_INDEX.matchAll(/<article class="article-card">/g)].length,
     2,
-    'the index does not list every page in content/guides/',
+    'the index does not list every page in content/articles/',
   );
   assert.ok(
-    GUIDE_INDEX.indexOf('One step, one commit') < GUIDE_INDEX.indexOf('A guide that is newer'),
-    'a featured guide did not lead the list, so section 8s "recent and featured guides" is only a sort',
+    ARTICLE_INDEX.indexOf('One step, one commit') < ARTICLE_INDEX.indexOf('An article that is newer'),
+    'a featured article did not lead the list, so section 8s "recent and featured articles" is only a sort',
   );
   assert.ok(
-    GUIDE_INDEX.indexOf('<h1>') < GUIDE_INDEX.indexOf('<h2>') && !GUIDE_INDEX.includes('<h3>'),
+    ARTICLE_INDEX.indexOf('<h1>') < ARTICLE_INDEX.indexOf('<h2>') && !ARTICLE_INDEX.includes('<h3>'),
     'a card heading sits two levels under the h1, so the outline skips a level',
   );
   assert.ok(
-    /<input type="search"/.test(GUIDE_INDEX) && /<fieldset class="filters">/.test(GUIDE_INDEX),
+    /<input type="search"/.test(ARTICLE_INDEX) && /<fieldset class="filters">/.test(ARTICLE_INDEX),
     'the index prints no field and no filter, and section 8 asks this listing to be searchable now it is one',
   );
-  assert.ok(GUIDE_INDEX.includes('<title>Guides - seven-lynx</title>'), 'the index title does not name the page and the site');
+  assert.ok(ARTICLE_INDEX.includes('<title>Articles - seven-lynx</title>'), 'the index title does not name the page and the site');
   assert.ok(
-    GUIDE_INDEX.includes('<meta name="description" content="Software and guides, presented equally well.">'),
+    ARTICLE_INDEX.includes('<meta name="description" content="Software and articles, presented equally well.">'),
     'the index carries no description, so a search result prints the URL instead',
   );
 });
 
-test('every link on the Guides index is built under the base', () => {
+test('every link on the Articles index is built under the base', () => {
   assert.deepEqual(
-    links(GUIDE_INDEX_SERVED),
+    links(ARTICLE_INDEX_SERVED),
     [
       `${BASE}styles.css`,
       '#main',
       BASE,
       `${BASE}work/`,
-      `${BASE}guides/`,
+      `${BASE}articles/`,
       `${BASE}about/`,
       `${BASE}contact/`,
-      `${BASE}guides/one-step-one-commit/`,
-      `${BASE}guides/a-guide-that-is-newer/`,
+      `${BASE}articles/one-step-one-commit/`,
+      `${BASE}articles/a-article-that-is-newer/`,
       // The empty state's one way back, which the script reveals when nothing matches.
-      `${BASE}guides/`,
+      `${BASE}articles/`,
     ],
     'a link on the index is not built by url(), so it is a path that breaks on the first deploy',
   );
 });
 
-test('the Guides index refuses a tree with no guide, and a call with no site page', () => {
+test('the Articles index refuses a tree with no article, and a call with no site page', () => {
   assert.throws(
-    () => renderGuidesPage({ site: SITE }),
+    () => renderArticlesPage({ site: SITE }),
     {
       name: 'RenderError',
       message:
-        'renderGuidesPage: content/guides/ holds no page, and the index is the guides - a listing with nothing in it is a blank a reader scrolls past',
+        'renderArticlesPage: content/articles/ holds no page, and the index is the articles - a listing with nothing in it is a blank a reader scrolls past',
     },
-    'an index with no guide printed a page with nothing on it',
+    'an index with no article printed a page with nothing on it',
   );
   assert.throws(
-    () => renderGuidesPage({ guides: [OLDER] }),
+    () => renderArticlesPage({ articles: [OLDER] }),
     {
       name: 'RenderError',
-      message: 'renderGuidesPage: no site page was passed (content/site.md), and the index title carries the site name',
+      message: 'renderArticlesPage: no site page was passed (content/site.md), and the index title carries the site name',
     },
   );
 });
 
-/** One guide page at the root, and the same page under the path a deployed site is served from. */
-const GUIDE = renderGuidePage(OLDER, { site: SITE });
-const GUIDE_SERVED = renderGuidePage(OLDER, { site: SITE, base: BASE });
+/** One article page at the root, and the same page under the path a deployed site is served from. */
+const ARTICLE = renderArticlePage(OLDER, { site: SITE });
+const ARTICLE_SERVED = renderArticlePage(OLDER, { site: SITE, base: BASE });
 
-test('the guide page is section 8s reading layout: the words, the date, the reading time and the tags', () => {
-  assert.match(GUIDE, /^<!doctype html>\n<html lang="en">\n/, 'the page does not open on its doctype and language');
+test('the article page is section 8s reading layout: the words, the date, the reading time and the tags', () => {
+  assert.match(ARTICLE, /^<!doctype html>\n<html lang="en">\n/, 'the page does not open on its doctype and language');
   assert.ok(
-    GUIDE.includes('<title>One step, one commit - seven-lynx</title>'),
+    ARTICLE.includes('<title>One step, one commit - seven-lynx</title>'),
     'the title is not the page name and the site name, which is the one format section 12 sets',
   );
   assert.ok(
-    GUIDE.includes('<meta name="description" content="One sentence about one-step-one-commit.">'),
+    ARTICLE.includes('<meta name="description" content="One sentence about one-step-one-commit.">'),
     'the page carries no description of its own, so a search result prints its URL',
   );
-  assert.ok(GUIDE.includes('<h1>One step, one commit</h1>'), 'the page does not print the title the file carries');
-  assert.equal([...GUIDE.matchAll(/<h1\b/g)].length, 1, 'the page prints two h1s, so its outline has two tops');
+  assert.ok(ARTICLE.includes('<h1>One step, one commit</h1>'), 'the page does not print the title the file carries');
+  assert.equal([...ARTICLE.matchAll(/<h1\b/g)].length, 1, 'the page prints two h1s, so its outline has two tops');
   assert.ok(
-    GUIDE.includes('<p class="summary">One sentence about one-step-one-commit.</p>'),
+    ARTICLE.includes('<p class="summary">One sentence about one-step-one-commit.</p>'),
     'the introduction the file wrote is not the one a reader meets',
   );
   assert.ok(
-    GUIDE.includes('<time datetime="2026-11-02">2026-11-02</time>'),
+    ARTICLE.includes('<time datetime="2026-11-02">2026-11-02</time>'),
     'the page prints no publication date, and section 8 asks for the date or the update',
   );
   assert.ok(
-    GUIDE.includes('<span class="reading-time">4 min read</span>'),
+    ARTICLE.includes('<span class="reading-time">4 min read</span>'),
     'the page prints the reading time another way than the card does, so one field has two renderings',
   );
-  assert.ok(GUIDE.includes(renderTagList(['workflow', 'git'])), 'the page prints the tags another way than the card does');
+  assert.ok(ARTICLE.includes(renderTagList(['workflow', 'git'])), 'the page prints the tags another way than the card does');
   assert.ok(
-    GUIDE.includes('<div class="body">\n<h2 id="overview">Overview</h2>'),
+    ARTICLE.includes('<div class="body">\n<h2 id="overview">Overview</h2>'),
     'the body is not rendered under the header, or its first heading lost the id a contents entry links',
   );
   const order = ['<header class="site-header">', '<main id="main">', '</main>', '<footer class="site-footer">'];
-  const positions = order.map((part) => GUIDE.indexOf(part));
-  assert.ok(!positions.includes(-1), 'a landmark is missing, so the guide page is not the shell every page is');
+  const positions = order.map((part) => ARTICLE.indexOf(part));
+  assert.ok(!positions.includes(-1), 'a landmark is missing, so the article page is not the shell every page is');
   assert.deepEqual(
     [...positions].sort((a, b) => a - b),
     positions,
@@ -968,8 +968,8 @@ test('the guide page is section 8s reading layout: the words, the date, the read
   );
 });
 
-test('the guide page carries the base in the chrome it prints, and its contents list links fragments', () => {
-  const hrefs = links(GUIDE_SERVED);
+test('the article page carries the base in the chrome it prints, and its contents list links fragments', () => {
+  const hrefs = links(ARTICLE_SERVED);
   assert.equal(
     hrefs[0],
     `${BASE}styles.css`,
@@ -979,36 +979,36 @@ test('the guide page carries the base in the chrome it prints, and its contents 
   assert.equal(hrefs[2], BASE, 'the link home is not built under the base, so it breaks on the first deploy');
   assert.deepEqual(
     hrefs.slice(3, 7),
-    [`${BASE}work/`, `${BASE}guides/`, `${BASE}about/`, `${BASE}contact/`],
+    [`${BASE}work/`, `${BASE}articles/`, `${BASE}about/`, `${BASE}contact/`],
     'the navigation is not built under the base, so it breaks on the first deploy',
   );
   assert.ok(
     hrefs.slice(7).every((href) => href.startsWith('#')),
-    'a link on the guide page is neither under the base nor a fragment on the same page',
+    'a link on the article page is neither under the base nor a fragment on the same page',
   );
 });
 
 test('the contents list names the pages own sections, and every entry lands on the id it names', () => {
   assert.ok(
-    GUIDE.includes('<nav class="toc" aria-label="On this page">'),
-    'the guide page prints no contents list, and section 8 asks a longer guide for one',
+    ARTICLE.includes('<nav class="toc" aria-label="On this page">'),
+    'the article page prints no contents list, and section 8 asks a longer article for one',
   );
-  const entries = [...GUIDE.matchAll(/<a href="#([^"]+)">/g)].map((match) => match[1]);
+  const entries = [...ARTICLE.matchAll(/<a href="#([^"]+)">/g)].map((match) => match[1]);
   assert.deepEqual(
     entries,
     ['overview', 'setup', 'where-it-costs'],
     'the contents list is not the pages own `##` sections, in the order the page meets them',
   );
   for (const id of entries) {
-    assert.ok(GUIDE.includes(`id="${id}"`), `the contents list links #${id} and no heading carries that id, so the link lands nowhere`);
+    assert.ok(ARTICLE.includes(`id="${id}"`), `the contents list links #${id} and no heading carries that id, so the link lands nowhere`);
   }
   assert.ok(
-    GUIDE.indexOf('<nav class="toc"') < GUIDE.indexOf('<div class="body">'),
+    ARTICLE.indexOf('<nav class="toc"') < ARTICLE.indexOf('<div class="body">'),
     'the contents list comes after the prose it lists, so a reader meets it when they no longer need it',
   );
 
-  const plain = renderGuidePage(guidePage('short', { table_of_contents: '"false"' }), { site: SITE });
-  assert.ok(!plain.includes('class="toc"'), 'a guide that says `table_of_contents: "false"` printed a contents list anyway');
+  const plain = renderArticlePage(articlePage('short', { table_of_contents: '"false"' }), { site: SITE });
+  assert.ok(!plain.includes('class="toc"'), 'an article that says `table_of_contents: "false"` printed a contents list anyway');
   assert.ok(
     plain.includes('<h2 id="overview">Overview</h2>'),
     'a heading lost its id because the page lists no contents, so the section cannot be linked at all',
@@ -1017,7 +1017,7 @@ test('the contents list names the pages own sections, and every entry lands on t
 
 test('two headings that read the same take different ids, and a code span is in the id its words make', () => {
   const body = '## Where it costs\n\nA day.\n\n## Where it costs\n\nAn hour.\n\n## Use `git` well\n\nAlways.\n';
-  const page = renderGuidePage(guidePage('anchors', {}, body), { site: SITE });
+  const page = renderArticlePage(articlePage('anchors', {}, body), { site: SITE });
   assert.ok(page.includes('<h2 id="where-it-costs">Where it costs</h2>'), 'the first heading is not anchored by its words');
   assert.ok(
     page.includes('<h2 id="where-it-costs-2">Where it costs</h2>'),
@@ -1033,63 +1033,63 @@ test('two headings that read the same take different ids, and a code span is in 
   );
 });
 
-test('a guide the file revised prints the revision beside the date it was published', () => {
-  const revised = renderGuidePage(guidePage('revised', { updated: '"2026-12-06"' }), { site: SITE });
+test('an article the file revised prints the revision beside the date it was published', () => {
+  const revised = renderArticlePage(articlePage('revised', { updated: '"2026-12-06"' }), { site: SITE });
   assert.ok(
     revised.includes(
       '<time datetime="2026-12-04">2026-12-04</time> <span class="updated">Updated <time datetime="2026-12-06">2026-12-06</time></span>',
     ),
-    'a revised guide prints one date, so a reader cannot tell the page moved since it was published',
+    'a revised article prints one date, so a reader cannot tell the page moved since it was published',
   );
-  assert.ok(!GUIDE.includes('class="updated"'), 'a guide nobody revised prints an update it never had');
+  assert.ok(!ARTICLE.includes('class="updated"'), 'an article nobody revised prints an update it never had');
 });
 
-test('a guide card takes the level its page nests it at, and a title that is markup is printed as text', () => {
+test('an article card takes the level its page nests it at, and a title that is markup is printed as text', () => {
   assert.ok(
-    renderGuideCard(OLDER, { heading: 2 }).includes('<h2><a href="/guides/one-step-one-commit/">One step, one commit</a></h2>'),
+    renderArticleCard(OLDER, { heading: 2 }).includes('<h2><a href="/articles/one-step-one-commit/">One step, one commit</a></h2>'),
     'the index prints a card at a level of its own, so the outline skips one',
   );
   assert.throws(
-    () => renderGuideCard(OLDER, { heading: 7 }),
-    { name: 'RenderError', message: 'renderGuideCard: 7 is not a heading level, and a card prints h2 to h6' },
+    () => renderArticleCard(OLDER, { heading: 7 }),
+    { name: 'RenderError', message: 'renderArticleCard: 7 is not a heading level, and a card prints h2 to h6' },
     'a card printed a heading no browser knows, so the outline it sits in is broken',
   );
-  const page = renderGuidePage(guidePage('x', { title: '"<script>alert(1)</script>"' }), { site: SITE });
+  const page = renderArticlePage(articlePage('x', { title: '"<script>alert(1)</script>"' }), { site: SITE });
   assert.ok(page.includes('<h1>&lt;script&gt;alert(1)&lt;/script&gt;</h1>'), 'a field is text, so a `<` in it is printed and not parsed');
-  assert.ok(!page.includes('<script>alert(1)</script>'), 'a guide title reached the page as markup');
+  assert.ok(!page.includes('<script>alert(1)</script>'), 'an article title reached the page as markup');
 });
 
-test('the guide page refuses a contents list it cannot fill, and a page with a blank in it', () => {
+test('the article page refuses a contents list it cannot fill, and a page with a blank in it', () => {
   assert.throws(
-    () => renderGuidePage({}),
+    () => renderArticlePage({}),
     {
       name: 'RenderError',
-      message: 'renderGuidePage: the guide page carries no `file`, and a refusal has to say where to fix it',
+      message: 'renderArticlePage: the article page carries no `file`, and a refusal has to say where to fix it',
     },
     'a page refused without saying where to fix it',
   );
   assert.throws(
-    () => renderGuidePage(OLDER),
+    () => renderArticlePage(OLDER),
     {
       name: 'RenderError',
-      message: 'renderGuidePage: no site page was passed (content/site.md), and the title carries the site name',
+      message: 'renderArticlePage: no site page was passed (content/site.md), and the title carries the site name',
     },
   );
   assert.equal(
-    pageRefusal(renderGuidePage, guidePage('one', {}, '## Overview\n\nOnly one section.\n')),
-    'content/guides/one.md: says `table_of_contents: "true"` and carries 1 `##` heading, and a contents list of one entry is not a list - add a section or set it to "false"',
-    'a guide with one section printed a contents list of one entry, and section 11 says a list of one is not a list',
+    pageRefusal(renderArticlePage, articlePage('one', {}, '## Overview\n\nOnly one section.\n')),
+    'content/articles/one.md: says `table_of_contents: "true"` and carries 1 `##` heading, and a contents list of one entry is not a list - add a section or set it to "false"',
+    'an article with one section printed a contents list of one entry, and section 11 says a list of one is not a list',
   );
   assert.equal(
-    pageRefusal(renderGuidePage, guidePage('maybe', { table_of_contents: '"maybe"' })),
-    'content/guides/maybe.md: says `table_of_contents: maybe`, and the two words are "true" and "false"',
+    pageRefusal(renderArticlePage, articlePage('maybe', { table_of_contents: '"maybe"' })),
+    'content/articles/maybe.md: says `table_of_contents: maybe`, and the two words are "true" and "false"',
     'a word outside the two the field takes was read as one of them',
   );
-  const noDate = guidePage('undated');
+  const noDate = articlePage('undated');
   noDate.fields.delete('published');
   assert.equal(
-    pageRefusal(renderGuidePage, noDate),
-    'content/guides/undated.md: carries no `published:`, and a card and its page say when the guide was published',
+    pageRefusal(renderArticlePage, noDate),
+    'content/articles/undated.md: carries no `published:`, and a card and its page say when the article was published',
     'a page that cannot print its date printed the rest of itself instead',
   );
 });
@@ -1151,7 +1151,7 @@ test('the About page is the words its file carries, with an id on every heading 
   );
 });
 
-test('the About preview is section 6s fourth part, between the guides and the closing action', () => {
+test('the About preview is section 6s fourth part, between the articles and the closing action', () => {
   assert.ok(
     PLAN.includes('Use a short introduction and link to the full About page.'),
     'section 6 no longer asks the home page for a preview of the About page, so the block has no design behind it',
@@ -1178,7 +1178,7 @@ test('the About preview is section 6s fourth part, between the guides and the cl
     'the preview links no page, so it is a paragraph rather than a preview',
   );
   assert.ok(
-    HOME.indexOf('guides-title') < HOME.indexOf('about-title') &&
+    HOME.indexOf('articles-title') < HOME.indexOf('about-title') &&
       HOME.indexOf('about-title') < HOME.indexOf('<section class="closing">'),
     'the preview is not the fourth of section 6s five parts, in the order the section states them',
   );
@@ -1259,7 +1259,7 @@ test('the not-found page is the shell, one line, and the two actions section 6 n
 test('every link on the About, Contact and not-found pages is built under the base, and an address is not', () => {
   assert.deepEqual(
     links(ABOUT_SERVED),
-    [`${BASE}styles.css`, '#main', BASE, `${BASE}work/`, `${BASE}guides/`, `${BASE}about/`, `${BASE}contact/`],
+    [`${BASE}styles.css`, '#main', BASE, `${BASE}work/`, `${BASE}articles/`, `${BASE}about/`, `${BASE}contact/`],
     'a link on the About page is not built by url(), so it is a path that breaks on the first deploy',
   );
   assert.deepEqual(
@@ -1269,7 +1269,7 @@ test('every link on the About, Contact and not-found pages is built under the ba
       '#main',
       BASE,
       `${BASE}work/`,
-      `${BASE}guides/`,
+      `${BASE}articles/`,
       `${BASE}about/`,
       `${BASE}contact/`,
       'mailto:seven@example.com',
@@ -1284,11 +1284,11 @@ test('every link on the About, Contact and not-found pages is built under the ba
       '#main',
       BASE,
       `${BASE}work/`,
-      `${BASE}guides/`,
+      `${BASE}articles/`,
       `${BASE}about/`,
       `${BASE}contact/`,
       `${BASE}work/`,
-      `${BASE}guides/`,
+      `${BASE}articles/`,
     ],
     'a link on the 404 is written from the root, and a 404 is served from whatever depth missed',
   );
@@ -1351,15 +1351,15 @@ const BATCH = projectPage('batch', { title: '"Batch"', tags: '[cli, image-genera
 const SHELL = projectPage('shell', { title: '"Shell"', tags: '[cli]' });
 const LEDGER = projectPage('ledger', { title: '"Ledger"', tags: '[accounting]' });
 
-/** Two guides: `series` shares a tag with the project above, `procedure` shares nothing with either. */
-const SERIES = guidePage('series', { title: '"Series"', tags: '[image-generation, workflow]' });
-const PROCEDURE = guidePage('procedure', { title: '"Procedure"', tags: '[workflow]' });
+/** Two articles: `series` shares a tag with the project above, `procedure` shares nothing with either. */
+const SERIES = articlePage('series', { title: '"Series"', tags: '[image-generation, workflow]' });
+const PROCEDURE = articlePage('procedure', { title: '"Procedure"', tags: '[workflow]' });
 
-test('a project page ends on the projects and then the guides it shares a tag with, as cards at h3', () => {
+test('a project page ends on the projects and then the articles it shares a tag with, as cards at h3', () => {
   const page = renderProjectPage(CAMERA, {
     site: SITE,
     projects: [CAMERA, BATCH, SHELL, LEDGER],
-    guides: [SERIES, PROCEDURE],
+    articles: [SERIES, PROCEDURE],
   });
   assert.ok(
     page.includes('<section class="related" aria-labelledby="related-projects-title">'),
@@ -1370,20 +1370,20 @@ test('a project page ends on the projects and then the guides it shares a tag wi
     'the block prints its cards under no heading, so a reader has to identify them by their shape',
   );
   assert.ok(
-    page.indexOf('related-projects-title') < page.indexOf('related-guides-title'),
-    'a project page does not print its own kind first, and section 7 asks it for "other projects or guides"',
+    page.indexOf('related-projects-title') < page.indexOf('related-articles-title'),
+    'a project page does not print its own kind first, and section 7 asks it for "other projects or articles"',
   );
   assert.ok(
     page.includes('<h3><a href="/work/batch/">Batch</a></h3>'),
     'a related project is not the card the Work index prints, at the level the outline leaves it',
   );
   assert.ok(
-    page.includes('<h3><a href="/guides/series/">Series</a></h3>'),
-    'the guides a project page shares a tag with are not printed beside the projects',
+    page.includes('<h3><a href="/articles/series/">Series</a></h3>'),
+    'the articles a project page shares a tag with are not printed beside the projects',
   );
   assert.ok(!page.includes('/work/camera/'), 'the page links to itself, which is the one link on it that says nothing');
   assert.ok(
-    !page.includes('/work/ledger/') && !page.includes('/guides/procedure/'),
+    !page.includes('/work/ledger/') && !page.includes('/articles/procedure/'),
     'a page sharing no tag with this one is printed as related to it',
   );
   assert.ok(
@@ -1425,51 +1425,51 @@ test('the block lists three at most, because a page listing everything related t
 });
 
 test('a page that shares a tag with nothing prints no block at all, rather than an empty one', () => {
-  const page = renderProjectPage(LEDGER, { site: SITE, projects: [LEDGER, CAMERA], guides: [SERIES, PROCEDURE] });
+  const page = renderProjectPage(LEDGER, { site: SITE, projects: [LEDGER, CAMERA], articles: [SERIES, PROCEDURE] });
   assert.ok(
     !page.includes('class="related"'),
     'the page printed a block with nothing in it, which is an empty box a reader scrolls past',
   );
   assert.ok(!page.includes('Related projects'), 'the page printed a heading with nothing under it');
   assert.equal(
-    renderRelatedContent(LEDGER, { projects: [CAMERA], guides: [SERIES] }),
+    renderRelatedContent(LEDGER, { projects: [CAMERA], articles: [SERIES] }),
     '',
     'the renderer printed a block where there is nothing to print, instead of printing nothing',
   );
 });
 
-test('a guide page prints the guides before the projects, because section 8 asks it for them first', () => {
-  const page = renderGuidePage(SERIES, { site: SITE, guides: [SERIES, PROCEDURE], projects: [CAMERA, LEDGER] });
+test('an article page prints the articles before the projects, because section 8 asks it for them first', () => {
+  const page = renderArticlePage(SERIES, { site: SITE, articles: [SERIES, PROCEDURE], projects: [CAMERA, LEDGER] });
   assert.ok(
-    page.includes('<h2 id="related-guides-title">Related guides</h2>'),
-    'a guide page ends without the related guides section 8 asks for at the end',
+    page.includes('<h2 id="related-articles-title">Related articles</h2>'),
+    'an article page ends without the related articles section 8 asks for at the end',
   );
   assert.ok(
-    page.includes('<h3><a href="/guides/procedure/">Procedure</a></h3>'),
-    'a related guide is not the card the Guides index prints, at the level the outline leaves it',
+    page.includes('<h3><a href="/articles/procedure/">Procedure</a></h3>'),
+    'a related article is not the card the Articles index prints, at the level the outline leaves it',
   );
   assert.ok(
     page.includes('<h3><a href="/work/camera/">Camera</a></h3>'),
-    'the projects a guide shares a tag with are not printed beside the guides',
+    'the projects an article shares a tag with are not printed beside the articles',
   );
   assert.ok(
-    page.indexOf('related-guides-title') < page.indexOf('related-projects-title'),
-    'a guide page prints the projects first, and section 8 names the related guides before them',
+    page.indexOf('related-articles-title') < page.indexOf('related-projects-title'),
+    'an article page prints the projects first, and section 8 names the related articles before them',
   );
-  assert.ok(!page.includes('/guides/series/'), 'the page lists itself, which is the one card a reader is already on');
+  assert.ok(!page.includes('/articles/series/'), 'the page lists itself, which is the one card a reader is already on');
   assert.ok(!page.includes('/work/ledger/'), 'a page sharing no tag with this one is printed as related to it');
   assert.ok(
-    page.indexOf('</article>') < page.indexOf('related-guides-title'),
-    'the block is not at the end of the guide, which is where section 8 puts it',
+    page.indexOf('</article>') < page.indexOf('related-articles-title'),
+    'the block is not at the end of the article, which is where section 8 puts it',
   );
 });
 
 test('every link in the related block is built under the base, like every other link on the page', () => {
-  const page = renderProjectPage(CAMERA, { site: SITE, projects: [CAMERA, BATCH], guides: [SERIES], base: BASE });
+  const page = renderProjectPage(CAMERA, { site: SITE, projects: [CAMERA, BATCH], articles: [SERIES], base: BASE });
   const related = page.slice(page.indexOf('<section class="related"'));
   assert.deepEqual(
     links(related),
-    [`${BASE}work/batch/`, `${BASE}guides/series/`],
+    [`${BASE}work/batch/`, `${BASE}articles/series/`],
     'a link in the block is written from the root, so it breaks on the first deploy like any other',
   );
 });
@@ -1487,7 +1487,7 @@ test('the block refuses a page it cannot name, a group this site has not got, an
     () => renderRelatedContent(CAMERA, { kind: 'projects' }),
     {
       name: 'RenderError',
-      message: 'renderRelatedContent: projects is not a group this site has, and a page is `work` or `guides`',
+      message: 'renderRelatedContent: projects is not a group this site has, and a page is `work` or `articles`',
     },
     'a kind that is neither of the two routes was read as one of them',
   );
@@ -1506,28 +1506,28 @@ test('the block refuses a page it cannot name, a group this site has not got, an
   );
 });
 
-// The series (`10-field-guides/03`). A guide body cannot link another page - `renderBody` adds heading
-// `id`s and every internal `href` is `url()`'s - so the one link that crosses from one part of a guide
+// The series (`10-field-guides/03`). An article body cannot link another page - `renderBody` adds heading
+// `id`s and every internal `href` is `url()`'s - so the one link that crosses from one part of an article
 // to another is the one `renderSeries` builds. This holds the order, the part a reader is on, the page
 // that belongs to no series, the related block that leaves the siblings to the tree, and the five
 // things a series can get wrong.
 
-/** Three parts of one guide, handed over in an order that is not the reading order. */
-const PART_TWO = guidePage('part-two', { title: '"Part two"', series: '"a-guide"', 'series.part': '"2"' });
-const PART_ONE = guidePage('a-guide', { title: '"A guide"', series: '"a-guide"', 'series.part': '"1"' });
-const PART_THREE = guidePage('part-three', { title: '"Part three"', series: '"a-guide"', 'series.part': '"3"' });
-const GUIDE_TREE = [PART_TWO, PART_ONE, PART_THREE];
+/** Three parts of one article, handed over in an order that is not the reading order. */
+const PART_TWO = articlePage('part-two', { title: '"Part two"', series: '"a-article"', 'series.part': '"2"' });
+const PART_ONE = articlePage('a-article', { title: '"An article"', series: '"a-article"', 'series.part': '"1"' });
+const PART_THREE = articlePage('part-three', { title: '"Part three"', series: '"a-article"', 'series.part': '"3"' });
+const ARTICLE_TREE = [PART_TWO, PART_ONE, PART_THREE];
 
-/** The tree one guide page printed, from its nav to the `</nav>` that closes that nav and not the header's. */
+/** The tree one article page printed, from its nav to the `</nav>` that closes that nav and not the header's. */
 function treeOf(html) {
   const at = html.indexOf('<nav class="series"');
   return html.slice(at, html.indexOf('</nav>', at));
 }
 
 /** The message a series page refuses with, when the pages around it are the ones handed in. */
-function seriesRefusal(page, guides) {
+function seriesRefusal(page, articles) {
   try {
-    renderGuidePage(page, { site: SITE, guides });
+    renderArticlePage(page, { site: SITE, articles });
   } catch (error) {
     if (error instanceof RenderError) return error.message;
     throw error;
@@ -1536,9 +1536,9 @@ function seriesRefusal(page, guides) {
 }
 
 test('a series prints as a tree, in part order, with the part a reader is on printed as text', () => {
-  const page = renderGuidePage(PART_TWO, { site: SITE, guides: GUIDE_TREE });
+  const page = renderArticlePage(PART_TWO, { site: SITE, articles: ARTICLE_TREE });
   assert.ok(
-    page.includes('<nav class="series" aria-label="Parts of A guide">'),
+    page.includes('<nav class="series" aria-label="Parts of An article">'),
     'the tree prints no navigation, or one a screen reader cannot name after the page it starts at',
   );
   assert.ok(
@@ -1547,7 +1547,7 @@ test('a series prints as a tree, in part order, with the part a reader is on pri
   );
   assert.deepEqual(
     links(treeOf(page)),
-    ['/guides/a-guide/', '/guides/part-three/'],
+    ['/articles/a-article/', '/articles/part-three/'],
     'the tree is out of order, or it links the page a reader is already on',
   );
   assert.ok(
@@ -1563,20 +1563,20 @@ test('a series prints as a tree, in part order, with the part a reader is on pri
 
 test('every link in the tree is built under the base, like every other link on the page', () => {
   assert.deepEqual(
-    links(renderSeries(PART_ONE, { guides: GUIDE_TREE, base: BASE })),
-    [`${BASE}guides/part-two/`, `${BASE}guides/part-three/`],
+    links(renderSeries(PART_ONE, { articles: ARTICLE_TREE, base: BASE })),
+    [`${BASE}articles/part-two/`, `${BASE}articles/part-three/`],
     'a link in the tree is written from the root, so it breaks on the first deploy like any other',
   );
 });
 
-test('a guide that belongs to no series prints no tree, and the related block leaves the siblings to it', () => {
-  assert.equal(renderSeries(OLDER, { guides: [OLDER] }), '', 'a page in no series printed a tree anyway');
-  const neighbour = guidePage('neighbour', { title: '"Neighbour"' });
-  const page = renderGuidePage(PART_TWO, { site: SITE, guides: [...GUIDE_TREE, neighbour] });
+test('an article that belongs to no series prints no tree, and the related block leaves the siblings to it', () => {
+  assert.equal(renderSeries(OLDER, { articles: [OLDER] }), '', 'a page in no series printed a tree anyway');
+  const neighbour = articlePage('neighbour', { title: '"Neighbour"' });
+  const page = renderArticlePage(PART_TWO, { site: SITE, articles: [...ARTICLE_TREE, neighbour] });
   const related = page.slice(page.indexOf('<section class="related"'));
-  assert.ok(related.includes('/guides/neighbour/'), 'a guide sharing a tag is missing from the related block');
+  assert.ok(related.includes('/articles/neighbour/'), 'an article sharing a tag is missing from the related block');
   assert.ok(
-    !related.includes('/guides/part-three/'),
+    !related.includes('/articles/part-three/'),
     'a sibling is printed twice on one page - once as the tree and once as a relation',
   );
 });
@@ -1584,42 +1584,42 @@ test('a guide that belongs to no series prints no tree, and the related block le
 test('the tree refuses a series that is not a tree', () => {
   assert.equal(
     seriesRefusal(PART_ONE, [PART_ONE]),
-    'content/guides/a-guide.md: is the only page of `series: a-guide`, and a tree of one entry is not a tree - add a second part or drop the two fields',
+    'content/articles/a-article.md: is the only page of `series: a-article`, and a tree of one entry is not a tree - add a second part or drop the two fields',
     'a series of one page printed a tree of one entry',
   );
 
-  const stranger = guidePage('stranger', { series: '"no-such-guide"', 'series.part': '"2"' });
+  const stranger = articlePage('stranger', { series: '"no-such-article"', 'series.part': '"2"' });
   assert.equal(
     seriesRefusal(stranger, [PART_ONE, PART_TWO, stranger]),
-    'content/guides/stranger.md: says `series: no-such-guide`, and no guide carries `slug: no-such-guide` - a series is named for the page it starts at',
+    'content/articles/stranger.md: says `series: no-such-article`, and no article carries `slug: no-such-article` - a series is named for the page it starts at',
     'a series named for a page the library has not got was rendered as one',
   );
 
-  const placed = guidePage('placed', { series: '"a-guide"' });
+  const placed = articlePage('placed', { series: '"a-article"' });
   assert.equal(
     seriesRefusal(placed, [PART_ONE, PART_TWO, placed]),
-    'content/guides/placed.md: carries `series: a-guide` and no `series.part:`, and a page with no place in the order is one the tree cannot place',
+    'content/articles/placed.md: carries `series: a-article` and no `series.part:`, and a page with no place in the order is one the tree cannot place',
     'a page with no part number was given one',
   );
 
-  const loose = guidePage('loose', { 'series.part': '"4"' });
+  const loose = articlePage('loose', { 'series.part': '"4"' });
   assert.equal(
     seriesRefusal(loose, [PART_ONE, PART_TWO, loose]),
-    'content/guides/loose.md: carries `series.part:` and no `series:`, and a part with no series is a page with no guide around it',
+    'content/articles/loose.md: carries `series.part:` and no `series:`, and a part with no series is a page with no article around it',
     'a part with no series printed a tree around nothing',
   );
 
-  const numbered = guidePage('numbered', { series: '"a-guide"', 'series.part': '"two"' });
+  const numbered = articlePage('numbered', { series: '"a-article"', 'series.part': '"two"' });
   assert.equal(
     seriesRefusal(numbered, [PART_ONE, PART_TWO, numbered]),
-    'content/guides/numbered.md: says `series.part: two`, and a part is a whole number from 1',
+    'content/articles/numbered.md: says `series.part: two`, and a part is a whole number from 1',
     'a part number that is not a number was ordered as one',
   );
 
-  const twice = guidePage('twice', { series: '"a-guide"', 'series.part': '"2"' });
+  const twice = articlePage('twice', { series: '"a-article"', 'series.part': '"2"' });
   assert.equal(
     seriesRefusal(twice, [PART_ONE, PART_TWO, twice]),
-    'content/guides/twice.md: `series: a-guide` reads the parts 1, 2, 2, and a series is numbered from 1 with no gap and no duplicate',
+    'content/articles/twice.md: `series: a-article` reads the parts 1, 2, 2, and a series is numbered from 1 with no gap and no duplicate',
     'two pages claiming one part number were printed as a tree',
   );
 });

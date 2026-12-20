@@ -133,7 +133,7 @@ test("a request names a path under the base, and a path outside it is not this t
   assert.equal(requestPath('/work/'), '/work/');
   assert.equal(requestPath('/work/calotype/index.html'), '/work/calotype/index.html');
   assert.equal(requestPath('/styles.css?v=2'), '/styles.css', 'the query is not part of the path');
-  assert.equal(requestPath('/guides/#top'), '/guides/', "a fragment is the browser's, not the server's");
+  assert.equal(requestPath('/articles/#top'), '/articles/', "a fragment is the browser's, not the server's");
   assert.equal(requestPath('/seven-lynx-dot-com/', '/seven-lynx-dot-com/'), '/', 'under a base the root is the base itself');
   assert.equal(requestPath('/seven-lynx-dot-com/work/', '/seven-lynx-dot-com/'), '/work/');
   assert.equal(

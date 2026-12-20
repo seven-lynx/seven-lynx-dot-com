@@ -1,4 +1,4 @@
-// The hero's Signal Map: one inline SVG built from the same `projects` and `guides` arrays
+// The hero's Signal Map: one inline SVG built from the same `projects` and `articles` arrays
 // `renderHomePage` already holds, so the block invents no data of its own. A node is one page,
 // placed by a hash of its slug onto one of the radial orbit's rings; a link exists only between two
 // pages that share a tag, drawn dashed so a connection reads as a possible path rather than a
@@ -45,13 +45,13 @@ function pageTags(page) {
 /**
  * The graph the map draws: one node per page that carries a slug, with its coordinates derived
  * from the slug alone, and one link per pair of nodes that share at least one tag. The node kinds
- * are the two the search index already calls `work` and `guides`, so the map and the index cannot
+ * are the two the search index already calls `work` and `articles`, so the map and the index cannot
  * disagree about which half of the library a page belongs to.
  */
-export function signalGraph({ projects = [], guides = [] } = {}) {
+export function signalGraph({ projects = [], articles = [] } = {}) {
   const entries = [
     ...projects.map((page) => ({ page, kind: 'work' })),
-    ...guides.map((page) => ({ page, kind: 'guides' })),
+    ...articles.map((page) => ({ page, kind: 'articles' })),
   ];
   const nodes = [];
   for (const { page, kind } of entries) {
@@ -84,8 +84,8 @@ export function signalGraph({ projects = [], guides = [] } = {}) {
  * the sheet turns that into a 40ms stagger inside the reduced-motion guard, and a browser that
  * never animates still sees every dashed line because no base state hides it.
  */
-export function renderSignalMap({ projects = [], guides = [] } = {}) {
-  const { nodes, links } = signalGraph({ projects, guides });
+export function renderSignalMap({ projects = [], articles = [] } = {}) {
+  const { nodes, links } = signalGraph({ projects, articles });
   const bySlug = new Map(nodes.map((node) => [node.slug, node]));
   const rings = RINGS.map(
     (radius) => `<circle class="signal-ring" cx="${CENTER}" cy="${CENTER}" r="${radius}"/>`,

@@ -1,5 +1,5 @@
 // The three files that tell a machine what this site is, and nothing that runs in a browser: `sitemap.xml`
-// for the pages, `feed.xml` for the guides, and `robots.txt` naming the sitemap so a crawler does not have
+// for the pages, `feed.xml` for the articles, and `robots.txt` naming the sitemap so a crawler does not have
 // to guess a path. `docs/plan.md` section 12 lists them with the pages the build writes, and section 15 is
 // the quality target they serve - a page a crawler cannot find is a page nobody links.
 //
@@ -23,7 +23,7 @@ import { PRIMARY, RenderError, absoluteUrl, escapeHtml, list, word } from './ren
 
 /** Section 5's four routes a sitemap lists, as the paths they are served at. */
 const WORK = '/work/';
-const GUIDES = '/guides/';
+const ARTICLES = '/articles/';
 const ABOUT = '/about/';
 const CONTACT = '/contact/';
 
@@ -88,21 +88,21 @@ function entry(path, lastmod, base, origin) {
 
 /**
  * `dist/sitemap.xml`: every route the site serves, in the order the navigation and the build agree on -
- * home, the Work index and its pages, the Guides index and its pages, About, Contact. `/404.html` is not
+ * home, the Work index and its pages, the Articles index and its pages, About, Contact. `/404.html` is not
  * listed, because a miss is not a page to index, and `/search/` is not listed, because `03-discovery/02`
  * decided the site does not serve it.
  *
- * `<lastmod>` is a guide's `updated` and then its `published`, in the file's own `YYYY-MM-DD`: a sitemap
+ * `<lastmod>` is an article's `updated` and then its `published`, in the file's own `YYYY-MM-DD`: a sitemap
  * that named the first date of a revised page would be a crawler told the wrong one.
  */
-export function sitemap({ projects = [], guides = [], base = '/', origin = '' } = {}) {
+export function sitemap({ projects = [], articles = [], base = '/', origin = '' } = {}) {
   const where = originOf(origin, 'sitemap');
   const urls = [
     entry('/', '', base, where),
     entry(WORK, '', base, where),
     ...projects.map((page) => entry(route(page, 'work'), '', base, where)),
-    entry(GUIDES, '', base, where),
-    ...guides.map((page) => entry(route(page, 'guides'), dated(page), base, where)),
+    entry(ARTICLES, '', base, where),
+    ...articles.map((page) => entry(route(page, 'articles'), dated(page), base, where)),
     entry(ABOUT, '', base, where),
     entry(CONTACT, '', base, where),
   ];
@@ -116,14 +116,14 @@ export function sitemap({ projects = [], guides = [], base = '/', origin = '' } 
 }
 
 
-/** One `<entry>`: the guide's own words, its absolute address, and the two dates Atom asks for. */
+/** One `<entry>`: the article's own words, its absolute address, and the two dates Atom asks for. */
 function feedEntry(page, base, origin) {
   const title = word(page, 'title', 'the feed names the entry');
   const summary = word(page, 'summary', 'the entry says what the page it links to is about');
-  const tags = list(page, 'tags', 'the entry files the guide by the tags it carries');
-  const published = word(page, 'published', 'the entry says when the guide was published');
+  const tags = list(page, 'tags', 'the entry files the article by the tags it carries');
+  const published = word(page, 'published', 'the entry says when the article was published');
   const updated = dated(page);
-  const link = absoluteUrl(route(page, 'guides'), base, origin);
+  const link = absoluteUrl(route(page, 'articles'), base, origin);
   return [
     '  <entry>',
     `    <title>${escapeHtml(title)}</title>`,
@@ -138,35 +138,35 @@ function feedEntry(page, base, origin) {
 }
 
 /**
- * `dist/feed.xml`: the guides as Atom 1.0, newest first by `updated` and then `published`, with ties in the
+ * `dist/feed.xml`: the articles as Atom 1.0, newest first by `updated` and then `published`, with ties in the
  * order the build read them. Newest first because a feed is read from the top, and the listing's order is
  * section 8's - a feed that inherited it would show the oldest entry to a subscriber who came for the new
  * one.
  *
  * `<title>` is the route's own word and the site name, joined the way section 12 joins every page title, so
  * the feed and the page it points at cannot disagree about what the library is called. The `<summary>` is
- * the page's own sentence rather than its body: the body would be a second rendering of one guide, in a
+ * the page's own sentence rather than its body: the body would be a second rendering of one article, in a
  * file whose job is to say what changed.
  *
- * A guide's `published` is required (`test/content.test.js` holds every guide to it), and an `updated` that
+ * An article's `published` is required (`test/content.test.js` holds every article to it), and an `updated` that
  * is not a day stops here rather than printing a stamp a reader's client cannot parse.
  */
-export function feed({ site, guides = [], base = '/', origin = '' } = {}) {
+export function feed({ site, articles = [], base = '/', origin = '' } = {}) {
   const where = originOf(origin, 'feed');
   if (site?.file === undefined) {
     throw new RenderError('feed: no site page was passed (content/site.md), and the feed carries the identity');
   }
   const siteTitle = word(site, 'title', 'the feed carries the site name');
   const pitch = word(site, 'summary', 'the feed states the one line the site is');
-  const named = PRIMARY.find(({ path }) => path === GUIDES);
+  const named = PRIMARY.find(({ path }) => path === ARTICLES);
   if (named === undefined) {
-    throw new RenderError(`feed: PRIMARY no longer names ${GUIDES}, and the feed is that route's`);
+    throw new RenderError(`feed: PRIMARY no longer names ${ARTICLES}, and the feed is that route's`);
   }
-  if (guides.length === 0) {
-    throw new RenderError('feed: content/guides/ holds no page, and a feed with no entry has no date to be updated by');
+  if (articles.length === 0) {
+    throw new RenderError('feed: content/articles/ holds no page, and a feed with no entry has no date to be updated by');
   }
 
-  const entries = guides
+  const entries = articles
     .map((page, index) => ({ page, index, date: dated(page) }))
     .sort((left, right) => (left.date === right.date ? left.index - right.index : left.date < right.date ? 1 : -1));
   const self = absoluteUrl(FEED, base, where);
@@ -178,7 +178,7 @@ export function feed({ site, guides = [], base = '/', origin = '' } = {}) {
     `  <subtitle>${escapeHtml(pitch)}</subtitle>`,
     `  <id>${escapeHtml(self)}</id>`,
     `  <link rel="self" type="application/atom+xml" href="${escapeHtml(self)}"/>`,
-    `  <link rel="alternate" type="text/html" href="${escapeHtml(absoluteUrl(GUIDES, base, where))}"/>`,
+    `  <link rel="alternate" type="text/html" href="${escapeHtml(absoluteUrl(ARTICLES, base, where))}"/>`,
     `  <updated>${escapeHtml(stamp(entries[0].date, entries[0].page, 'published'))}</updated>`,
     `  <author><name>${escapeHtml(siteTitle)}</name></author>`,
     ...entries.map(({ page }) => feedEntry(page, base, where)),

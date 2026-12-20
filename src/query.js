@@ -12,7 +12,7 @@
 // for a global (`javascript-best-practices` section 2), and because a test that has to open a socket is
 // a test nobody runs.
 //
-// The card is not re-rendered. The page already printed every guide, and a match only decides which of
+// The card is not re-rendered. The page already printed every article, and a match only decides which of
 // those cards a reader still sees, so a result cannot say something the page does not - the reason
 // `03-discovery/01` built the index from the pages the build had already read. A reader whose browser
 // never runs this file keeps the whole list: the controls carry `data-search` and the sheet hides them

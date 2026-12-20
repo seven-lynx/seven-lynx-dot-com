@@ -21,7 +21,7 @@ const PLAN = readFileSync(new URL('../docs/plan.md', import.meta.url), 'utf8').r
 const SITE = {
   file: 'content/site.md',
   ...parseFrontMatter(
-    ['---', 'title: seven-lynx', 'summary: Software and guides, presented equally well.', '---', ''].join('\n'),
+    ['---', 'title: seven-lynx', 'summary: Software and articles, presented equally well.', '---', ''].join('\n'),
     { file: 'content/site.md' },
   ),
 };
@@ -161,7 +161,7 @@ test('the page prints the shell, and every link in it is built under the base', 
       '#main',
       `${base}`,
       `${base}work/`,
-      `${base}guides/`,
+      `${base}articles/`,
       `${base}about/`,
       `${base}contact/`,
       'https://github.com/seven-lynx/calotype',

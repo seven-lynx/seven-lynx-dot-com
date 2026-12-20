@@ -29,8 +29,8 @@ function page(fields, body = '') {
   return `${lines.join('\n')}\n`;
 }
 
-/** The guide's body: three sections, so a contents list is one a reader can use. */
-const GUIDE_BODY = ['## Overview', 'The loop, and why each part of it exists.', '## A step is four lines', 'Words.', '## The commit is the record', 'Words.'];
+/** The article's body: three sections, so a contents list is one a reader can use. */
+const ARTICLE_BODY = ['## Overview', 'The loop, and why each part of it exists.', '## A step is four lines', 'Words.', '## The commit is the record', 'Words.'];
 
 /** One whole site in a temporary directory: every page type the build writes, and one picture. */
 function tree() {
@@ -39,7 +39,7 @@ function tree() {
   const files = {
     'site.md': page([
       ['title', 'seven-lynx'],
-      ['summary', 'Software and guides, presented equally well.'],
+      ['summary', 'Software and articles, presented equally well.'],
     ]),
     'about.md': page([['title', 'About'], ['summary', 'One line about the person.']], '## Background\n\nWords.'),
     'contact.md': page(
@@ -61,7 +61,7 @@ function tree() {
       ],
       '## Overview\n\ncalotype is one page.\n\n## What it does\n\nWords.\n\n## How to try it\n\nWords.',
     ),
-    'guides/one-step-one-commit.md': page(
+    'articles/one-step-one-commit.md': page(
       [
         ['title', '"One step, one commit"'],
         ['slug', '"one-step-one-commit"'],
@@ -72,7 +72,7 @@ function tree() {
         ['reading_time', '"4"'],
         ['table_of_contents', '"true"'],
       ],
-      GUIDE_BODY.join('\n\n'),
+      ARTICLE_BODY.join('\n\n'),
     ),
   };
   for (const [name, text] of Object.entries(files)) {
@@ -214,7 +214,7 @@ test('every control is labelled, and every group of choices is named', (t) => {
   }
   assert.ok(
     labelled >= 2,
-    `the checks found ${labelled} labelled control(s), and the Guides index prints a field and its tags`,
+    `the checks found ${labelled} labelled control(s), and the Articles index prints a field and its tags`,
   );
 });
 
@@ -252,8 +252,8 @@ test('the navigation says which page a reader is on, and which section they are 
     '404.html': ['', ''],
     'work/index.html': ['Work', 'page'],
     'work/calotype/index.html': ['Work', 'true'],
-    'guides/index.html': ['Guides', 'page'],
-    'guides/one-step-one-commit/index.html': ['Guides', 'true'],
+    'articles/index.html': ['Articles', 'page'],
+    'articles/one-step-one-commit/index.html': ['Articles', 'true'],
     'about/index.html': ['About', 'page'],
     'contact/index.html': ['Contact', 'page'],
   };

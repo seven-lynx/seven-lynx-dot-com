@@ -27,15 +27,15 @@ renderer below it needs anyway.
 ## Render everything, then write
 
 `buildSite` reads the tree into pages first: `content/site.md`, `content/about.md` and
-`content/contact.md`, then every file in `content/projects/` and every file in `content/guides/`, in
+`content/contact.md`, then every file in `content/projects/` and every file in `content/articles/`, in
 the order the directory lists them. It renders them all into one array of `{ out, text }` pairs and
 opens the first file for writing only after the last page has been rendered. A template that throws on
 the sixth project page therefore costs nothing on disk: `dist/` is whatever the last successful build
 left, and the exit code is the whole of the difference.
 
-That array is also why the indexes cannot disagree with the pages. The Work index, the Guides index and
+That array is also why the indexes cannot disagree with the pages. The Work index, the Articles index and
 `search-index.json` are rendered from the same parsed pages the pages themselves came from - one
-reading of the tree, not four. A guide that appears in the index and not in the listing is not a fault
+reading of the tree, not four. An article that appears in the index and not in the listing is not a fault
 this build can produce, which is the reason the JSON is built from the pages in hand rather than from a
 second read of the directory.
 
@@ -48,7 +48,7 @@ otherwise is selling something.
 Every refusal this build can meet is a sentence about the tree. The pattern is the path and the
 consequence, and the consequence is about the reader:
 
-- `content/guides/: is not there, and the build writes the pages live under it`
+- `content/articles/: is not there, and the build writes the pages live under it`
 - `content/about.md: is not there, and the navigation links its route on every page`
 - `src/styles.css: is not there, and every page links it`
 
@@ -67,15 +67,15 @@ fault a reader can see for themselves. The copy still names every file it wrote.
 ## One helper builds every link
 
 Every `href` on this site comes from `url(path, base)` in `src/render.js`, and nothing else in the tree
-joins a base to a path. At the root `url('/guides/')` is `/guides/`; with a base it is
-`/seven-lynx-dot-com/guides/`. That one call is the whole of the difference between two builds: the
+joins a base to a path. At the root `url('/articles/')` is `/articles/`; with a base it is
+`/seven-lynx-dot-com/articles/`. That one call is the whole of the difference between two builds: the
 site at a domain, and the same site served from a path.
 
 The base is a flag, and the command refuses a flag it does not take rather than ignoring it. A
 misspelled `--bsae` writes links to nowhere and exits zero; a refusal writes one line and exits one.
 
 A fragment is not one of these links. `#overview` lives on the page it came from and no base moves it,
-so a guide's contents list is plain anchors while every route in the page's shell is built.
+so an article's contents list is plain anchors while every route in the page's shell is built.
 
 `--origin` is the other half of an address: the base is the path, the origin is the scheme and the
 host, and the sitemap, the feed and `robots.txt` are written only when both halves are there. A sitemap

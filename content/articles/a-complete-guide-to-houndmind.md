@@ -19,7 +19,7 @@ module for each sense and each kind of movement, a watchdog, a browser console o
 REST and WebSocket API that a client can drive the dog through. Two earlier projects, PackMind and
 CanineCore, are one system here, and simulation mode is gone: every feature expects a dog on the floor.
 
-This guide is the map of that system, written for a person who has the robot and not yet the
+This article is the map of that system, written for a person who has the robot and not yet the
 vocabulary. It is six pages, and every page opens with the same tree of the others, so you can start
 anywhere. The order below is the order a beginner meets the work: what the thing is, getting it onto
 the Pi, proving it works, driving it, extending it, and reading the design when something goes wrong.
@@ -27,7 +27,7 @@ the Pi, proving it works, driving it, extending it, and reading the design when 
 It was written against HoundMind `v2026.11.16` in December 2026, and every command in it is copied
 from the repository at that release with the document it came from named beside it. The framework
 moves quickly - the 2026.11 release was a refactor - so where a page and a document disagree, the
-document is right and this guide is a reading order rather than a second source of truth.
+document is right and this article is a reading order rather than a second source of truth.
 
 ## The map
 
@@ -110,7 +110,7 @@ That is worth knowing before you trust a sentence. A `reference` page that disag
 is a compatibility problem rather than a typo; a `historical` page that looks out of date is doing its
 job.
 
-## Five ways through this guide
+## Five ways through this article
 
 The six pages are listed at the top of each one, in reading order. Which of them you want depends on
 what you are holding.
@@ -131,7 +131,7 @@ what you are holding.
   dog* - what the bench has to be - and the layers in *Reading the design*. Those two pages are the
   honest ones about cost.
 
-## What this guide will not do
+## What this article will not do
 
 It will not tell you that any of this runs without the robot. Simulation mode was removed in the
 2026.11 refactor and every feature expects the hardware, which is the decision that shaped the release
@@ -142,7 +142,7 @@ that runs on one, and the framework refuses an older board at load rather than b
 are not there.
 
 It will not replace `CONTROL_API.md` for a client, `docs/pidog/` for a servo limit or a register, or
-`config/settings.jsonc` for a default. Those three are the references, one is a contract, and a guide
+`config/settings.jsonc` for a default. Those three are the references, one is a contract, and an article
 that restated them would be a second copy to drift.
 
 It will not make a claim about your hardware that it cannot check. Where a number appears - a port, a
@@ -152,7 +152,7 @@ trust.
 
 ## Where the detail lives
 
-The repository is `https://github.com/seven-lynx/HoundMind`, and the release this guide describes is
+The repository is `https://github.com/seven-lynx/HoundMind`, and the release this article describes is
 `https://github.com/seven-lynx/HoundMind/releases/tag/v2026.11.16`. `CHANGELOG.md` in that tree is the
 only place history is kept, so "when did the watchdog stop posing the dog" is a question that file
 answers and a conversation does not.

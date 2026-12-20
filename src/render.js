@@ -22,7 +22,7 @@
 //
 // The home page is `renderHomePage`, and section 6 is what it prints: the hero (`renderHero`), the
 // featured strip (`renderProjectCard` over the pages carrying `featured: "true"`), the selected
-// guides (`renderGuideCard` over the featured ones and then the most recent), the about preview
+// articles (`renderArticleCard` over the featured ones and then the most recent), the about preview
 // (`renderAboutPreview`, quoting `content/about.md`) and one closing action.
 //
 // The Work index is `renderWorkPage`, and section 7 is what it prints: the route's own word as its one
@@ -30,10 +30,10 @@
 // asks for beside the prose the file wrote: the words it was read from, then `images.N` as figures
 // (`renderImageFigure`) and `links.*` as the actions that file offers.
 //
-// The Guides index is `renderGuidesPage`, and section 8 is what it prints: the route's own word as its
-// one `h1`, then every guide as a card, the featured ones first and the newest after them. The guide
-// page is `renderGuidePage`: the title and the introduction, the date and the reading time, the tags,
-// the body, and the contents list section 8 asks a longer guide for - `renderTableOfContents`, over the
+// The Articles index is `renderArticlesPage`, and section 8 is what it prints: the route's own word as its
+// one `h1`, then every article as a card, the featured ones first and the newest after them. The article
+// page is `renderArticlePage`: the title and the introduction, the date and the reading time, the tags,
+// the body, and the contents list section 8 asks a longer article for - `renderTableOfContents`, over the
 // `##` headings `renderBody` collected while it rendered them, so a link in the list and the `id` on
 // the heading it names are one decision rather than two.
 //
@@ -55,8 +55,8 @@
 //
 // What is absent on purpose, and which step brings it. The Work index carries no control at all: six
 // cards are a list a reader scans, and section 7's own sentence about a filter system that costs more
-// than the list it orders is why `03-discovery/02` put the field on the guides instead. The block at the
-// foot of a project page and a guide page is `renderRelatedContent`, which `03-discovery/03` wrote from
+// than the list it orders is why `03-discovery/02` put the field on the articles instead. The block at the
+// foot of a project page and an article page is `renderRelatedContent`, which `03-discovery/03` wrote from
 // the tags every page already carries, and the skip link and the mark on the current page are
 // `03-discovery/05`'s, so what is here is the smallest shell that is a shell.
 
@@ -115,7 +115,7 @@ const ROOT = '/';
  */
 export const PRIMARY = [
   { label: 'Work', path: '/work/' },
-  { label: 'Guides', path: '/guides/' },
+  { label: 'Articles', path: '/articles/' },
   { label: 'About', path: '/about/' },
   { label: 'Contact', path: '/contact/' },
 ];
@@ -126,8 +126,8 @@ export const PRIMARY = [
  */
 const WORK = PRIMARY.find(({ path }) => path === '/work/');
 
-/** The guides' own row, read the same way, so their index prints the word the navigation does. */
-const GUIDES = PRIMARY.find(({ path }) => path === '/guides/');
+/** The articles' own row, read the same way, so their index prints the word the navigation does. */
+const ARTICLES = PRIMARY.find(({ path }) => path === '/articles/');
 
 /** The about page's row: its heading, its preview's heading and the preview's link all read it here. */
 const ABOUT = PRIMARY.find(({ path }) => path === '/about/');
@@ -219,7 +219,7 @@ const FEED = '/feed.xml';
  * head states where the page canonically lives (`canonical`), what it is when it is shared (`og:*`) and
  * where the feed is, all of them absolute; with no origin it prints exactly the head it printed before,
  * because a `canonical` under a base and no host names nothing a crawler can fetch. `type` is `article`
- * for a guide and a project page and `website` for the rest - a page that is one piece of writing says
+ * for an article and a project page and `website` for the rest - a page that is one piece of writing says
  * so. There is no `og:image`: this tree holds no picture, and a card with none is `summary`.
  */
 export function renderHead({ title, description, base = ROOT, path = '', siteName = '', origin = '', type = 'website' } = {}) {
@@ -345,7 +345,7 @@ export function renderTagList(tags) {
 /** The two actions the hero offers, in the order section 6 states them. */
 const ACTIONS = [
   { label: 'Explore my work', path: '/work/' },
-  { label: 'Read the guides', path: '/guides/' },
+  { label: 'Read the articles', path: '/articles/' },
 ];
 
 /** The one next step section 6 ends the page with: the route the hero does not already offer. */
@@ -354,12 +354,12 @@ const CLOSING = { label: 'Get in touch', path: '/contact/' };
 /**
  * The hero, which is section 6's first part: the identity as the page's one `h1`, the pitch, the
  * two actions, the Signal Map beside them, and a bottom strip of counts derived from the same
- * `projects` and `guides` arrays the home page already holds. It prints no third link and no
+ * `projects` and `articles` arrays the home page already holds. It prints no third link and no
  * picture, because the point of the block is that the work starts below it rather than after
  * something that has to finish first. A caller that passes neither array gets the empty map and
  * zero counts, which is the same shape the home page prints with a small library.
  */
-export function renderHero({ site, base = ROOT, projects = [], guides = [] } = {}) {
+export function renderHero({ site, base = ROOT, projects = [], articles = [] } = {}) {
   if (site?.file === undefined) {
     throw new RenderError('renderHero: no site page was passed (content/site.md), and the hero prints the identity and the pitch');
   }
@@ -369,7 +369,7 @@ export function renderHero({ site, base = ROOT, projects = [], guides = [] } = {
     ({ label, path }) => `<a class="action" href="${escapeHtml(url(path, base))}">${escapeHtml(label)}</a>`,
   );
   const topics = new Set();
-  for (const page of [...projects, ...guides]) {
+  for (const page of [...projects, ...articles]) {
     const carried = page?.fields?.get('tags');
     if (Array.isArray(carried)) for (const tag of carried) topics.add(tag);
   }
@@ -381,11 +381,11 @@ export function renderHero({ site, base = ROOT, projects = [], guides = [] } = {
     `<p class="actions">${actions.join('')}</p>`,
     '</div>',
     '<div class="hero-signal">',
-    renderSignalMap({ projects, guides }),
+    renderSignalMap({ projects, articles }),
     '</div>',
     '<dl class="hero-counts">',
     `<div><dt>Projects</dt><dd>${projects.length}</dd></div>`,
-    `<div><dt>Guides</dt><dd>${guides.length}</dd></div>`,
+    `<div><dt>Articles</dt><dd>${articles.length}</dd></div>`,
     `<div><dt>Topics</dt><dd>${topics.size}</dd></div>`,
     '</dl>',
     '</section>',
@@ -455,31 +455,31 @@ export function renderImageFigure(page, { base = ROOT } = {}) {
 }
 
 /**
- * One guide as the card the home page and the Guides index print. Section 9 asks a guide card to
- * emphasise the title and the summary rather than a picture, so it carries the date the guide was
+ * One article as the card the home page and the Articles index print. Section 9 asks an article card to
+ * emphasise the title and the summary rather than a picture, so it carries the date the article was
  * published and its reading time - a stated number the build may format, which is what
  * `src/frontmatter.js` says `reading_time` is, and not a measurement taken here.
  *
  * `heading` is the level the page nests the card at, for the reason `renderProjectCard` takes it: the
- * home page's guides block sits under an `h2` and prints `h3`, and the Guides index opens on its `h1`
+ * home page's articles block sits under an `h2` and prints `h3`, and the Articles index opens on its `h1`
  * and prints `h2`.
  */
-export function renderGuideCard(guide, { base = ROOT, heading = 3 } = {}) {
-  if (guide?.file === undefined) {
-    throw new RenderError('renderGuideCard: the guide page carries no `file`, and a refusal has to say where to fix it');
+export function renderArticleCard(article, { base = ROOT, heading = 3 } = {}) {
+  if (article?.file === undefined) {
+    throw new RenderError('renderArticleCard: the article page carries no `file`, and a refusal has to say where to fix it');
   }
   if (!Number.isInteger(heading) || heading < 2 || heading > 6) {
-    throw new RenderError(`renderGuideCard: ${heading} is not a heading level, and a card prints h2 to h6`);
+    throw new RenderError(`renderArticleCard: ${heading} is not a heading level, and a card prints h2 to h6`);
   }
-  const slug = word(guide, 'slug', 'the card links to the guide by it');
-  const title = word(guide, 'title', 'the card shows the name of the guide');
-  const summary = word(guide, 'summary', 'the card states no description');
-  const published = word(guide, 'published', 'the card says when the guide was published');
-  const minutes = word(guide, 'reading_time', 'the card says how long the guide takes to read');
-  const tags = list(guide, 'tags', 'the card lists the topics the guide is found by');
+  const slug = word(article, 'slug', 'the card links to the article by it');
+  const title = word(article, 'title', 'the card shows the name of the article');
+  const summary = word(article, 'summary', 'the card states no description');
+  const published = word(article, 'published', 'the card says when the article was published');
+  const minutes = word(article, 'reading_time', 'the card says how long the article takes to read');
+  const tags = list(article, 'tags', 'the card lists the topics the article is found by');
   return [
-    '<article class="guide-card">',
-    `<h${heading}><a href="${escapeHtml(url(`/guides/${slug}/`, base))}">${escapeHtml(title)}</a></h${heading}>`,
+    '<article class="article-card">',
+    `<h${heading}><a href="${escapeHtml(url(`/articles/${slug}/`, base))}">${escapeHtml(title)}</a></h${heading}>`,
     `<p class="summary">${escapeHtml(summary)}</p>`,
     `<p class="meta"><time datetime="${escapeHtml(published)}">${escapeHtml(published)}</time> <span class="reading-time">${escapeHtml(minutes)} min read</span></p>`,
     renderTagList(tags),
@@ -487,29 +487,29 @@ export function renderGuideCard(guide, { base = ROOT, heading = 3 } = {}) {
   ].join('\n');
 }
 
-/** How many guides the home page shows: section 6 calls it "a small set", and three is the small set. */
+/** How many articles the home page shows: section 6 calls it "a small set", and three is the small set. */
 const SELECTED = 3;
 
-/** When a guide was published. `YYYY-MM-DD` sorts as a string, so it is compared as one. */
-function published(guide) {
-  return String(guide.fields?.get('published') ?? '');
+/** When an article was published. `YYYY-MM-DD` sorts as a string, so it is compared as one. */
+function published(article) {
+  return String(article.fields?.get('published') ?? '');
 }
 
 /**
- * The order the guides are read in: the ones the file marks `featured: "true"` first, then the most
- * recent. Section 8 calls the listing "recent and featured guides", so the Guides index prints this
+ * The order the articles are read in: the ones the file marks `featured: "true"` first, then the most
+ * recent. Section 8 calls the listing "recent and featured articles", so the Articles index prints this
  * order too and only the limit below is the home page's.
  */
-function orderedGuides(guides = []) {
-  const recent = [...guides].sort((a, b) => published(b).localeCompare(published(a)));
-  const featured = recent.filter((guide) => guide.fields?.get('featured') === 'true');
-  const rest = recent.filter((guide) => guide.fields?.get('featured') !== 'true');
+function orderedArticles(articles = []) {
+  const recent = [...articles].sort((a, b) => published(b).localeCompare(published(a)));
+  const featured = recent.filter((article) => article.fields?.get('featured') === 'true');
+  const rest = recent.filter((article) => article.fields?.get('featured') !== 'true');
   return [...featured, ...rest];
 }
 
 /** The home page's small set: the order above, three at most, which is section 6's limit and not a rule. */
-function selectedGuides(guides = []) {
-  return orderedGuides(guides).slice(0, SELECTED);
+function selectedArticles(articles = []) {
+  return orderedArticles(articles).slice(0, SELECTED);
 }
 
 /** The one link section 6's fourth part offers: the page the preview is a preview of. */
@@ -543,7 +543,7 @@ export function renderAboutPreview({ about, base = ROOT } = {}) {
 
 /**
  * The home page as one document, or a `RenderError` naming what it could not print. `projects`,
- * `guides` and `about` are the pages the build read - the work in the order it read it, the guides
+ * `articles` and `about` are the pages the build read - the work in the order it read it, the articles
  * the page selects from, and the page section 6 ends on a preview of; which of the work is featured is
  * section 6's rule, so the selection happens here instead of in a directory listing.
  *
@@ -551,7 +551,7 @@ export function renderAboutPreview({ about, base = ROOT } = {}) {
  * page's own name is the site name, so `seven-lynx - seven-lynx` would be that rule applied to a page
  * that has no other name.
  */
-export function renderHomePage({ site, projects = [], guides = [], about, base = ROOT, origin = '' } = {}) {
+export function renderHomePage({ site, projects = [], articles = [], about, base = ROOT, origin = '' } = {}) {
   if (site?.file === undefined) {
     throw new RenderError('renderHomePage: no site page was passed (content/site.md), and the home page prints the identity');
   }
@@ -569,14 +569,14 @@ export function renderHomePage({ site, projects = [], guides = [], about, base =
       'renderHomePage: no page in content/projects/ carries `featured: "true"`, and section 6 shows one to three of them',
     );
   }
-  const selected = selectedGuides(guides);
+  const selected = selectedArticles(articles);
 
   const page = [
     ...renderHead({ title: siteTitle, description: pitch, base, path: '/', siteName: siteTitle, origin }),
     '<body>',
     renderHeader({ site, base }),
     '<main id="main">',
-    renderHero({ site, base, projects, guides }),
+    renderHero({ site, base, projects, articles }),
     '<section class="featured" aria-labelledby="featured-title">',
     '<h2 id="featured-title">Featured software</h2>',
     `<ul class="featured-strip">${featured.map((project) => `<li>${renderProjectCard(project, { base })}</li>`).join('')}</ul>`,
@@ -584,9 +584,9 @@ export function renderHomePage({ site, projects = [], guides = [], about, base =
   ];
   if (selected.length > 0) {
     page.push(
-      '<section class="selected-guides" aria-labelledby="guides-title">',
-      '<h2 id="guides-title">Selected guides</h2>',
-      `<ul class="guide-list">${selected.map((guide) => `<li>${renderGuideCard(guide, { base })}</li>`).join('')}</ul>`,
+      '<section class="selected-articles" aria-labelledby="articles-title">',
+      '<h2 id="articles-title">Selected articles</h2>',
+      `<ul class="article-list">${selected.map((article) => `<li>${renderArticleCard(article, { base })}</li>`).join('')}</ul>`,
       '</section>',
     );
   }
@@ -644,7 +644,7 @@ function renderBody(page) {
 /**
  * Section 8's contents list: one link per `##` section, in the order the page meets them, inside the
  * landmark a screen reader announces by name. It refuses a list of nothing, because an empty box is
- * what a reader scrolls past; how many sections a guide needs is the guide page's own sentence, and
+ * what a reader scrolls past; how many sections an article needs is the article page's own sentence, and
  * that one can name the file, so this one states only what it was handed.
  */
 export function renderTableOfContents(sections = []) {
@@ -658,9 +658,9 @@ export function renderTableOfContents(sections = []) {
 }
 
 /**
- * Section 8's series: the tree a set of guides is, printed above the contents list of every page in it.
+ * Section 8's series: the tree a set of articles is, printed above the contents list of every page in it.
  * It exists because a body cannot link another page - `renderBody` adds a heading `id` and nothing else,
- * and every internal `href` is `url()`'s - so the one link that crosses from one part of a guide to
+ * and every internal `href` is `url()`'s - so the one link that crosses from one part of an article to
  * another is a link a renderer builds.
  *
  * The root is the page whose `series` names its own slug, so the set is found from that field rather
@@ -670,13 +670,13 @@ export function renderTableOfContents(sections = []) {
  * and carries no `aria-current`: section 10 holds a page to one mark and the header navigation spends
  * it, so the words "Part 3 of 6" are what tells a reader where they are.
  */
-export function renderSeries(page, { guides = [], base = ROOT } = {}) {
+export function renderSeries(page, { articles = [], base = ROOT } = {}) {
   const named = page?.fields?.get('series');
   const placed = page?.fields?.get('series.part');
   if (named === undefined && placed === undefined) return '';
   if (named === undefined) {
     throw new RenderError(
-      `${page.file}: carries \`series.part:\` and no \`series:\`, and a part with no series is a page with no guide around it`,
+      `${page.file}: carries \`series.part:\` and no \`series:\`, and a part with no series is a page with no article around it`,
     );
   }
   if (placed === undefined) {
@@ -684,13 +684,13 @@ export function renderSeries(page, { guides = [], base = ROOT } = {}) {
       `${page.file}: carries \`series: ${named}\` and no \`series.part:\`, and a page with no place in the order is one the tree cannot place`,
     );
   }
-  const root = guides.find((candidate) => candidate.fields?.get('slug') === named);
+  const root = articles.find((candidate) => candidate.fields?.get('slug') === named);
   if (root === undefined) {
     throw new RenderError(
-      `${page.file}: says \`series: ${named}\`, and no guide carries \`slug: ${named}\` - a series is named for the page it starts at`,
+      `${page.file}: says \`series: ${named}\`, and no article carries \`slug: ${named}\` - a series is named for the page it starts at`,
     );
   }
-  const members = [...new Set([...guides, page])].filter(
+  const members = [...new Set([...articles, page])].filter(
     (candidate) => candidate.fields?.get('series') === named,
   );
   if (members.length < 2) {
@@ -720,7 +720,7 @@ export function renderSeries(page, { guides = [], base = ROOT } = {}) {
     const title = escapeHtml(word(member, 'title', 'a part of a series has no name to print'));
     if (member === page) return `<li class="current"><span>${title}</span></li>`;
     const slug = word(member, 'slug', 'a part is linked by the slug its file carries');
-    return `<li><a href="${escapeHtml(url(`/guides/${slug}/`, base))}">${title}</a></li>`;
+    return `<li><a href="${escapeHtml(url(`/articles/${slug}/`, base))}">${title}</a></li>`;
   });
   const here = parts.findIndex(({ page: member }) => member === page) + 1;
   return [
@@ -766,7 +766,7 @@ function linkActions(page, base) {
 
 /**
  * How many pages one related section lists. Section 7's eighth part and section 8's last are "other
- * projects or guides" and "related guides and relevant software projects", and three is the small set
+ * projects or articles" and "related articles and relevant software projects", and three is the small set
  * `SELECTED` already holds the home page to: a block that listed everything sharing a tag would be a
  * second index at the foot of every page.
  */
@@ -774,13 +774,13 @@ const RELATED = 3;
 
 /**
  * The two groups a page belongs to, as the section each prints: the `id` its heading carries, the words
- * that heading reads, and the card this file already renders for that kind. `work` and `guides` are the
+ * that heading reads, and the card this file already renders for that kind. `work` and `articles` are the
  * route words `src/search.js` carries as `kind`, so a page's own group and its entry in the index are one
  * word rather than two - a third vocabulary for the same pair is how a heading and a link drift apart.
  */
 const RELATED_GROUPS = {
   work: { id: 'related-projects-title', label: 'Related projects', card: renderProjectCard },
-  guides: { id: 'related-guides-title', label: 'Related guides', card: renderGuideCard },
+  articles: { id: 'related-articles-title', label: 'Related articles', card: renderArticleCard },
 };
 
 /**
@@ -802,7 +802,7 @@ function relatedPages(page, candidates = []) {
   const itself = (candidate) =>
     candidate === page || (typeof slug === 'string' && candidate?.fields?.get('slug') === slug);
   const series = page.fields?.get('series');
-  // A part of a guide is not related to its own siblings: the tree above the contents list already lists
+  // A part of an article is not related to its own siblings: the tree above the contents list already lists
   // them, and the foot of a part page is where a reader wants the project page instead.
   const sibling = (candidate) =>
     typeof series === 'string' && series !== '' && candidate?.fields?.get('series') === series;
@@ -819,37 +819,37 @@ function relatedPages(page, candidates = []) {
 }
 
 /**
- * The block section 7 calls "related work" and section 8 calls "related guides and relevant software
+ * The block section 7 calls "related work" and section 8 calls "related articles and relevant software
  * projects": the pages that share a tag with this one, as the cards this site already prints - one card
  * rendering placed once, so a related project and a project in the Work index cannot read differently -
  * under a heading that says which kind a reader is looking at, because a card whose preview slot appears
  * without a word above it is a card a reader has to identify.
  *
  * `kind` is the group the page itself belongs to, and it decides the order: a project page prints the
- * other projects before the guides, because section 7 asks it for "other projects or guides", and a guide
- * page prints the guides first, because section 8 asks it for "related guides and relevant software
+ * other projects before the articles, because section 7 asks it for "other projects or articles", and an article
+ * page prints the articles first, because section 8 asks it for "related articles and relevant software
  * projects at the end". Each group is one `section` named by its heading, the page's own `h1` is their
  * parent, and the cards print at `h3` so the outline never skips a level.
  *
  * A page that shares a tag with nothing prints nothing, which is `renderImageFigure`'s rule rather than
  * `renderTableOfContents`'s: a contents list of nothing is a field the file set to `"true"` and did not
  * fill, while "no page shares this tag" is a fact about the library, and refusing it would stop the build
- * on a tree with two unrelated guides.
+ * on a tree with two unrelated articles.
  */
-export function renderRelatedContent(page, { kind = 'work', projects = [], guides = [], heading = 3, base = ROOT } = {}) {
+export function renderRelatedContent(page, { kind = 'work', projects = [], articles = [], heading = 3, base = ROOT } = {}) {
   if (page?.file === undefined) {
     throw new RenderError('renderRelatedContent: the page carries no `file`, and a refusal has to say where to fix it');
   }
   if (RELATED_GROUPS[kind] === undefined) {
     throw new RenderError(
-      `renderRelatedContent: ${kind} is not a group this site has, and a page is \`work\` or \`guides\``,
+      `renderRelatedContent: ${kind} is not a group this site has, and a page is \`work\` or \`articles\``,
     );
   }
   if (!Number.isInteger(heading) || heading < 2 || heading > 6) {
     throw new RenderError(`renderRelatedContent: ${heading} is not a heading level, and a card prints h2 to h6`);
   }
-  const listed = { work: relatedPages(page, projects), guides: relatedPages(page, guides) };
-  const order = kind === 'work' ? ['work', 'guides'] : ['guides', 'work'];
+  const listed = { work: relatedPages(page, projects), articles: relatedPages(page, articles) };
+  const order = kind === 'work' ? ['work', 'articles'] : ['articles', 'work'];
   return order
     .filter((group) => listed[group].length > 0)
     .map((group) => {
@@ -870,11 +870,11 @@ export function renderRelatedContent(page, { kind = 'work', projects = [], guide
  * `project` and `site` are both pages in the parser's shape, and both have to say which file they
  * were read from - a refusal that cannot name the file is a refusal nobody can act on. `base` is the
  * path the site is served under, defaulted to the root, and every link in the document carries it.
- * `projects` and `guides` are the other pages the build read, which is what the related block at the
+ * `projects` and `articles` are the other pages the build read, which is what the related block at the
  * foot is picked from; a caller that passes neither gets no block, so a page rendered on its own is the
  * page it was before that block arrived.
  */
-export function renderProjectPage(project, { site, base = ROOT, projects = [], guides = [], origin = '' } = {}) {
+export function renderProjectPage(project, { site, base = ROOT, projects = [], articles = [], origin = '' } = {}) {
   if (project?.file === undefined) {
     throw new RenderError('renderProjectPage: the project page carries no `file`, and a refusal has to say where to fix it');
   }
@@ -906,7 +906,7 @@ export function renderProjectPage(project, { site, base = ROOT, projects = [], g
   if (rendered !== '') article.push('<div class="body">', rendered, '</div>');
   article.push('</article>');
 
-  const related = renderRelatedContent(project, { kind: 'work', projects, guides, base });
+  const related = renderRelatedContent(project, { kind: 'work', projects, articles, base });
   // Which address this page is canonical at. Read only when the build was told an origin, so a caller
   // that passes none gets the page it got before rather than a new refusal from the head.
   const path =
@@ -987,7 +987,7 @@ export function renderFilterControls({ legend, name, options = [], all = 'All' }
 }
 
 /** The one way back to browsing a listing prints when nothing matched: the route the listing is. */
-const EMPTY_ACTION = 'Show every guide';
+const EMPTY_ACTION = 'Show every article';
 
 /**
  * Section 14's empty state: one sentence and the one way back, printed `hidden` because the script is
@@ -996,7 +996,7 @@ const EMPTY_ACTION = 'Show every guide';
  * built by `url()` like every other, even though it points at the page it sits on, because the page it
  * sits on is served under a base.
  */
-export function renderEmptyState({ path = GUIDES.path, label = EMPTY_ACTION, base = ROOT } = {}) {
+export function renderEmptyState({ path = ARTICLES.path, label = EMPTY_ACTION, base = ROOT } = {}) {
   return [
     '<p class="empty" data-empty hidden>Nothing here matches that.',
     `<a class="action" href="${escapeHtml(url(path, base))}">${escapeHtml(label)}</a>`,
@@ -1014,7 +1014,7 @@ export function renderEmptyState({ path = GUIDES.path, label = EMPTY_ACTION, bas
  *
  * It lists and it does not filter, and that is the decision rather than the gap: six projects are a list
  * a reader scans, which is section 7's own sentence about a filter system that costs more than the list
- * it orders, so `03-discovery/02` put the field, the filter and the empty state on the Guides index and
+ * it orders, so `03-discovery/02` put the field, the filter and the empty state on the Articles index and
  * left this one alone. The description in the head is the site's one line, because the index has no
  * prose of its own and a page with no description prints its URL in a result.
  */
@@ -1053,14 +1053,14 @@ export function renderWorkPage({ site, projects = [], base = ROOT, origin = '' }
 }
 
 /**
- * The Guides index, which is section 8's listing: the route's own word as the page's one `h1`, and then
- * every guide in `content/guides/` as the card the home page already prints, at `h2` for the reason the
- * Work index prints its cards there. The order is the featured guides first and the newest after them,
- * which is what section 8's "recent and featured guides" asks for and the same rule the home page
+ * The Articles index, which is section 8's listing: the route's own word as the page's one `h1`, and then
+ * every article in `content/articles/` as the card the home page already prints, at `h2` for the reason the
+ * Work index prints its cards there. The order is the featured articles first and the newest after them,
+ * which is what section 8's "recent and featured articles" asks for and the same rule the home page
  * selects with - only the limit of three is the home page's.
  *
  * It is section 8's search too, and `03-discovery/02` wrote it: the field searches this listing by the
- * words the index already carries, the tags the guides use are the filter, the results are the cards
+ * words the index already carries, the tags the articles use are the filter, the results are the cards
  * the page printed rather than a second rendering of them, and the empty state is the one sentence a
  * reader with no match meets. The controls sit in a `data-search` block carrying the index's path, so
  * `src/query.js` is told where to fetch from instead of guessing a base; the cards carry `data-url`, so
@@ -1071,42 +1071,42 @@ export function renderWorkPage({ site, projects = [], base = ROOT, origin = '' }
  * The description in the head is the site's one line, because a listing with no prose of its own prints
  * its URL in a search result.
  */
-export function renderGuidesPage({ site, guides = [], base = ROOT, origin = '' } = {}) {
+export function renderArticlesPage({ site, articles = [], base = ROOT, origin = '' } = {}) {
   if (site?.file === undefined) {
-    throw new RenderError('renderGuidesPage: no site page was passed (content/site.md), and the index title carries the site name');
+    throw new RenderError('renderArticlesPage: no site page was passed (content/site.md), and the index title carries the site name');
   }
-  if (GUIDES === undefined) {
-    throw new RenderError('renderGuidesPage: PRIMARY no longer names /guides/, and the index is that route');
+  if (ARTICLES === undefined) {
+    throw new RenderError('renderArticlesPage: PRIMARY no longer names /articles/, and the index is that route');
   }
   const siteTitle = word(site, 'title', 'no page title can carry the site name');
   const pitch = word(site, 'summary', 'the index states the one line the site is');
-  if (guides.length === 0) {
+  if (articles.length === 0) {
     throw new RenderError(
-      'renderGuidesPage: content/guides/ holds no page, and the index is the guides - a listing with nothing in it is a blank a reader scrolls past',
+      'renderArticlesPage: content/articles/ holds no page, and the index is the articles - a listing with nothing in it is a blank a reader scrolls past',
     );
   }
 
-  const cards = orderedGuides(guides)
-    .map((guide) => {
-      const slug = word(guide, 'slug', 'the card links to the guide by it');
-      return `<li data-url="${escapeHtml(url(`/guides/${slug}/`, base))}">${renderGuideCard(guide, { base, heading: 2 })}</li>`;
+  const cards = orderedArticles(articles)
+    .map((article) => {
+      const slug = word(article, 'slug', 'the card links to the article by it');
+      return `<li data-url="${escapeHtml(url(`/articles/${slug}/`, base))}">${renderArticleCard(article, { base, heading: 2 })}</li>`;
     })
     .join('');
-  const tags = [...new Set(guides.flatMap((guide) => list(guide, 'tags', 'the filter offers the topics the guides carry')))].sort();
-  const noun = GUIDES.label.toLowerCase();
+  const tags = [...new Set(articles.flatMap((article) => list(article, 'tags', 'the filter offers the topics the articles carry')))].sort();
+  const noun = ARTICLES.label.toLowerCase();
 
   return [
-    ...renderHead({ title: `${GUIDES.label} - ${siteTitle}`, description: pitch, base, path: '/guides/', siteName: siteTitle, origin }),
+    ...renderHead({ title: `${ARTICLES.label} - ${siteTitle}`, description: pitch, base, path: '/articles/', siteName: siteTitle, origin }),
     '<body>',
-    renderHeader({ site, base, current: '/guides/' }),
+    renderHeader({ site, base, current: '/articles/' }),
     '<main id="main">',
-    `<h1>${escapeHtml(GUIDES.label)}</h1>`,
+    `<h1>${escapeHtml(ARTICLES.label)}</h1>`,
     `<div class="search-controls" data-search data-index="${escapeHtml(url(INDEX, base))}">`,
-    renderSearchInput({ label: `Search the ${noun}`, id: 'guides-search' }),
+    renderSearchInput({ label: `Search the ${noun}`, id: 'articles-search' }),
     renderFilterControls({ legend: 'Filter by tag', name: 'tag', options: tags }),
     '</div>',
-    `<p class="result-count" aria-live="polite">${escapeHtml(noun)}: <span data-count>${guides.length}</span> of <span data-total>${guides.length}</span></p>`,
-    `<ul class="guide-list">${cards}</ul>`,
+    `<p class="result-count" aria-live="polite">${escapeHtml(noun)}: <span data-count>${articles.length}</span> of <span data-total>${articles.length}</span></p>`,
+    `<ul class="article-list">${cards}</ul>`,
     renderEmptyState({ base }),
     '</main>',
     renderFooter({ site }),
@@ -1118,59 +1118,59 @@ export function renderGuidesPage({ site, guides = [], base = ROOT, origin = '' }
 }
 
 /**
- * One guide page as one document, which is section 8's reading layout: the title, the introduction, the
- * tags and the date, the body, and the contents list for a guide long enough to need one. The date is
- * `published`, and when the file carries `updated` the revision is printed beside it - a revised guide
+ * One article page as one document, which is section 8's reading layout: the title, the introduction, the
+ * tags and the date, the body, and the contents list for an article long enough to need one. The date is
+ * `published`, and when the file carries `updated` the revision is printed beside it - a revised article
  * whose page shows only the first date is a reader told the wrong one.
  *
  * `table_of_contents` is read here rather than trusted. The two words are `true` and `false`, and
- * `"true"` on a guide with fewer than two `##` sections is refused rather than printed: section 11 says
- * the list names a page's own sections, and a list of one entry is not a list. A guide that is one
+ * `"true"` on an article with fewer than two `##` sections is refused rather than printed: section 11 says
+ * the list names a page's own sections, and a list of one entry is not a list. An article that is one
  * section says `table_of_contents: "false"` and keeps its headings' `id`s anyway, because an anchor is a
  * link a person may share whether or not the page lists it.
  *
  * It takes `base` for the chrome rather than for its own words: the header's links are built under it,
  * while the contents list links fragments on the same page and no base moves those. The block at the foot
- * is `renderRelatedContent`, which `03-discovery/03` wrote: `guides` and `projects` are the other pages the
+ * is `renderRelatedContent`, which `03-discovery/03` wrote: `articles` and `projects` are the other pages the
  * build read, and a caller that passes neither gets the page this function printed without them.
  */
-export function renderGuidePage(guide, { site, base = ROOT, projects = [], guides = [], origin = '' } = {}) {
-  if (guide?.file === undefined) {
-    throw new RenderError('renderGuidePage: the guide page carries no `file`, and a refusal has to say where to fix it');
+export function renderArticlePage(article, { site, base = ROOT, projects = [], articles = [], origin = '' } = {}) {
+  if (article?.file === undefined) {
+    throw new RenderError('renderArticlePage: the article page carries no `file`, and a refusal has to say where to fix it');
   }
   if (site?.file === undefined) {
-    throw new RenderError('renderGuidePage: no site page was passed (content/site.md), and the title carries the site name');
+    throw new RenderError('renderArticlePage: no site page was passed (content/site.md), and the title carries the site name');
   }
 
-  const title = word(guide, 'title', 'the page has no name to print at its top');
-  const summary = word(guide, 'summary', 'the page states no description');
-  const issued = word(guide, 'published', 'a card and its page say when the guide was published');
-  const minutes = word(guide, 'reading_time', 'the page says how long the guide takes to read');
-  const tags = list(guide, 'tags', 'the page lists the topics the guide is found by');
-  const contents = word(guide, 'table_of_contents', 'the page says whether the guide carries a contents list');
+  const title = word(article, 'title', 'the page has no name to print at its top');
+  const summary = word(article, 'summary', 'the page states no description');
+  const issued = word(article, 'published', 'a card and its page say when the article was published');
+  const minutes = word(article, 'reading_time', 'the page says how long the article takes to read');
+  const tags = list(article, 'tags', 'the page lists the topics the article is found by');
+  const contents = word(article, 'table_of_contents', 'the page says whether the article carries a contents list');
   if (contents !== 'true' && contents !== 'false') {
     throw new RenderError(
-      `${guide.file}: says \`table_of_contents: ${contents}\`, and the two words are "true" and "false"`,
+      `${article.file}: says \`table_of_contents: ${contents}\`, and the two words are "true" and "false"`,
     );
   }
   const siteTitle = word(site, 'title', 'no page title can carry the site name');
 
-  const { html, sections } = renderBody(guide);
+  const { html, sections } = renderBody(article);
   if (contents === 'true' && sections.length < 2) {
     throw new RenderError(
-      `${guide.file}: says \`table_of_contents: "true"\` and carries ${sections.length} \`##\` heading${sections.length === 1 ? '' : 's'}, and a contents list of one entry is not a list - add a section or set it to "false"`,
+      `${article.file}: says \`table_of_contents: "true"\` and carries ${sections.length} \`##\` heading${sections.length === 1 ? '' : 's'}, and a contents list of one entry is not a list - add a section or set it to "false"`,
     );
   }
 
   const meta = [`<time datetime="${escapeHtml(issued)}">${escapeHtml(issued)}</time>`];
-  const updated = guide.fields?.get('updated');
+  const updated = article.fields?.get('updated');
   if (typeof updated === 'string' && updated !== '') {
     meta.push(`<span class="updated">Updated <time datetime="${escapeHtml(updated)}">${escapeHtml(updated)}</time></span>`);
   }
   meta.push(`<span class="reading-time">${escapeHtml(minutes)} min read</span>`);
 
-  const article = [
-    '<article class="guide">',
+  const lines = [
+    '<article class="article">',
     '<header>',
     `<h1>${escapeHtml(title)}</h1>`,
     `<p class="summary">${escapeHtml(summary)}</p>`,
@@ -1178,23 +1178,23 @@ export function renderGuidePage(guide, { site, base = ROOT, projects = [], guide
     renderTagList(tags),
     '</header>',
   ];
-  const tree = renderSeries(guide, { guides, base });
-  if (tree !== '') article.push(tree);
-  if (contents === 'true') article.push(renderTableOfContents(sections));
-  if (html !== '') article.push('<div class="body">', html, '</div>');
-  article.push('</article>');
+  const tree = renderSeries(article, { articles, base });
+  if (tree !== '') lines.push(tree);
+  if (contents === 'true') lines.push(renderTableOfContents(sections));
+  if (html !== '') lines.push('<div class="body">', html, '</div>');
+  lines.push('</article>');
 
-  const related = renderRelatedContent(guide, { kind: 'guides', projects, guides, base });
+  const related = renderRelatedContent(article, { kind: 'articles', projects, articles, base });
   // The address this page is canonical at, read for the reason `renderProjectPage` reads its own.
   const path =
-    origin === '' ? '' : `/guides/${word(guide, 'slug', 'the page is served at the slug its file carries')}/`;
+    origin === '' ? '' : `/articles/${word(article, 'slug', 'the page is served at the slug its file carries')}/`;
 
   return [
     ...renderHead({ title: `${title} - ${siteTitle}`, description: summary, base, path, siteName: siteTitle, origin, type: 'article' }),
     '<body>',
-    renderHeader({ site, base, section: '/guides/' }),
+    renderHeader({ site, base, section: '/articles/' }),
     '<main id="main">',
-    ...article,
+    ...lines,
     ...(related === '' ? [] : [related]),
     '</main>',
     renderFooter({ site }),
@@ -1313,7 +1313,7 @@ export function renderContactPage(contact, { site, base = ROOT, origin = '' } = 
 
 /** The one line the not-found page prints, and the description its head carries: one sentence, and true. */
 const NOT_FOUND =
-  'That address does not match a page on this site, and the work and the guides are one click away.';
+  'That address does not match a page on this site, and the work and the articles are one click away.';
 
 /**
  * The page a host serves on a miss (`/404.html`, section 5), which is section 15's "useful not-found

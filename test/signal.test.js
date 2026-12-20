@@ -18,13 +18,13 @@ const SOURCE = readFileSync(new URL('../src/signal.js', import.meta.url), 'utf8'
 
 test('the graph is deterministic and places each slug from its own hash', () => {
   const projects = [page('calotype', ['cli']), page('clipspindle', ['nodejs'])];
-  const guides = [page('guide-one', ['cli'])];
-  const first = signalGraph({ projects, guides });
-  const second = signalGraph({ projects, guides });
+  const articles = [page('article-one', ['cli'])];
+  const first = signalGraph({ projects, articles });
+  const second = signalGraph({ projects, articles });
   assert.deepEqual(second, first, 'two calls on the same arrays printed different graphs');
   assert.equal(first.nodes.length, 3, 'one page in the arrays lost its node');
 
-  const reversed = signalGraph({ projects: [...projects].reverse(), guides });
+  const reversed = signalGraph({ projects: [...projects].reverse(), articles });
   const places = (graph) => Object.fromEntries(graph.nodes.map((node) => [node.slug, [node.x, node.y, node.ring]]));
   assert.deepEqual(
     places(reversed),
@@ -51,8 +51,8 @@ test('a link exists only where two pages share a tag', () => {
     page('beta', ['shared', 'other']),
     page('gamma', ['solo']),
   ];
-  const guides = [page('delta', ['other', 'shared']), page('epsilon', ['quiet'])];
-  const { links } = signalGraph({ projects, guides });
+  const articles = [page('delta', ['other', 'shared']), page('epsilon', ['quiet'])];
+  const { links } = signalGraph({ projects, articles });
   const pairs = links.map(({ from, to }) => [from, to].sort().join('|')).sort();
   assert.deepEqual(
     pairs,
@@ -66,8 +66,8 @@ test('a link exists only where two pages share a tag', () => {
 
 test('the map is one aria-hidden inline SVG with rings, dashed links and a stagger index', () => {
   const projects = [page('alpha', ['shared', 'only']), page('beta', ['shared', 'other'])];
-  const guides = [page('delta', ['other', 'shared'])];
-  const svg = renderSignalMap({ projects, guides });
+  const articles = [page('delta', ['other', 'shared'])];
+  const svg = renderSignalMap({ projects, articles });
   assert.match(
     svg,
     /^<svg class="signal-map" viewBox="0 0 420 420" aria-hidden="true" focusable="false">/,
@@ -92,10 +92,10 @@ test('the map is one aria-hidden inline SVG with rings, dashed links and a stagg
 
 test('the map is byte-stable and uses no clock or random source', () => {
   const projects = [page('alpha', ['shared'])];
-  const guides = [page('delta', ['shared'])];
+  const articles = [page('delta', ['shared'])];
   assert.equal(
-    renderSignalMap({ projects, guides }),
-    renderSignalMap({ projects, guides }),
+    renderSignalMap({ projects, articles }),
+    renderSignalMap({ projects, articles }),
     'the same arrays printed different map bytes on two calls',
   );
   assert.ok(
@@ -121,7 +121,7 @@ test('a full library map stays under the 8 KB hero SVG budget', () => {
     page('p5', ['self-hosted', 'llm']),
     page('p6', ['self-hosted', 'media']),
   ];
-  const guides = [
+  const articles = [
     page('g0', ['nodejs', 'build']),
     page('g1', ['pidog', 'raspberry-pi']),
     page('g2', ['web', 'accessibility']),
@@ -132,7 +132,7 @@ test('a full library map stays under the 8 KB hero SVG budget', () => {
     page('g11', ['web', 'search']),
     page('g12', ['self-hosted', 'local-first']),
   ];
-  const svg = renderSignalMap({ projects, guides });
+  const svg = renderSignalMap({ projects, articles });
   const bytes = Buffer.byteLength(svg, 'utf8');
   assert.ok(bytes < 8 * 1024, `a full library map is ${bytes} bytes, over the 8 KB hero SVG budget`);
 });

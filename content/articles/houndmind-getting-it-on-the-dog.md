@@ -13,11 +13,11 @@ series.part: "2"
 
 ## Overview
 
-This is the install half of the guide, in the order a person meets it: what the bench has to be, the
+This is the install half of the article, in the order a person meets it: what the bench has to be, the
 six commands that prove an install, the installer's two presets, the board and HAT rule, and the path
 for a dog with no monitor attached. It is written against `v2026.11.16`, it quotes `QUICKSTART.md`,
 `INSTALL.md`, `SSH_INSTALL_AND_BRINGUP.md` and `BOARD.md` with the file named each time, and it does
-not move the dog: the first motion run has its own page in this guide, deliberately.
+not move the dog: the first motion run has its own page in this article, deliberately.
 
 Ten minutes is the honest estimate for an install that goes well. The rest of this page is the
 version where it does not.
@@ -204,7 +204,7 @@ than under `modules` - habituation is the one that catches people, because it is
 `config/actions.jsonc` is the other half: the action catalog that `behavior` and the command route
 draw from, kept out of the main config so that file stays readable.
 
-The rule `INSTALL.md` states, and this guide will repeat: optional modules stay `false` until you have
+The rule `INSTALL.md` states, and this article will repeat: optional modules stay `false` until you have
 turned them on and validated them on the bench. A framework that ships everything on is a framework
 whose first run is a diagnostic.
 

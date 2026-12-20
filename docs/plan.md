@@ -5,7 +5,7 @@
 Create a polished, dark-themed portfolio that presents two kinds of work equally well:
 
 - **Software:** products, utilities, experiments, and tools you have built.
-- **Guides:** practical, well-organized articles and walkthroughs you have authored.
+- **Articles:** practical, well-organized articles and walkthroughs you have authored.
 
 The site should feel modern and distinctive without looking like a generic developer template. Its visual style can be expressive - dark surfaces, crisp typography, restrained color, subtle motion - while keeping the work itself easy to scan and understand.
 
@@ -15,7 +15,7 @@ The site should feel modern and distinctive without looking like a generic devel
 
 - Make software and writing easy to discover from the home page.
 - Give each project a dedicated page with enough context to understand its purpose and status.
-- Make guides readable, searchable, and easy to browse by topic.
+- Make articles readable, searchable, and easy to browse by topic.
 - Work well on desktop, tablet, and mobile.
 - Support frequent additions without requiring a redesign or a complicated publishing process.
 - Keep the visual presentation professional, fast, and accessible.
@@ -26,7 +26,7 @@ The site may serve several audiences:
 
 - **Potential users:** want to understand what a tool does and how to try it.
 - **Employers or collaborators:** want to assess your work, craft, and technical range.
-- **Readers:** want useful guides they can follow or reference.
+- **Readers:** want useful articles they can follow or reference.
 - **Other developers:** want to inspect a project, its implementation, or its documentation.
 
 The site should support all four without making visitors work out which section to visit.
@@ -38,10 +38,10 @@ The content should sound knowledgeable, direct, and practical. Prefer clear expl
 The identity and the pitch are one line each, written once and read by every page:
 
 > **seven-lynx**  
-> Software and guides, presented equally well.
+> Software and articles, presented equally well.
 
 `content/site.md` holds those two words as its `title` and `summary`, the same two fields every
-project and every guide carries, so the header, the hero and the tour quote one source instead of
+project and every article carries, so the header, the hero and the tour quote one source instead of
 three: the plan states the line, the content file carries it, and `test/content.test.js` holds the
 two together.
 
@@ -50,7 +50,7 @@ two together.
 ### Primary navigation
 
 - **Work** - software projects and experiments.
-- **Guides** - authored guides and articles.
+- **Articles** - authored walkthroughs and explainers.
 - **About** - background, interests, and working principles.
 - **Contact** - a straightforward way to get in touch.
 
@@ -68,8 +68,8 @@ no second copy of either word, because both are `content/site.md`'s. `02-pages/0
 /
   /work/
   /work/<slug>/
-  /guides/
-  /guides/<slug>/
+  /articles/
+  /articles/<slug>/
   /about/
   /contact/
   /search/
@@ -77,7 +77,7 @@ no second copy of either word, because both are `content/site.md`'s. `02-pages/0
 ```
 
 `/search/` is the one route in that sketch the site does not serve, and `03-discovery/02` is where that
-was decided: the search field lives on `/guides/`, because a library is a thing you search and six
+was decided: the search field lives on `/articles/`, because a library is a thing you search and six
 projects are a thing you scan. The route stays in the sketch rather than being deleted, so the day a
 second corpus exists the address is already named; nothing links it, and a build that wrote it would be
 a page with no content file behind it.
@@ -97,7 +97,7 @@ are section 6's own. It is served from the depth of the address that missed, whi
 the tree where a link written from the root would land in the wrong directory, so every link in it is
 built by `url()` like the rest.
 
-The individual guide and project pages should be useful landing pages in their own right, not just details available through the home page.
+The individual article and project pages should be useful landing pages in their own right, not just details available through the home page.
 
 ## 6. Home-page layout
 
@@ -107,7 +107,7 @@ A concise introduction with:
 
 - Your name or portfolio identity.
 - A clear statement about what you build and write.
-- Two primary actions: **Explore my work** and **Read the guides**.
+- Two primary actions: **Explore my work** and **Read the articles**.
 - Optional availability or focus statement, if relevant.
 
 Keep the hero visually strong but compact. Avoid a large animated scene that pushes the actual work below the fold.
@@ -125,9 +125,9 @@ Show one to three featured projects. Each card should contain:
 
 Feature the most representative or polished work, not necessarily the newest project.
 
-### 3. Selected guides
+### 3. Selected articles
 
-Show a small set of recent or particularly useful guides, with:
+Show a small set of recent or particularly useful articles, with:
 
 - Title.
 - Short summary.
@@ -141,7 +141,7 @@ Use a short introduction and link to the full About page. Focus on what you work
 
 ### 5. Closing call to action
 
-End with one useful next step: browse projects, read guides, or contact you. Avoid repeating every navigation link as a final block.
+End with one useful next step: browse projects, read articles, or contact you. Avoid repeating every navigation link as a final block.
 
 ### What is set, and what is owed
 
@@ -149,8 +149,8 @@ End with one useful next step: browse projects, read guides, or contact you. Avo
 the identity as the page's one `h1`, the pitch and the two actions this section names;
 `renderProjectCard` prints every page carrying `featured: "true"`, in the order the build read them,
 with its name linking `/work/<slug>/`, its summary, its status word, its tags and a `card-preview`
-slot that `renderImageFigure` fills from `images.1` in `02-pages/03`; `renderGuideCard` prints the
-guides - the ones the file marks `featured: "true"` first, then the most recent, three at most,
+slot that `renderImageFigure` fills from `images.1` in `02-pages/03`; `renderArticleCard` prints the
+articles - the ones the file marks `featured: "true"` first, then the most recent, three at most,
 because a small set is three - and `renderHomePage` joins them, with `node src/build.js` writing the
 page as `dist/index.html`. The closing block is one link to `/contact/`, which is the route the hero
 does not already offer, and the title is the site's one word rather than the site name twice.
@@ -216,7 +216,7 @@ Recommended sections:
 5. **Screenshots or demo:** representative visuals with captions.
 6. **Design and implementation:** relevant decisions, constraints, or technical notes.
 7. **What you learned:** optional, but useful for experiments and case studies.
-8. **Related work:** other projects or guides that help the visitor continue.
+8. **Related work:** other projects or articles that help the visitor continue.
 
 Use only links that are available and current. If a project is a concept or work in progress, label it accurately rather than presenting it as released software.
 
@@ -234,7 +234,7 @@ The listing does not filter, and that is a decision rather than an omission. `03
 from this section's "possible filters" and chose none of them: six projects are a list a reader scans in
 one pass, which is this section's own sentence about a filter system that costs more than the list it
 orders, so `renderSearchInput`, `renderFilterControls` and `renderEmptyState` were written and put on the
-Guides index instead, where the library is the thing that grows. `test/pages.test.js` still holds this
+Articles index instead, where the library is the thing that grows. `test/pages.test.js` still holds this
 page to printing no control at all, so the decision is a red run rather than a memory.
 
 The project page prints what section 7 asks of the frame rather than of the prose: the words the file
@@ -246,40 +246,40 @@ copies `content/images/` into `dist/images/`, because a field naming a path the 
 a figure that 404s.
 
 Two blocks of the page arrived after it, and each has an owner. **Related work** is `03-discovery/03`'s
-and is set: `renderRelatedContent` prints the other projects and then the guides that share a tag with
-this one, and section 8's "What is set, and what is owed" states the rule beside the guide page that
-shares the block. **The table of contents** is the guide page's, and `02-pages/04` set the part the
+and is set: `renderRelatedContent` prints the other projects and then the articles that share a tag with
+this one, and section 8's "What is set, and what is owed" states the rule beside the article page that
+shares the block. **The table of contents** is the article page's, and `02-pages/04` set the part the
 project page needed too: `renderTableOfContents` builds the list, and the `id` on a heading comes from
-the one pass that renders the body, so a section of any page can be linked even though only a guide
+the one pass that renders the body, so a section of any page can be linked even though only an article
 prints the list of them.
 
-## 8. Guides and writing
+## 8. Articles and writing
 
-The `/guides` page should make the library easy to browse as it grows.
+The `/articles` page should make the library easy to browse as it grows.
 
-### Guide listing
+### Article listing
 
 Include:
 
 - Search by title and summary.
 - Topic categories or tags.
-- Recent and featured guides.
+- Recent and featured articles.
 - Clear dates or update information.
 
-### Guide detail page
+### Article detail page
 
 A reading-focused layout should include:
 
 - Title and concise introduction.
 - Topic tags and publication or update date.
-- A table of contents for longer guides.
+- A table of contents for longer articles.
 - Readable line length and strong heading hierarchy.
 - Code blocks, images, diagrams, and callouts where useful.
-- Related guides and relevant software projects at the end.
+- Related articles and relevant software projects at the end.
 
 Keep navigation available but visually quieter than the article. Readers should be able to concentrate on the content, especially on smaller screens.
 
-**Article body.** A guide's body is markdown through `marked`, and may carry, in addition to prose:
+**Article body.** An article's body is markdown through `marked`, and may carry, in addition to prose:
 
 - **Code blocks:** a fenced block with an optional language name, and inline code; a fenced block
   contributes no words to the search index, because a result that quotes a program is one a reader
@@ -295,15 +295,15 @@ Keep navigation available but visually quieter than the article. Readers should 
 
 ### What is set, and what is owed
 
-`02-pages/04` set the library. `renderGuidesPage` writes `/guides/` as `dist/guides/index.html`: the
+`02-pages/04` set the library. `renderArticlesPage` writes `/articles/` as `dist/articles/index.html`: the
 route's own word as the page's one `h1`, taken from the navigation's table, and then every page in
-`content/guides/` as the card the home page already prints, at `h2`, in the order the home page selects
+`content/articles/` as the card the home page already prints, at `h2`, in the order the home page selects
 with - the ones marked `featured: "true"` first and the newest after them, which is section 8's "recent
-and featured guides" - and without the limit of three, because that limit is section 6's and not a
+and featured articles" - and without the limit of three, because that limit is section 6's and not a
 property of the listing.
 
 `03-discovery/02` made this listing searchable, and it is the only one that is. `renderSearchInput`
-prints the field, `renderFilterControls` prints the tags the page's guides already carry - one radio per
+prints the field, `renderFilterControls` prints the tags the page's articles already carry - one radio per
 tag and a first choice that filters nothing - and `renderEmptyState` prints the sentence and the one way
 back for a reader whose words match nothing. The count the section asks for is a number the page prints
 and the script rewrites, inside `aria-live="polite"`, so a reader who filters is told what changed
@@ -314,31 +314,31 @@ The results are the cards the page already printed, not a second rendering of th
 `dist/search-index.json` whose words and tag the reader asked for, and a card whose address survived is
 the card that stays. So a result cannot say what the page does not, and the order a match reads in is
 this section's order rather than a ranking invented by a script. The field searches the title, the
-summary, the tags and the body's words, because all four are in the index and a guide that mentions a
-word in its body is a guide a reader wanted.
+summary, the tags and the body's words, because all four are in the index and an article that mentions a
+word in its body is an article a reader wanted.
 
 Nothing here needs a mouse and nothing here needs JavaScript to read the page: keyboard focus is the
 field and then the group of radios, every control is a `label` or a `legend` a screen reader announces,
 and a browser that never runs the script keeps the whole list with the controls hidden rather than
 meeting a field that does nothing.
 
-`renderGuidePage` writes one page per guide, as `dist/guides/<slug>/index.html`: the title, the summary,
+`renderArticlePage` writes one page per article, as `dist/articles/<slug>/index.html`: the title, the summary,
 the tags, the reading time and the date - `published`, with `updated` printed beside it when the file
-carries one, because a revised guide whose page shows only the first date is a reader told the wrong
+carries one, because a revised article whose page shows only the first date is a reader told the wrong
 one - and then the body. `table_of_contents` decides whether the page prints `renderTableOfContents`,
-and `"true"` on a guide with fewer than two `##` sections is refused rather than printed: a contents
+and `"true"` on an article with fewer than two `##` sections is refused rather than printed: a contents
 list of one entry is not a list, which is the same sentence section 11 holds the content to.
 
-The series is `10-field-guides`'s, and it is the one way a guide links another guide. `renderSeries`
+The series is `10-field-guides`'s, and it is the one way an article links another article. `renderSeries`
 prints `<nav class="series">` above the contents list, built from the pages the build already handed
-`renderGuidePage`: the parts of the series this page belongs to, in the order `series.part` states, and
-every `href` through `url()` because this is the one link on a guide page that crosses pages and no
+`renderArticlePage`: the parts of the series this page belongs to, in the order `series.part` states, and
+every `href` through `url()` because this is the one link on an article page that crosses pages and no
 body can write it. The nav is named after the root's title, so the tree is named once, and the current
 part is text rather than a link and carries no `aria-current`: section 10 holds a page to one mark and
 the header navigation spends it, so a reader is told where they are by the words "Part 3 of 6" and the
 weight the sheet gives that line. `relatedPages` leaves the pages of the same series out of the related
 block, because the tree above already lists them and the foot of a part page is where a reader wants the
-project page instead. The five refusals are `renderGuidePage`'s, in the words the rest of that function
+project page instead. The five refusals are `renderArticlePage`'s, in the words the rest of that function
 uses, so a series with a gap in it stops the build by `file` rather than shipping two pages that both
 say "Part 2".
 
@@ -349,20 +349,20 @@ are collected in the one pass that renders the body, so no entry can link a head
 and both page types get the anchors because both render their body through that one function. A
 fragment is not a link `url()` builds: `#overview` is on the page it came from, and no base moves it.
 
-`renderRelatedContent` is `03-discovery/03`'s, and it is this section's "related guides and relevant
+`renderRelatedContent` is `03-discovery/03`'s, and it is this section's "related articles and relevant
 software projects at the end": the pages that share a tag with this one, printed as the cards the two
 listings already print - one card rendering, so a related project and a project in the Work index cannot
-read differently - under a heading that names the kind. A guide page prints `Related guides` and then
-`Related projects`; a project page prints `Related projects` and then `Related guides`, because section 7
-asks the one page for "other projects or guides" and this section asks the other for them in that order.
+read differently - under a heading that names the kind. An article page prints `Related articles` and then
+`Related projects`; a project page prints `Related projects` and then `Related articles`, because section 7
+asks the one page for "other projects or articles" and this section asks the other for them in that order.
 The ranking is the number of shared tags and then the order the build read them, the block prints three
 at most, and a page that shares a tag with nothing prints nothing at all: a contents list of nothing is a
 field the file set to `"true"` and did not fill, while "no page shares this tag" is a fact about the
-library, and refusing it would stop a build on a tree holding two unrelated guides. Tags are compared as
+library, and refusing it would stop a build on a tree holding two unrelated articles. Tags are compared as
 the files spell them, because section 11 makes a tag one lowercase word and two spellings of one topic
 are two topics, and a page is never its own relative - by identity and by `slug`.
 
-The first set is `04-publishing/04`'s, and it is the writing rather than the machinery: `content/guides/`
+The first set is `04-publishing/04`'s, and it is the writing rather than the machinery: `content/articles/`
 holds seven pages, one per claim this repository can be held to. `one-step-one-commit` is the loop the
 steps run on; `a-build-that-fails-before-it-writes` is `src/build.js`'s two passes, its refusals quoted
 as the tree spells them, and `url()` as the only place a link is built;
@@ -374,11 +374,11 @@ them arrive through, the four shapes it reads and the thirteen lines it refuses 
 `contrast-you-can-measure` is section 9's tokens measured rather than declared - fifteen pairs, the ratio
 each has to clear, and the one that fell under it; `preview-that-cannot-publish` is `src/serve.js` read as
 four refusals, because a preview that could read the repository would be a way to publish it. Section 17's
-first release asks for "a Guides index with several useful articles", and four was what that sentence was
+first release asks for "an Articles index with several useful articles", and four was what that sentence was
 owed at `04-publishing/04`; the library holds thirteen pages, so `test/content.test.js` holds the floor
 at twelve - one fewer than the count, so a single page can be retired and no more - and the library
 cannot return to six without a red suite. The tags answer this section
-as well as the filter - `nodejs` relates the build guide to ClipSpindle, `self-hosted` and `local-first`
+as well as the filter - `nodejs` relates the build article to ClipSpindle, `self-hosted` and `local-first`
 relate the stance to four project pages - because a tag that relates nothing prints no related block on
 either page.
 
@@ -386,17 +386,17 @@ The second set is `10-field-guides`'s, and it is the work rather than this site:
 HoundMind's own documentation for a person meeting the robot for the first time, ordered by `series.part`
 rather than by the day each was written. `a-complete-guide-to-houndmind` is the root - what the framework
 is, the map of its twenty-three top-level documents and the nine-file reference set beside them, the
-`Status:` line every one of them opens with, the five ways through the guide and the three things it will
+`Status:` line every one of them opens with, the five ways through the article and the three things it will
 not do - and the five parts after it are `houndmind-getting-it-on-the-dog`,
 `houndmind-proving-it-works`, `houndmind-driving-it`, `houndmind-extending-it` and
 `houndmind-reading-the-design`. They carry the two tags `content/projects/houndmind.md` already carries,
-`pidog` and `raspberry-pi`, so the related block connects the guide to the work it is about instead of to
+`pidog` and `raspberry-pi`, so the related block connects the article to the work it is about instead of to
 its own parts, which the tree above each page already lists.
 
 Still owed, and by whom. `renderCodeBlock` is not written: `marked` already renders a fenced block,
 and the article body's callout is a blockquote whose first line is bold rather than a component. The
-stylesheet that dresses `.guide`,
-`.toc` and `.guide-card` arrived with `02-pages/06`, and section 9 is what it is written against.
+stylesheet that dresses `.article`,
+`.toc` and `.article-card` arrived with `02-pages/06`, and section 9 is what it is written against.
 
 ## 9. Visual direction
 
@@ -465,7 +465,7 @@ system, so a card reads as a technical plate rather than a rounded panel.
 - Use a centered content area with a comfortable maximum width.
 - Give long-form writing a narrower column than the home page and project grids.
 - Use a consistent spacing scale.
-- Make cards feel related but not identical: project cards need stronger visual previews; guide cards should emphasize titles and summaries.
+- Make cards feel related but not identical: project cards need stronger visual previews; article cards should emphasize titles and summaries.
 
 ### Motion and interaction
 
@@ -551,7 +551,7 @@ that was read at 320 px.
 element - above the viewport until it has focus rather than hidden with `display: none`, which is a link
 nobody can tab to - and `<main id="main">` is the fragment it lands on, so the first tab stop is the way
 past four links rather than four links. `renderPrimaryNav` marks where the reader is: `aria-current="page"`
-on each of the four routes, `aria-current="true"` on the section a project or guide page belongs to, and
+on each of the four routes, `aria-current="true"` on the section a project or article page belongs to, and
 nothing on the home page, because the home link is the site's name in the header rather than one of the
 four. `test/a11y.test.js` reads every page a build wrote and holds all of it - one `h1` and no level left
 out of the outline, the three landmarks and the labelled navigation, a described `img` and the card's
@@ -573,16 +573,16 @@ that changes a token or a duration now fails with the number that moved.
 
 ## 11. Content model
 
-Keep content structured so new projects and guides can be added consistently.
+Keep content structured so new projects and articles can be added consistently.
 
 `docs/authoring.md` is the page a writer reads: the same fields and the same two closed sets, quoted
 from here rather than restated, and `test/docs.test.js` reads the two together, so a field or a word
-that moves in one page and not the other is a red run instead of a guide nobody can follow.
+that moves in one page and not the other is a red run instead of an article nobody can follow.
 
 ### Site fields
 
 `content/site.md` is the one content file that is not a page: `title` and `summary` are the
-identity and the one-line pitch, the same two fields a project or a guide carries. Every template
+identity and the one-line pitch, the same two fields a project or an article carries. Every template
 that needs the site's name or its pitch reads them from there, so the words live in one place and
 `test/content.test.js` holds the plan and the README to it.
 
@@ -590,7 +590,7 @@ that needs the site's name or its pitch reads them from there, so the words live
 
 `content/about.md` and `content/contact.md` are the two pages that are the site rather than the work,
 and they are pages like any other: `title`, `summary`, then the body under the fence as markdown,
-rendered by the same `renderBody` a project or a guide uses, so their `##` headings carry the `id`s a
+rendered by the same `renderBody` a project or an article uses, so their `##` headings carry the `id`s a
 shared link lands on without the page asking for them.
 
 `title` is the word section 5's navigation prints for the route - `About` and `Contact` - and
@@ -672,12 +672,12 @@ on the headings a reader scans: `## Overview`, `## Status`, `## What it does` an
 has something to say. The table of contents is derived from whichever of the six are there and
 the related-work block from `tags`, so a section is written once.
 
-### Guide fields
+### Article fields
 
 ```yaml
 ---
-title: "Guide title"
-slug: "guide-title"
+title: "Article title"
+slug: "article-title"
 summary: "What the reader will learn."
 published: "YYYY-MM-DD"
 updated: "YYYY-MM-DD"
@@ -688,31 +688,31 @@ table_of_contents: "true"
 ---
 ```
 
-A guide page carries `title`, `slug`, `summary`, `published`, `featured`, `tags`,
-`reading_time` and `table_of_contents`. A guide page may also carry `updated`, `series` and
+An article page carries `title`, `slug`, `summary`, `published`, `featured`, `tags`,
+`reading_time` and `table_of_contents`. An article page may also carry `updated`, `series` and
 `series.part`, and a page nobody has revised or filed in a series leaves them out.
 
 A date is `YYYY-MM-DD`, the one format a comparison sorts, and a tag is one lowercase word with
-dashes for spaces. A guide opens on `## Overview` and carries at least two more `##` headings,
+dashes for spaces. An article opens on `## Overview` and carries at least two more `##` headings,
 because `table_of_contents` lists a page's own sections and a list of one entry is not a list.
 
-`series` and `series.part` are how two pages are one guide. `series` is the `slug` of the page the set
+`series` and `series.part` are how two pages are one article. `series` is the `slug` of the page the set
 starts at, and that page carries its own slug there, so the tree has a root the build can find without
 a second field saying which page it is; `series.part` is the page's place in the reading order, a whole
 number written as a quoted string like every other value this parser reads. A page carrying neither
 belongs to no series and prints no tree, which is the seven pages the library held before the first one
 arrived. Five things stop the build by `file` rather than rendering a page that says "Part 2" twice: a
-`series` naming a slug no guide carries, a `series` with no `series.part` or a part with no series, a
+`series` naming a slug no article carries, a `series` with no `series.part` or a part with no series, a
 part that is not a whole number from `1`, two pages of one series carrying the same part or a set
 numbered with a gap in it, and a series holding one page - the same sentence as the contents list
 above, because a tree of one entry is not a tree.
 
-`reading_time` is a stated number, not a measured one: a guide whose text grows past it gets
+`reading_time` is a stated number, not a measured one: an article whose text grows past it gets
 the number corrected in the same edit that grows it.
 
 ### Article body
 
-The body under a guide's front matter is markdown through `marked`, and may carry:
+The body under an article's front matter is markdown through `marked`, and may carry:
 
 - code blocks - fenced with an optional language name - and inline code; a fenced block contributes
   no words to the search index
@@ -732,12 +732,12 @@ Use a writing checklist for each item:
 - Are prerequisites clear?
 - Are screenshots and diagrams described?
 - Are links and instructions still current?
-- Is the project or guide status accurate?
+- Is the project or article status accurate?
 
 ## 12. Technical and publishing approach
 
 The implementation is chosen, and this section is the record of it. The site is a static
-build from versioned content: `content/projects/*.md` and `content/guides/*.md` go in,
+build from versioned content: `content/projects/*.md` and `content/articles/*.md` go in,
 `dist/` comes out, and nothing runs on a server.
 
 - **Runtime:** Node 22 or newer, ESM, `"type": "module"`.
@@ -746,12 +746,12 @@ build from versioned content: `content/projects/*.md` and `content/guides/*.md` 
   sitemap, the link check - is a module in `src/` with a `node:test` suite beside it.
 - **Build:** `node src/build.js` reads `content/`, writes `dist/` and prints what it wrote:
   `dist/index.html` for the home page, `dist/work/index.html` for the Work index, one
-  `dist/work/<slug>/index.html` per page in `content/projects/`, `dist/guides/index.html` for the
-  Guides index, one `dist/guides/<slug>/index.html` per page in `content/guides/`,
+  `dist/work/<slug>/index.html` per page in `content/projects/`, `dist/articles/index.html` for the
+  Articles index, one `dist/articles/<slug>/index.html` per page in `content/articles/`,
   `dist/about/index.html` and `dist/contact/index.html` for the two prose pages, `dist/404.html` for
   the page a host serves on a miss, `dist/search-index.json` for the index the next bullet states,
   `dist/query.js` for the one script it names, and `dist/images/` for every file in `content/images/`.
-  `content/projects/`, `content/guides/`, `content/about.md` and `content/contact.md` are all
+  `content/projects/`, `content/articles/`, `content/about.md` and `content/contact.md` are all
   required, because the navigation links those four routes on every page of the site and a route that
   answers with a 404 is worse than a build that stops and names the directory or the file it could not
   read. A page the parser or the renderer refuses stops the build before any file is written, so a
@@ -771,7 +771,7 @@ build from versioned content: `content/projects/*.md` and `content/guides/*.md` 
   reader loads is the file this repository holds. Page templates are functions in `src/render.js` that
   return strings, and the title a page prints is its own name and the site name, in that order, joined
   by ` - `: a tab names the page and the site, and the identity stays in `content/site.md`.
-- **Routing:** static paths (`/work/<slug>/`, `/guides/<slug>/`), every internal link built
+- **Routing:** static paths (`/work/<slug>/`, `/articles/<slug>/`), every internal link built
   by one `url()` helper that honours a `--base` flag - a GitHub project page serves under
   `/seven-lynx-dot-com/` until a `CNAME` names a custom domain. The helper is `src/render.js`'s
   `url()`, and it is the only place an `href` is built; the build reads the flag, so `node
@@ -785,7 +785,7 @@ build from versioned content: `content/projects/*.md` and `content/guides/*.md` 
 - **Search:** one generated JSON index of titles, summaries, tags and body text, read by one
   small script. No index service and no network call at page load. `src/search.js` builds it:
   `searchIndex` takes the pages the build already read and returns `{ entries }`, one entry per page
-  as `{ kind, title, url, summary, tags, text }`, where `kind` is `work` or `guides` and `url` is the
+  as `{ kind, title, url, summary, tags, text }`, where `kind` is `work` or `articles` and `url` is the
   link the page's own card prints, built by `url()` so it moves with `--base`. `text` is the body's
   words with the markup gone, taken from `marked`'s lexer rather than from a second reader of the
   markdown, so the index cannot disagree with the page it links to; a fenced block contributes
@@ -838,7 +838,7 @@ run since, one per push, which is the sentence section 17 now rests on rather th
 What was not chosen, and why. A framework (Astro, Eleventy) would move markdown, schemas and
 image resizing into a dependency tree that needs a major migration on a site whose images are
 a handful of screenshots, and it would put a build tool between a person and a page. Hand-
-written HTML would make adding a guide a copy of a page and a header change an edit in every
+written HTML would make adding an article a copy of a page and a header change an edit in every
 file. Both remain reachable decisions, because the content format above is plain markdown
 with flat front matter, which any generator reads.
 
@@ -855,7 +855,7 @@ no client-side hydration - and each is named for what it renders.
 - `renderAboutPage`
 - `renderContactPage`
 - `renderProjectCard`
-- `renderGuideCard`
+- `renderArticleCard`
 - `renderStatusBadge`
 - `renderTagList`
 - `renderSearchInput`
@@ -868,7 +868,7 @@ no client-side hydration - and each is named for what it renders.
 - `renderEmptyState`
 - `renderNotFound`
 
-Keep the pieces consistent, but let project and guide cards emphasize different information.
+Keep the pieces consistent, but let project and article cards emphasize different information.
 
 ## 14. Search and discovery
 
@@ -880,11 +880,11 @@ For an initial release, index:
 - Summaries.
 - Tags.
 - Main project descriptions.
-- Guide body text, if feasible.
+- Article body text, if feasible.
 
 Useful refinements:
 
-- Filter by `Work` or `Guides`.
+- Filter by `Work` or `Articles`.
 - Show short result excerpts.
 - Support keyboard navigation.
 - Provide a clear empty state and a way back to browsing.
@@ -895,26 +895,26 @@ If the content library is initially small, prioritize good categories and relate
 
 `03-discovery/01` set the data and `03-discovery/02` set the controls that read it. `src/search.js`
 builds `dist/search-index.json` during the build: one entry per page in `content/projects/` and
-`content/guides/`, in the order the build read them, carrying the title, the summary, the tags, the
+`content/articles/`, in the order the build read them, carrying the title, the summary, the tags, the
 body's words and the route the page belongs to, with the link built by `url()` so the whole index moves
 with `--base`. The four things section 12 indexes are in it, and nothing else. The step that chose what
 to filter by chose `tags`, which this index already carries, and left `status`, `type` and `published`
 out - the work list is six cards with no filter over it at all, so a field with no consumer never
 arrived.
 
-Set, on `/guides/` and nowhere else. `renderSearchInput` prints one labelled field,
-`renderFilterControls` prints a `fieldset` whose `legend` names the tags the page's guides carry, and
+Set, on `/articles/` and nowhere else. `renderSearchInput` prints one labelled field,
+`renderFilterControls` prints a `fieldset` whose `legend` names the tags the page's articles carry, and
 `renderEmptyState` prints the sentence and the one way back a reader with no match needs. The page
 prints the count, the script keeps the cards whose `data-url` the rule kept, and `src/query.js` holds
 the rule and the wiring. `test/search.test.js` holds all of it: the rule against an index the suite
 built, the wiring against a document with no browser under it, the three renderers, the `build` writing
 the script byte for byte, and the Work index printing no control at all.
 
-What this leaves owed, and to whom. Section 14's "filter by `Work` or `Guides`" is not written, and
+What this leaves owed, and to whom. Section 14's "filter by `Work` or `Articles`" is not written, and
 that is the same decision as the work listing having no control: on a page that is one route, the `kind`
 the index carries would filter every entry or none of them. "Show short result excerpts" is the card's
-own summary, because the card is the result. Related work and related guides are `03-discovery/03`'s and
-are set: each project page and each guide page ends on the pages it shares a tag with, which is the tags
+own summary, because the card is the result. Related work and related articles are `03-discovery/03`'s and
+are set: each project page and each article page ends on the pages it shares a tag with, which is the tags
 this index already carries read as a relation rather than as a filter, and section 8 states the rule.
 
 ## 15. Quality, performance, and maintenance
@@ -927,7 +927,7 @@ Set practical quality targets:
 - Use meaningful page titles and descriptions.
 - Provide a useful not-found page.
 - Check links regularly.
-- Keep project status and guide update dates accurate.
+- Keep project status and article update dates accurate.
 - Add a basic content review before publishing changes.
 
 ### What is set, and what is owed
@@ -941,13 +941,13 @@ on a listing, the site's one line. With an origin the head also states where the
 (`rel="canonical"`), what it is when it is shared (`og:title`, `og:description`, `og:type`, `og:url`,
 `og:site_name`) and where the feed is, every one of them absolute; with no origin it states none of them,
 because a canonical under a host nobody named is an address a crawler cannot fetch. `og:type` is `article`
-on a guide and a project page and `website` on the rest.
+on an article and a project page and `website` on the rest.
 
 **A sitemap and a feed.** `dist/sitemap.xml` lists every route the site serves - home, both indexes and
-their pages, About, Contact - and not the 404, because a miss is not a page to index. A guide's `<lastmod>`
+their pages, About, Contact - and not the 404, because a miss is not a page to index. An article's `<lastmod>`
 is its `updated` and then its `published`, in the file's own `YYYY-MM-DD`; a project page carries no date,
 and a modification time invented for a crawler is a claim no file backs. `dist/feed.xml` is Atom 1.0 over
-the guides, newest first by the same date and with ties in the order the build read them, each entry the
+the articles, newest first by the same date and with ties in the order the build read them, each entry the
 page's own title, summary and tags at its absolute address, with the file's day written as the RFC 3339
 stamp Atom requires. `dist/robots.txt` welcomes every crawler and names the sitemap, so the file is found
 rather than guessed at.
@@ -960,7 +960,7 @@ build told no origin - the preview's, and every local one - writes none of them 
 the flag.
 "Check links regularly" is `04-publishing/03`'s and it is a check over `dist/`, not over a sitemap:
 `node src/links.js` reads every page the build wrote and resolves each `href`, each `src` and the one
-`data-index` the Guides index fetches its search from against the files beside them. A value carrying a
+`data-index` the Articles index fetches its search from against the files beside them. A value carrying a
 scheme, or starting with `//`, is somebody else's address and is left alone - the call `url()` makes when
 the page is rendered - while a path starting with `/` has to start with the prefix `url()` wrote, a
 relative one resolves against the page it is on, `/` and `/dir/` land on `index.html`, and a fragment has
@@ -1018,7 +1018,7 @@ behind it rather than a rule a command can keep.
 - Set the header, the navigation and the footer
 - Build the home page and the featured strip
 - Build the Work index and the project page
-- Build the Guides index and the guide page
+- Build the Articles index and the article page
 - Build About, Contact and the not-found page
 - Set the dark visual system and the responsive rules
 
@@ -1026,7 +1026,7 @@ behind it rather than a rule a command can keep.
 
 - Generate the search index from the content
 - Add the filters, the results and the empty state
-- Add related projects and guides by tag
+- Add related projects and articles by tag
 - Write the metadata, the sitemap and the feed
 - Make every page keyboard reachable and described
 - Check contrast and reduced motion
@@ -1036,14 +1036,14 @@ behind it rather than a rule a command can keep.
 - Add a local preview server
 - Publish dist with a Pages workflow
 - Check every internal link in dist
-- Publish the first set of projects and guides
+- Publish the first set of projects and articles
 - Close the launch checklist in the plan
 
 ### Phase 5: Authoring
 
 - Name the slice in the roadmap the order is kept in
 - Print the type word on a project card, so the kind is a word and not only a hue
-- Write the authoring guide, so adding work is a page rather than a section of a design document
+- Write the authoring article, so adding work is a page rather than a section of a design document
 - Refuse an image the policy does not allow, before the build writes a page
 - State what the site will not do, one line per refusal naming its replacement
 
@@ -1065,20 +1065,20 @@ behind it rather than a rule a command can keep.
 
 ### Phase 8: Library
 
-- Name the library slice in the roadmap, so three guides have a home a reader can see
-- Write the front-matter guide, so the parser's refusals are a page rather than a module
-- Write the contrast guide, so a ratio the sheet is held to is a claim a reader can check
-- Write the preview guide, so the preview's four refusals read as reasons rather than flags
+- Name the library slice in the roadmap, so three articles have a home a reader can see
+- Write the front-matter article, so the parser's refusals are a page rather than a module
+- Write the contrast article, so a ratio the sheet is held to is a claim a reader can check
+- Write the preview article, so the preview's four refusals read as reasons rather than flags
 - Lift the floor to six, so the library cannot shrink back to three without a red suite
-- Push `main`, so the three new guides answer at the addresses their cards link
+- Push `main`, so the three new articles answer at the addresses their cards link
 
-### Phase 9: Field guides
+### Phase 9: Field articles
 
-- Name the field-guides slice in the roadmap, so the six pages of one guide have a home a reader can see
-- State the series in the content model, so two pages of one guide are one tree rather than two cards
+- Name the field-guides slice in the roadmap, so the six pages of one article have a home a reader can see
+- State the series in the content model, so two pages of one article are one tree rather than two cards
 - Render the series block, so the tree is built by `url()` and not by a link no base can move
 - Dress the series in the sheet, so a class the pages print is a class the sheet answers
-- Write the guide root and the map, so every entry under `docs/` has a line a reader can find
+- Write the article root and the map, so every entry under `docs/` has a line a reader can find
 - Write the five parts, one page each, so a beginner is walked from the box to the interlock
 - Hold the series in the content suite, so a series with a gap in its parts is a red run
 - Lift the floor to twelve, so the library cannot lose six pages without a red suite
@@ -1086,9 +1086,9 @@ behind it rather than a rule a command can keep.
 
 ## 17. Launch checklist
 
-- [x] Home page clearly explains what the portfolio contains - `src/render.js` writes the site's name, its pitch, the selected work and the selected guides as one page, and `test/pages.test.js` holds each of those parts on `dist/index.html`.
+- [x] Home page clearly explains what the portfolio contains - `src/render.js` writes the site's name, its pitch, the selected work and the selected articles as one page, and `test/pages.test.js` holds each of those parts on `dist/index.html`.
 - [x] Featured projects have accurate statuses and working links - `content/projects/` carries one page per project, `test/content.test.js` holds each `status` to one of the four words section 11 names, and `src/links.js` resolves every link the pages print.
-- [x] Guides have clear titles, summaries, and readable layouts - `content/guides/` holds thirteen pages whose fields and `##` headings `test/content.test.js` holds, and `test/styles.test.js` proves every class a guide page prints is dressed by the one sheet.
+- [x] Articles have clear titles, summaries, and readable layouts - `content/articles/` holds thirteen pages whose fields and `##` headings `test/content.test.js` holds, and `test/styles.test.js` proves every class an article page prints is dressed by the one sheet.
 - [x] Every image has appropriate alternative text or is marked decorative - `test/pages.test.js` refuses an `images.N.path` with no `images.N.alt` beside it, and `test/a11y.test.js` reads every `img` a build wrote; no page prints a figure today because the content tree holds no picture, so section 15's policy is what keeps the next one honest.
 - [x] Keyboard focus is visible throughout the site - `src/styles.css` prints one `:focus-visible` ring in the accent and never removes it, and `test/a11y.test.js` proves the skip link is the first tab stop on every page.
 - [x] Pages work at mobile, tablet, and desktop widths - `src/styles.css` grows the layout in the breakpoints section 10 names, written narrowest first, and `test/styles.test.js` reads them out of the sheet.
@@ -1096,11 +1096,11 @@ behind it rather than a rule a command can keep.
 - [x] Performance targets hold under Night Signal - the sheet stays under 40 KB raw and the hero's inline Signal Map SVG stays under 8 KB; `test/styles.test.js` holds the sheet ceiling and `src/build.js` prints every file size it writes.
 - [x] Page titles, descriptions, and not-found behavior are in place - `src/render.js` writes one `<title>` and one description per page, `test/pages.test.js` holds both, and `test/build.test.js` holds `dist/404.html` beside them.
 - [x] Contact route works and does not expose unfinished placeholder content - `content/contact.md` offers an address, `src/render.js` turns it into an action, and `test/content.test.js` refuses the page if it offers neither of the two ways in.
-- [x] The site has a simple, repeatable publishing process - `.github/workflows/pages.yml` builds `dist/` on a push to `main` and hands it to Pages, and `test/publish.test.js` holds that build line and the two permissions it runs under; the push at `b1da067` on 2026-12-05 ran it as run 47534086619, build and deploy both green, and the artifact answers at `https://seven-lynx.github.io/seven-lynx-dot-com/` with `/work/`, `/guides/`, `sitemap.xml`, `feed.xml` and `robots.txt` all reading 200 and a miss reading 404, so `gh run list --workflow pages.yml` names a run rather than a promise.
+- [x] The site has a simple, repeatable publishing process - `.github/workflows/pages.yml` builds `dist/` on a push to `main` and hands it to Pages, and `test/publish.test.js` holds that build line and the two permissions it runs under; the push at `b1da067` on 2026-12-05 ran it as run 47534086619, build and deploy both green, and the artifact answers at `https://seven-lynx.github.io/seven-lynx-dot-com/` with `/work/`, `/articles/`, `sitemap.xml`, `feed.xml` and `robots.txt` all reading 200 and a miss reading 404, so `gh run list --workflow pages.yml` names a run rather than a promise.
 
 All ten were closed on 2026-12-05, against the tree at `b87d16d`: `npm test` runs 217 tests and all 217 pass, `node src/build.js --base /seven-lynx-dot-com/ --origin https://seven-lynx.github.io` writes 22 files, and `node src/links.js` reads 16 pages with 230 internal links and finds none broken. The list is a claim about the tree rather than a promise about it, so `test/plan.test.js` reads it: an unticked box, a line that names no file, or a citation this tree has not got is a red suite.
 
-**Recommended first release:** a strong home page, a Work listing with a few carefully documented projects, a Guides index with several useful articles, and complete About and Contact pages. A focused, finished portfolio will make a stronger impression than a large site filled with empty sections.
+**Recommended first release:** a strong home page, a Work listing with a few carefully documented projects, an Articles index with several useful articles, and complete About and Contact pages. A focused, finished portfolio will make a stronger impression than a large site filled with empty sections.
 
 ## 18. Working agreements
 
@@ -1165,7 +1165,7 @@ is a preference. `test/plan.test.js` reads this section: one line per refusal, a
 something a reader can open.
 
 - **Analytics of any kind.** No page loads a script that reports a reader: `dist/query.js` is the only file the site serves as code, `test/search.test.js` holds it as the one `<script>` any page prints, and a number about a reader is not worth the request that collects it.
-- **Comments.** A guide is a file in `content/guides/`, so the conversation about it belongs where the file is - the repository's issues, the ladder section 18 states - rather than a form the site would have to receive.
+- **Comments.** An article is a file in `content/articles/`, so the conversation about it belongs where the file is - the repository's issues, the ladder section 18 states - rather than a form the site would have to receive.
 - **A CMS, an editor or a preview UI.** `content/` is markdown in version control and adding work is adding a file, `docs/authoring.md`, so the editor is whatever a person already writes in and `node src/build.js` is the preview.
 - **A newsletter, or an email address collected at all.** `content/contact.md` offers the ways to reach a person and nothing on the site asks for an address in return, because there is no server to store one and no list to serve.
 - **A server, a database or a function.** Every page is a file `node src/build.js` wrote, and `src/serve.js` is a preview of that tree on the loopback interface - so the site answers with files or it does not answer.

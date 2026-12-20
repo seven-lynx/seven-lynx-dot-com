@@ -1,20 +1,20 @@
 # seven-lynx
 
-Software and guides, presented equally well. A dark, static portfolio that makes it obvious
+Software and articles, presented equally well. A dark, static portfolio that makes it obvious
 what was built, what a visitor can do with it, and where to go next.
 
 ## The tour
 
 - `docs/plan.md` - the design, the content model, the chosen implementation, and the roadmap.
   Normative: it is where a rule about the site lives.
-- `docs/authoring.md` - adding work: the fields a project or a guide carries, the two closed sets,
+- `docs/authoring.md` - adding work: the fields a project or an article carries, the two closed sets,
   the image policy and the checklist. The page to read while writing one; `docs/plan.md` section 11
   is the version a rule is measured against.
 - `content/site.md` - the identity and the one-line pitch, the two words every page quotes.
 - `content/about.md`, `content/contact.md` - the two pages that are the site rather than the work:
   an introduction, and the ways to get in touch. Pages like any other, so the words live in a file
   and never in a template.
-- `content/projects/<slug>.md`, `content/guides/<slug>.md` - the work. Front matter, a blank
+- `content/projects/<slug>.md`, `content/articles/<slug>.md` - the work. Front matter, a blank
   line, then the page as markdown. Adding work is adding a file.
 - `content/images/` - the pictures a page names with `images.N.path` and describes with
   `images.N.alt`, copied into `dist/images/` by the build.
@@ -24,8 +24,8 @@ what was built, what a visitor can do with it, and where to go next.
   to `dist/styles.css` and every page links it through `url()`, so `--base` moves the sheet too.
 - `src/query.js` - the one client script: the rule that decides which entries of the search index a
   reader's words keep, and the wiring that hides the cards they do not. The build copies it to
-  `dist/query.js` and the Guides index is the one page that loads it.
-- `src/publish.js` - the three files that tell a crawler what the site is: `dist/sitemap.xml`, the guides
+  `dist/query.js` and the Articles index is the one page that loads it.
+- `src/publish.js` - the three files that tell a crawler what the site is: `dist/sitemap.xml`, the articles
   as `dist/feed.xml` (Atom, newest first), and `dist/robots.txt` naming the sitemap. Built from the pages
   the build already read, and written only when the command is told the origin the site answers at.
 - `src/serve.js` - the preview server: `node src/serve.js` serves `dist/` on `127.0.0.1`, mapping `/` and
@@ -58,8 +58,8 @@ node src/serve.js      # preview dist/ on a local port
 ```
 
 `node src/build.js` writes `dist/index.html`, `dist/work/index.html`, and `dist/work/<slug>/index.html`
-for every page in `content/projects/`, then `dist/guides/index.html` and
-`dist/guides/<slug>/index.html` for every page in `content/guides/`, then `dist/about/index.html` and
+for every page in `content/projects/`, then `dist/articles/index.html` and
+`dist/articles/<slug>/index.html` for every page in `content/articles/`, then `dist/about/index.html` and
 `dist/contact/index.html` from the two content files that are the site rather than the work, then
 `dist/404.html`, then `dist/search-index.json` - one entry per page, carrying its title, its summary,
 its tags, its body's words with the markup gone, and the link the card beside it prints - writes
@@ -68,20 +68,20 @@ its tags, its body's words with the markup gone, and the link the card beside it
 `dist/images/`, prints each file it wrote with the count,
 and stops on a page it cannot print or a file it needs and cannot find with the path to fix. The home
 page is section 6 of the plan: the identity as its `h1`, the pitch, the two actions, the strip of the
-one to three projects that say `featured: "true"`, the guides the page selects, the About preview -
+one to three projects that say `featured: "true"`, the articles the page selects, the About preview -
 that page's own summary and one link to it - and one next step. The Work index is section 7's listing:
 the navigation's word as its `h1`, then every project as a card and no filters, which are
 `03-discovery`'s. A project page prints the words its file wrote, its pictures as figures carrying the
-descriptions the file gives them, and the links it offers. The Guides index is section 8's: the same
-word for that route, then every guide, featured first and then the newest - and above them the one
-search field, the tag filter the guides' own tags become, the count the script rewrites and the sentence
+descriptions the file gives them, and the links it offers. The Articles index is section 8's: the same
+word for that route, then every article, featured first and then the newest - and above them the one
+search field, the tag filter the articles' own tags become, the count the script rewrites and the sentence
 a reader with no match meets, all of it wired by `dist/query.js` to `dist/search-index.json` so a match
 hides the cards it did not keep; a browser that never runs the script keeps the whole list and never
 sees the controls. The Work index is six cards and carries no control at all, which is section 7's
-decision. A guide page prints its date, its reading time, its tags and its body, and a
-guide whose file says `table_of_contents: "true"` adds a contents list whose entries land on the
+decision. An article page prints its date, its reading time, its tags and its body, and a
+article whose file says `table_of_contents: "true"` adds a contents list whose entries land on the
 headings they name - `marked` emits no `id`, so the renderer adds one to the headings of every page -
-and a guide whose file names a `series` prints the parts of that series above the contents list, one
+and an article whose file names a `series` prints the parts of that series above the contents list, one
 link each built by `url()`, with the part a reader is on printed as text rather than as a second
 `aria-current` the header navigation has already spent.
 The About page is its file's title, summary and prose; the Contact page turns its `links.*` into the
@@ -98,7 +98,7 @@ writes the same tree with
 every link under that path: a GitHub project page is served from there until a `CNAME` names a domain,
 and the default `/` is what a preview of `dist/` wants. That command told half an address; `--origin`
 is the other half, and with it the build also writes `dist/sitemap.xml`, `dist/feed.xml` and
-`dist/robots.txt` from `src/publish.js` - every route with its absolute address, the guides as Atom
+`dist/robots.txt` from `src/publish.js` - every route with its absolute address, the articles as Atom
 newest first, and the sitemap named where a crawler looks. Without an origin it writes none of the three
 and prints the line naming the flag, because a `<loc>` of a path is a file a crawler cannot use; every
 page's head carries the same decision, stating its canonical and `og:` address only when there is a host
@@ -110,7 +110,7 @@ wrote and rebuilds nothing. The push itself is `.github/workflows/pages.yml`, an
 `npm ci`, then the build with `--base /seven-lynx-dot-com/ --origin https://seven-lynx.github.io`, then
 `dist/` uploaded as the Pages artifact and deployed - so the address this paragraph types is the address
 the workflow types. That push happened on 2026-12-05 at `b1da067`: run 47534086619 built and deployed in
-22 seconds, and the address answers - `/work/`, `/guides/`, `sitemap.xml`, `feed.xml` and `robots.txt`
+22 seconds, and the address answers - `/work/`, `/articles/`, `sitemap.xml`, `feed.xml` and `robots.txt`
 all reading 200 and a miss reading 404, which is `--origin` doing its work in the deploy as well as the
 preview. `node src/links.js` checks that tree: every `href`, every `src` and the one `data-index`
 the search is fetched from, resolved against the files beside them, with `--base` and `--origin` handed the

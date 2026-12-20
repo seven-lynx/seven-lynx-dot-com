@@ -5,7 +5,7 @@
 // `03-discovery/02`: the field, the filter, the results and the empty state, which is the rest of the
 // same decision. `src/query.js` holds the rule that decides which entries a query keeps and the wiring
 // that shows the cards they name, so what is proved below is the rule against an index this file built,
-// the wiring against a document with no browser underneath it, and the three renderers the Guides index
+// the wiring against a document with no browser underneath it, and the three renderers the Articles index
 // prints - the field, the filter and the empty state. The Work index is proved to print none of them,
 // because six cards are a list and that is the step's recorded decision rather than an omission.
 //
@@ -29,8 +29,8 @@ import { findEntries, wire } from '../src/query.js';
 import {
   renderEmptyState,
   renderFilterControls,
-  renderGuideCard,
-  renderGuidesPage,
+  renderArticleCard,
+  renderArticlesPage,
   renderProjectCard,
   renderSearchInput,
   renderWorkPage,
@@ -75,8 +75,8 @@ function project(slug, drop = [], body = `## Overview\n\n${slug} is one page.`) 
   return parsed(page(Object.entries(fields), body), `content/projects/${slug}.md`);
 }
 
-/** One guide page, carrying the fields the guide card prints, minus the keys named in `drop`. */
-function guide(slug, drop = [], body = `## Overview\n\n${slug} is a guide.`) {
+/** One article page, carrying the fields the article card prints, minus the keys named in `drop`. */
+function article(slug, drop = [], body = `## Overview\n\n${slug} is an article.`) {
   const fields = {
     title: `"${slug}"`,
     slug: `"${slug}"`,
@@ -88,25 +88,25 @@ function guide(slug, drop = [], body = `## Overview\n\n${slug} is a guide.`) {
     table_of_contents: '"false"',
   };
   for (const key of drop) delete fields[key];
-  return parsed(page(Object.entries(fields), body), `content/guides/${slug}.md`);
+  return parsed(page(Object.entries(fields), body), `content/articles/${slug}.md`);
 }
 
 /** The work the tests index: two projects, in the order a directory listing hands them over. */
 const WORK = [project('calotype'), project('roam')];
 
-/** The library they index beside: two guides, one of them the one this repository really holds. */
-const LIBRARY = [guide('one-step-one-commit'), guide('read-a-log-first')];
+/** The library they index beside: two articles, one of them the one this repository really holds. */
+const LIBRARY = [article('one-step-one-commit'), article('read-a-log-first')];
 
 /** Every `href` a string prints, in the order it prints them, so a link can be read out of a page. */
 const links = (html) => [...html.matchAll(/href="([^"]+)"/g)].map(([, href]) => href);
 
 
 test('the index carries one entry per page, the work first, in the order the build read them', () => {
-  const { entries } = searchIndex({ projects: WORK, guides: LIBRARY });
+  const { entries } = searchIndex({ projects: WORK, articles: LIBRARY });
 
   assert.deepEqual(
     entries.map(({ kind, title }) => `${kind}:${title}`),
-    ['work:calotype', 'work:roam', 'guides:one-step-one-commit', 'guides:read-a-log-first'],
+    ['work:calotype', 'work:roam', 'articles:one-step-one-commit', 'articles:read-a-log-first'],
     'the index is not one entry per page in the order the build read them, so a result list would rank by an order nobody chose',
   );
   assert.deepEqual(
@@ -131,10 +131,10 @@ test('a page with no body is an entry with no text rather than a build that stop
 });
 
 test('every entry links where the card beside it links, so a result cannot answer at a path the page does not', () => {
-  const { entries } = searchIndex({ projects: WORK, guides: LIBRARY, base: BASE });
+  const { entries } = searchIndex({ projects: WORK, articles: LIBRARY, base: BASE });
   const cards = [
     ...WORK.map((work) => renderProjectCard(work, { base: BASE, heading: 2 })),
-    ...LIBRARY.map((each) => renderGuideCard(each, { base: BASE, heading: 2 })),
+    ...LIBRARY.map((each) => renderArticleCard(each, { base: BASE, heading: 2 })),
   ];
 
   entries.forEach((entry, at) => {
@@ -144,7 +144,7 @@ test('every entry links where the card beside it links, so a result cannot answe
 });
 
 test("the index moves with the base, because every link in it is url()'s", () => {
-  const { entries } = searchIndex({ projects: WORK, guides: LIBRARY, base: BASE });
+  const { entries } = searchIndex({ projects: WORK, articles: LIBRARY, base: BASE });
 
   for (const { url } of entries) {
     assert.ok(url.startsWith(BASE), `${url} is written from the root, so the site answers at two paths`);
@@ -198,7 +198,7 @@ test('the build writes the index, reports it, and writes the same entries the mo
   const files = {
     'content/site.md': page([
       ['title', '"seven-lynx"'],
-      ['summary', '"Software and guides, presented equally well."'],
+      ['summary', '"Software and articles, presented equally well."'],
     ]),
     'content/about.md': page(
       [
@@ -227,18 +227,18 @@ test('the build writes the index, reports it, and writes the same entries the mo
       ],
       '## Overview\n\ncalotype is one page.',
     ),
-    'content/guides/one-step-one-commit.md': page(
+    'content/articles/one-step-one-commit.md': page(
       [
         ['title', '"one-step-one-commit"'],
         ['slug', '"one-step-one-commit"'],
-        ['summary', '"One sentence about the guide."'],
+        ['summary', '"One sentence about the article."'],
         ['published', '"2026-12-04"'],
         ['featured', '"false"'],
         ['tags', '[workflow, git]'],
         ['reading_time', '"4"'],
         ['table_of_contents', '"false"'],
       ],
-      '## Overview\n\none-step-one-commit is a guide.',
+      '## Overview\n\none-step-one-commit is an article.',
     ),
   };
   for (const [path, text] of Object.entries(files)) {
@@ -260,7 +260,7 @@ test('the build writes the index, reports it, and writes the same entries the mo
     JSON.parse(raw),
     searchIndex({
       projects: [parsed(files['content/projects/calotype.md'], 'content/projects/calotype.md')],
-      guides: [parsed(files['content/guides/one-step-one-commit.md'], 'content/guides/one-step-one-commit.md')],
+      articles: [parsed(files['content/articles/one-step-one-commit.md'], 'content/articles/one-step-one-commit.md')],
     }),
     'the file the build wrote is not the index the module returns, so the deployed index is a second answer',
   );
@@ -279,7 +279,7 @@ test('the build writes the index, reports it, and writes the same entries the mo
 const SITE = parsed(
   page([
     ['title', '"seven-lynx"'],
-    ['summary', '"Software and guides, presented equally well."'],
+    ['summary', '"Software and articles, presented equally well."'],
   ]),
   'content/site.md',
 );
@@ -288,7 +288,7 @@ const SITE = parsed(
 const SCRIPT = readFileSync(new URL('../src/query.js', import.meta.url), 'utf8');
 
 /** The index over the four fixtures, which is what every rule below is asked about. */
-const INDEX = searchIndex({ projects: WORK, guides: LIBRARY }).entries;
+const INDEX = searchIndex({ projects: WORK, articles: LIBRARY }).entries;
 
 test('a query keeps the entries whose words it has, and case is not a decision a reader makes', () => {
   assert.deepEqual(
@@ -324,7 +324,7 @@ test('the filter keeps the tag a reader chose, and the choice called All keeps e
   assert.deepEqual(
     findEntries(INDEX, { tag: 'workflow' }).map(({ title }) => title),
     ['one-step-one-commit', 'read-a-log-first'],
-    'the tag filter did not keep the guides that carry the tag',
+    'the tag filter did not keep the articles that carry the tag',
   );
   assert.equal(findEntries(INDEX, { tag: '' }).length, INDEX.length, 'All filtered something, so the group has no way back');
   assert.deepEqual(findEntries(INDEX, { tag: 'no-such-tag' }), [], 'a tag nothing carries kept entries');
@@ -336,9 +336,9 @@ test('the filter keeps the tag a reader chose, and the choice called All keeps e
 });
 
 test('the field is a label bound to one input, and a placeholder is not a label', () => {
-  const html = renderSearchInput({ label: 'Search the guides' });
+  const html = renderSearchInput({ label: 'Search the articles' });
 
-  assert.ok(html.includes('<label for="search-field">Search the guides</label>'), 'the field has no label of its own');
+  assert.ok(html.includes('<label for="search-field">Search the articles</label>'), 'the field has no label of its own');
   assert.ok(
     html.includes('<input type="search" id="search-field" data-field'),
     'the input does not carry the id the label names, so the two are not one control',
@@ -381,19 +381,19 @@ test('the empty state is hidden until the script shows it, and its one link goes
 
   assert.ok(html.includes('data-empty'), 'the script has nothing to look for, so the sentence can never be shown');
   assert.ok(html.includes(' hidden'), 'the empty state arrives visible, and a reader with results is told there are none');
-  assert.ok(html.includes(`href="${BASE}guides/"`), 'the way back is not built by url(), so it breaks on a project page');
+  assert.ok(html.includes(`href="${BASE}articles/"`), 'the way back is not built by url(), so it breaks on a project page');
   assert.equal([...html.matchAll(/<a\b/g)].length, 1, 'the empty state offers more than one way back');
 });
 
 test('a page the index cannot read stops the build by file and key, in the words the renderer uses', () => {
   assert.throws(
-    () => searchIndex({ guides: [guide('read-a-log-first', ['summary'])] }),
+    () => searchIndex({ articles: [article('read-a-log-first', ['summary'])] }),
     {
       name: 'RenderError',
       message:
-        /^content\/guides\/read-a-log-first\.md: carries no `summary:`, and the index has nothing to print under the name/,
+        /^content\/articles\/read-a-log-first\.md: carries no `summary:`, and the index has nothing to print under the name/,
     },
-    'a guide with no summary was indexed with a blank in it instead of refused, and a result with no sentence is one a reader cannot choose by',
+    'an article with no summary was indexed with a blank in it instead of refused, and a result with no sentence is one a reader cannot choose by',
   );
   assert.throws(
     () => searchIndex({ projects: [{ fields: new Map() }] }),
@@ -402,14 +402,14 @@ test('a page the index cannot read stops the build by file and key, in the words
   );
 });
 
-test('the Guides index prints the field, the filter, the count, the empty state and the one script', () => {
-  const html = renderGuidesPage({ site: SITE, guides: LIBRARY, base: BASE });
+test('the Articles index prints the field, the filter, the count, the empty state and the one script', () => {
+  const html = renderArticlesPage({ site: SITE, articles: LIBRARY, base: BASE });
 
   assert.ok(
     html.includes(`data-index="${BASE}search-index.json"`),
     'the control does not name the index it reads, so the script would have to guess the base the site is served under',
   );
-  assert.ok(html.includes('<label for="guides-search">Search the guides</label>'), 'the listing prints no field of its own');
+  assert.ok(html.includes('<label for="articles-search">Search the articles</label>'), 'the listing prints no field of its own');
   assert.ok(html.includes('<legend>Filter by tag</legend>'), 'the listing prints no filter over the tags it already shows');
   assert.ok(
     html.includes('aria-live="polite"'),
@@ -423,7 +423,7 @@ test('the Guides index prints the field, the filter, the count, the empty state 
   assert.equal(
     [...html.matchAll(/value="[^"]*"/g)].length,
     3,
-    'the filter offers a word no guide carries, so a reader can choose a tag with nothing behind it',
+    'the filter offers a word no article carries, so a reader can choose a tag with nothing behind it',
   );
   assert.ok(html.includes('data-empty'), 'the page prints no empty state for the script to reveal');
   assert.ok(
@@ -437,7 +437,7 @@ test('the Work index prints no control, because six cards are a list and this st
 
   assert.ok(
     !/<form|<input|<select|<button|<script/i.test(html),
-    'the Work index grew a control or a script, and the step recorded the guides as the one listing that needs either',
+    'the Work index grew a control or a script, and the step recorded the articles as the one listing that needs either',
   );
 });
 
@@ -485,8 +485,8 @@ function fakeDocument({ index, cards = [], choices = [] }) {
 
 test('the script keeps the card a match names, counts what is left, and reveals the empty state only when nothing matches', async () => {
   const cards = [
-    control({ dataset: { url: '/guides/one-step-one-commit/' } }),
-    control({ dataset: { url: '/guides/read-a-log-first/' } }),
+    control({ dataset: { url: '/articles/one-step-one-commit/' } }),
+    control({ dataset: { url: '/articles/read-a-log-first/' } }),
   ];
   const all = control({ value: '', checked: true });
   const workflow = control({ value: 'workflow' });
@@ -496,7 +496,7 @@ test('the script keeps the card a match names, counts what is left, and reveals 
     document,
     load: async (href) => {
       assert.equal(href, '/search-index.json', 'the script asked for a path the page never printed');
-      return { entries: searchIndex({ guides: LIBRARY }).entries };
+      return { entries: searchIndex({ articles: LIBRARY }).entries };
     },
   });
 
@@ -511,7 +511,7 @@ test('the script keeps the card a match names, counts what is left, and reveals 
   assert.deepEqual(cards.map(({ hidden }) => hidden), [false, true], 'typing did not narrow the cards to the match');
   assert.equal(document.count.textContent, '1', 'the count still says every card, so a reader is told the wrong number');
 
-  document.field.value = 'no guide says this';
+  document.field.value = 'no article says this';
   document.field.fire('input');
   assert.deepEqual(cards.map(({ hidden }) => hidden), [true, true], 'a query with no match left cards on the page');
   assert.equal(document.empty.hidden, false, 'nothing matched and the page never offered the way back');
@@ -520,7 +520,7 @@ test('the script keeps the card a match names, counts what is left, and reveals 
   workflow.checked = true;
   document.field.value = '';
   workflow.fire('change');
-  assert.deepEqual(cards.map(({ hidden }) => hidden), [false, false], 'the tag filter did not bring the guides back');
+  assert.deepEqual(cards.map(({ hidden }) => hidden), [false, false], 'the tag filter did not bring the articles back');
   assert.equal(document.empty.hidden, true, 'the empty state stayed up over a filter that matched again');
 });
 

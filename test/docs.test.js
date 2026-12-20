@@ -35,7 +35,7 @@ test('the README says which licence, and names the file', () => {
 // that file holds was section 11 of a 500-line design document. `docs/authoring.md` is the page a
 // writer reads while writing, and it is held to section 11 rather than trusted to agree with it: the
 // closed sets and the field lists below are read out of the plan, so a word that moves in one page and
-// not the other is a red run rather than an authoring guide with a field nobody can use.
+// not the other is a red run rather than an authoring article with a field nobody can use.
 
 /**
  * One `## N.` section of the plan, up to the next `## `, with its line breaks folded: a sentence
@@ -86,7 +86,7 @@ test('the authoring page quotes both closed sets from section 11, word for word'
 
 test('every field section 11 names is a field the authoring page names', () => {
   const model = section(PLAN, 11);
-  const leads = ['A project page carries', 'A project page may also carry', 'A guide page carries', 'A guide page may also carry'];
+  const leads = ['A project page carries', 'A project page may also carry', 'An article page carries', 'An article page may also carry'];
   const fields = leads.flatMap((lead) => fieldsAfter(model, lead));
   assert.ok(fields.length >= 16, `section 11 names ${fields.length} field(s) across its four lists, and it names more`);
   for (const field of fields) {

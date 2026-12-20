@@ -4,7 +4,7 @@
 // and section 15's "check links regularly" is `04-publishing/03`'s, which is the step that owed this file.
 //
 // What it reads, and why each one is a link. An `href` is a link a reader can follow, a `src` is a file a
-// browser fetches, and the Guides index's `data-index` is the path `src/query.js` fetches the search index
+// browser fetches, and the Articles index's `data-index` is the path `src/query.js` fetches the search index
 // from: three attributes, one question - does the tree hold what the page names. The attributes are read
 // with a pattern over the page rather than with a parser, because `src/render.js` writes one attribute per
 // line and never an entity in a path, and because a second reader of HTML would be a second answer to what

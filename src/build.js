@@ -5,15 +5,15 @@
 // What is built today, and what is still owed. `dist/index.html`, the home page, rendered by
 // `renderHomePage`; `dist/work/index.html`, the Work index, rendered by `renderWorkPage`; one
 // `dist/work/<slug>/index.html` per page in `content/projects/`, rendered by `renderProjectPage`;
-// `dist/guides/index.html`, the Guides index, rendered by `renderGuidesPage`; one
-// `dist/guides/<slug>/index.html` per page in `content/guides/`, rendered by `renderGuidePage`;
+// `dist/articles/index.html`, the Articles index, rendered by `renderArticlesPage`; one
+// `dist/articles/<slug>/index.html` per page in `content/articles/`, rendered by `renderArticlePage`;
 // `dist/about/index.html` and `dist/contact/index.html`, rendered by `renderAboutPage` and
 // `renderContactPage` from the two content files that are the site rather than the work;
 // `dist/404.html`, rendered by `renderNotFound`, one file at the root because that is the name a static
 // host serves for a miss; `dist/images/`, copied from `content/images/`, because a figure whose `src`
 // names a file the site does not serve is a picture that 404s; `dist/styles.css`, copied from
 // `src/styles.css`, because every page links it through `url()` and a link to a file the build did not
-// write is a page dressed by nothing; `dist/query.js`, copied from `src/query.js`, because the Guides
+// write is a page dressed by nothing; `dist/query.js`, copied from `src/query.js`, because the Articles
 // index is the one page that loads the one script and a script a page links and the build never wrote is
 // a search field that answers nothing; and `dist/search-index.json`, written by `searchIndex` from the
 // same pages rather than from a second reading of the tree, because section 12 makes search one
@@ -22,7 +22,7 @@
 // `dist/robots.txt` from `src/publish.js`: the three files that tell a crawler what the site is, and the
 // three that cannot be written without an absolute address, so a build at the root writes none of them
 // and says which flag would. Every route the navigation links is required -
-// `content/projects/`, `content/guides/`, `content/about.md` and `content/contact.md` - because a route
+// `content/projects/`, `content/articles/`, `content/about.md` and `content/contact.md` - because a route
 // that answers with a 404 is worse than a build that stops and says which path is missing.
 // Every page carries the shell - a header, a main and a footer - and every link in it is built by
 // `url()`, so `--base` is the one thing that moves them all: `node src/build.js` at the root, and
@@ -43,8 +43,8 @@ import { ORIGIN, feed, robots, sitemap } from './publish.js';
 import {
   renderAboutPage,
   renderContactPage,
-  renderGuidePage,
-  renderGuidesPage,
+  renderArticlePage,
+  renderArticlesPage,
   renderHomePage,
   renderNotFound,
   renderProjectPage,
@@ -58,8 +58,8 @@ const SITE = 'site.md';
 /** The directory the work is read from: one page per file, and the strip the home page selects from. */
 const PROJECTS = 'projects';
 
-/** The directory the guides are read from: one page per file, and the index that lists them all. */
-const GUIDES = 'guides';
+/** The directory the articles are read from: one page per file, and the index that lists them all. */
+const ARTICLES = 'articles';
 
 /** The directory a page's `images.N.path` names, copied out with the pages so the figures resolve. */
 const IMAGES = 'images';
@@ -95,7 +95,7 @@ const STYLE = 'styles.css';
  */
 const SCRIPT = fileURLToPath(new URL('./query.js', import.meta.url));
 
-/** The name it is served as, which is the path the Guides index's `<script>` carries: `/query.js`. */
+/** The name it is served as, which is the path the Articles index's `<script>` carries: `/query.js`. */
 const SCRIPT_NAME = 'query.js';
 
 /**
@@ -152,15 +152,15 @@ function single(contentRoot, name) {
 }
 
 /**
- * `content/` into `dist/`: the home page, the Work index and the project pages, then the Guides index
- * and the guide pages, then the search index, and the paths written in the order they were written. The
+ * `content/` into `dist/`: the home page, the Work index and the project pages, then the Articles index
+ * and the article pages, then the search index, and the paths written in the order they were written. The
  * JSON is built from the pages already in hand rather than read a second time, and `url()` builds each
  * entry's link, so a result and the card beside it are one address. Every page is rendered before the
  * first file is written, so a refusal costs nothing on disk. `base` is the path the site is served
  * under, and it reaches every link in every page through `url()`.
  *
- * Neither directory is optional. The Work index is every page in `content/projects/` and the Guides
- * index every page in `content/guides/`, the navigation links both routes on every page of the site,
+ * Neither directory is optional. The Work index is every page in `content/projects/` and the Articles
+ * index every page in `content/articles/`, the navigation links both routes on every page of the site,
  * and a route that answers with a 404 is worse than a build that stops and names the directory it could
  * not read. `content/about.md` and `content/contact.md` are required the same way, by the file that is
  * missing rather than by a directory, and `/404.html` is written last among the pages because it is the
@@ -176,18 +176,18 @@ export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/
   const contact = single(contentRoot, CONTACT);
 
   const projects = pages(contentRoot, PROJECTS).map(({ slug, path }) => ({ slug, page: readPage(path) }));
-  const guides = pages(contentRoot, GUIDES).map(({ slug, path }) => ({ slug, page: readPage(path) }));
+  const articles = pages(contentRoot, ARTICLES).map(({ slug, path }) => ({ slug, page: readPage(path) }));
 
   // The pages themselves, in the order the directories were read. Three callers want them - the
   // rendered files, the two indexes and the search index - and one array is why they cannot disagree
   // about which pages the site has or about the order it read them in.
   const work = projects.map(({ page }) => page);
-  const library = guides.map(({ page }) => page);
+  const library = articles.map(({ page }) => page);
 
   const rendered = [
     {
       out: join(outRoot, 'index.html'),
-      text: renderHomePage({ site, projects: work, guides: library, about, base, origin }),
+      text: renderHomePage({ site, projects: work, articles: library, about, base, origin }),
     },
     {
       out: join(outRoot, 'work', 'index.html'),
@@ -195,15 +195,15 @@ export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/
     },
     ...projects.map(({ slug, page }) => ({
       out: join(outRoot, 'work', slug, 'index.html'),
-      text: renderProjectPage(page, { site, base, projects: work, guides: library, origin }),
+      text: renderProjectPage(page, { site, base, projects: work, articles: library, origin }),
     })),
     {
-      out: join(outRoot, 'guides', 'index.html'),
-      text: renderGuidesPage({ site, guides: library, base, origin }),
+      out: join(outRoot, 'articles', 'index.html'),
+      text: renderArticlesPage({ site, articles: library, base, origin }),
     },
-    ...guides.map(({ slug, page }) => ({
-      out: join(outRoot, 'guides', slug, 'index.html'),
-      text: renderGuidePage(page, { site, base, projects: work, guides: library, origin }),
+    ...articles.map(({ slug, page }) => ({
+      out: join(outRoot, 'articles', slug, 'index.html'),
+      text: renderArticlePage(page, { site, base, projects: work, articles: library, origin }),
     })),
     {
       out: join(outRoot, 'about', 'index.html'),
@@ -219,7 +219,7 @@ export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/
     },
     {
       out: join(outRoot, 'search-index.json'),
-      text: `${JSON.stringify(searchIndex({ projects: work, guides: library, base }), null, 2)}\n`,
+      text: `${JSON.stringify(searchIndex({ projects: work, articles: library, base }), null, 2)}\n`,
     },
     // The three files that need an absolute address. A build without an origin writes none of them, because
     // a sitemap of paths and a feed of paths are files the crawler and the reader they are written for
@@ -229,11 +229,11 @@ export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/
       : [
           {
             out: join(outRoot, SITEMAP_NAME),
-            text: sitemap({ projects: work, guides: library, base, origin }),
+            text: sitemap({ projects: work, articles: library, base, origin }),
           },
           {
             out: join(outRoot, FEED_NAME),
-            text: feed({ site, guides: library, base, origin }),
+            text: feed({ site, articles: library, base, origin }),
           },
           {
             out: join(outRoot, ROBOTS_NAME),
@@ -282,7 +282,7 @@ function copyStylesheet(outRoot) {
  */
 function copyScript(outRoot) {
   if (!existsSync(SCRIPT)) {
-    throw new BuildError('src/query.js: is not there, and the Guides index loads it');
+    throw new BuildError('src/query.js: is not there, and the Articles index loads it');
   }
   const out = join(outRoot, SCRIPT_NAME);
   mkdirSync(dirname(out), { recursive: true });

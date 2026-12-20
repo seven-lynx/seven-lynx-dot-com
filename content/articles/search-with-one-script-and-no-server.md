@@ -23,7 +23,7 @@ of producing a second rendering of them. And reading the list needs no script at
 ## The index is built with the site
 
 `src/search.js` turns the parsed pages into `dist/search-index.json`, one entry per page, of
-`{ kind, title, url, summary, tags, text }`. `kind` is `work` or `guides`, `url` is the address the
+`{ kind, title, url, summary, tags, text }`. `kind` is `work` or `articles`, `url` is the address the
 page's own card links to and is built by the same helper that built that link, and `text` is the body
 as words with the markup gone.
 
@@ -39,7 +39,7 @@ failure: a search that offers a page the site does not serve is worse than no se
 
 ## The results are the cards already on the page
 
-The Guides index prints every guide before any script runs, and each card carries `data-url`, the
+The Articles index prints every article before any script runs, and each card carries `data-url`, the
 address its own link names. `src/query.js` reads the index, asks which entries survived the words the
 reader typed, and sets `hidden` on the cards whose address fell out.
 
@@ -70,7 +70,7 @@ back to the whole list rather than a blank region above a list of nothing.
 ## Where it stops
 
 This design is honest about its ceiling. The index is one file a reader downloads, so its cost grows
-with the library, and a thousand guides would be a download nobody wants behind a page that mostly does
+with the library, and a thousand articles would be a download nobody wants behind a page that mostly does
 not need it. The answer at that size is not a bigger script: it is a build that shards the index by tag
 and a page that fetches one shard, or an index service, which is the thing this design exists to avoid.
 
