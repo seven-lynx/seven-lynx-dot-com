@@ -115,6 +115,48 @@ test('every bullet is one line, whole, and said only once', () => {
   }
 });
 
+test('a category is named once in a release, however many commits wrote it', () => {
+  for (const { heading, body } of SECTIONS) {
+    const names = categories(body).map(({ name }) => name);
+    const repeated = names.filter((name, index) => names.indexOf(name) !== index);
+    assert.deepEqual(
+      repeated,
+      [],
+      `\`## ${heading}\` names \`### ${repeated[0]}\` more than once, so one category is split across two places`,
+    );
+  }
+});
+
+test('a bullet states one commit, so a sentence appended to another one is refused', () => {
+  for (const { heading, body } of SECTIONS) {
+    for (const bullet of bullets(body)) {
+      const text = bullet.slice(2).trim();
+      assert.doesNotMatch(
+        text,
+        /\. [a-z]/,
+        `\`## ${heading}\` has a bullet that ends a sentence and starts the next in lowercase - a second commit's line spliced on rather than written as its own bullet: \`${text.slice(0, 60)}...\``,
+      );
+    }
+  }
+});
+
+test('the page spells a section the way the file it names heads it', () => {
+  const template = readFileSync(new URL('../.github/PULL_REQUEST_TEMPLATE.md', import.meta.url), 'utf8');
+  const headings = [...template.matchAll(/^##\s+(.+)$/gm)].map((match) => match[1].trim());
+  assert.ok(
+    headings.includes('Behavior'),
+    '`.github/PULL_REQUEST_TEMPLATE.md` heads no `## Behavior`, so the section the changelog cites has moved',
+  );
+  for (const word of headings) {
+    const british = word.replace(/or/g, 'our');
+    if (british === word) continue;
+    assert.ok(
+      !CHANGELOG.includes(british),
+      `CHANGELOG.md spells \`${british}\` where \`.github/PULL_REQUEST_TEMPLATE.md\` heads \`${word}\``,
+    );
+  }
+});
+
 test('the dated versions descend, so the file reads newest first', () => {
   const versions = DATED_SECTIONS.map(({ heading }) => {
     const [, major, minor, patch] = DATED.exec(heading);

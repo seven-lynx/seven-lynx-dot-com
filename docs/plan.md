@@ -1143,6 +1143,14 @@ clone, and `.gitattributes` keeps the hook LF, because a CRLF shebang is a hook 
 `test/changelog.test.js` holds the page's shape and the hook holds its currency: CI checks out a
 single commit, so a test cannot see the history the hook is guarding.
 
+One bullet is one commit's line, and a line a later commit appends is a bullet of its own rather than
+a sentence joined to the one above it: holding a bullet against its commit is what makes this file a
+fold rather than a summary. A category is named once under `## [Unreleased]`, however many commits
+wrote it, and a section the page names is spelled the way the file it cites heads it - `Behavior` in
+`.github/PULL_REQUEST_TEMPLATE.md`, which is why `9bbb7cd`'s sentence appended to another commit's
+bullet, and its British spelling, were one defect rather than two (issue #11).
+`test/changelog.test.js` refuses the three shapes.
+
 ### The licence is MIT, and it is a file
 
 `LICENSE` holds the MIT text for `seven-lynx`. The `license` field in `package.json` and the licence
