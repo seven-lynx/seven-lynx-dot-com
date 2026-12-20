@@ -19,6 +19,10 @@ that field from then on.
 
 ## [Unreleased]
 
+### Docs
+
+- add community templates: issue templates (bug report and feature request), SECURITY.md, CONTRIBUTING.md and CODE_OF_CONDUCT.md.
+
 ### Changed
 
 - ignore the `.openclaw/` compile cache and use American spelling in the pull-request template.
