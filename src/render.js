@@ -62,6 +62,8 @@
 
 import { Marked } from 'marked';
 
+import { renderSignalMap } from './signal.js';
+
 /** A page this renderer cannot print. The message carries `file` and the key, because that is the fix. */
 export class RenderError extends Error {
   constructor(message) {
@@ -350,11 +352,14 @@ const ACTIONS = [
 const CLOSING = { label: 'Get in touch', path: '/contact/' };
 
 /**
- * The hero, which is section 6's first part: the identity as the page's one `h1`, the pitch, and the
- * two actions. It prints no picture and no third link, because the point of the block is that the
- * work starts below it rather than after something that has to finish first.
+ * The hero, which is section 6's first part: the identity as the page's one `h1`, the pitch, the
+ * two actions, the Signal Map beside them, and a bottom strip of counts derived from the same
+ * `projects` and `guides` arrays the home page already holds. It prints no third link and no
+ * picture, because the point of the block is that the work starts below it rather than after
+ * something that has to finish first. A caller that passes neither array gets the empty map and
+ * zero counts, which is the same shape the home page prints with a small library.
  */
-export function renderHero({ site, base = ROOT } = {}) {
+export function renderHero({ site, base = ROOT, projects = [], guides = [] } = {}) {
   if (site?.file === undefined) {
     throw new RenderError('renderHero: no site page was passed (content/site.md), and the hero prints the identity and the pitch');
   }
@@ -363,11 +368,26 @@ export function renderHero({ site, base = ROOT } = {}) {
   const actions = ACTIONS.map(
     ({ label, path }) => `<a class="action" href="${escapeHtml(url(path, base))}">${escapeHtml(label)}</a>`,
   );
+  const topics = new Set();
+  for (const page of [...projects, ...guides]) {
+    const carried = page?.fields?.get('tags');
+    if (Array.isArray(carried)) for (const tag of carried) topics.add(tag);
+  }
   return [
     '<section class="hero" aria-labelledby="hero-title">',
+    '<div class="hero-copy">',
     `<h1 id="hero-title">${escapeHtml(name)}</h1>`,
     `<p class="pitch">${escapeHtml(pitch)}</p>`,
     `<p class="actions">${actions.join('')}</p>`,
+    '</div>',
+    '<div class="hero-signal">',
+    renderSignalMap({ projects, guides }),
+    '</div>',
+    '<dl class="hero-counts">',
+    `<div><dt>Projects</dt><dd>${projects.length}</dd></div>`,
+    `<div><dt>Guides</dt><dd>${guides.length}</dd></div>`,
+    `<div><dt>Topics</dt><dd>${topics.size}</dd></div>`,
+    '</dl>',
     '</section>',
   ].join('\n');
 }
@@ -556,7 +576,7 @@ export function renderHomePage({ site, projects = [], guides = [], about, base =
     '<body>',
     renderHeader({ site, base }),
     '<main id="main">',
-    renderHero({ site, base }),
+    renderHero({ site, base, projects, guides }),
     '<section class="featured" aria-labelledby="featured-title">',
     '<h2 id="featured-title">Featured software</h2>',
     `<ul class="featured-strip">${featured.map((project) => `<li>${renderProjectCard(project, { base })}</li>`).join('')}</ul>`,

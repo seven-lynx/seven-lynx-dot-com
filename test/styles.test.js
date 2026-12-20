@@ -171,8 +171,9 @@ function ruleBody(selector) {
   return SHEET.slice(open + 1, SHEET.indexOf('}', open));
 }
 
-/** Every `@media (prefers-reduced-motion: ...)` block, as the text inside its braces. The opener has to
- * begin a line, because the sheet's own comment names the query without being it. */
+/** Every `@media (prefers-reduced-motion: ...)` block: its query, the text inside its braces and the
+ * span it covers. The opener has to begin a line, because the sheet's own comment names the query
+ * without being it. */
 function motionBlocks() {
   const blocks = [];
   const opener = '\n@media (prefers-reduced-motion';
@@ -188,10 +189,29 @@ function motionBlocks() {
         if (depth === 0) break;
       }
     }
-    blocks.push(SHEET.slice(open + 1, index));
+    blocks.push({
+      query: SHEET.slice(at, open),
+      body: SHEET.slice(open + 1, index),
+      start: at,
+      end: index + 1,
+    });
     at = SHEET.indexOf(opener, index);
   }
   return blocks;
+}
+
+/** The sheet without its comments: a motion word in a comment is prose, not a rule. */
+function code(text) {
+  return text.replace(/\/\*[\s\S]*?\*\//g, '');
+}
+
+/** The sheet with every motion block cut out, so whatever remains is unguarded motion. */
+function outsideMotion() {
+  let text = SHEET;
+  for (const block of [...motionBlocks()].sort((left, right) => right.end - left.end)) {
+    text = text.slice(0, block.start) + text.slice(block.end);
+  }
+  return code(text);
 }
 
 /** The class names the sheet writes a rule for, read as a set so a rule is one decision and not two. */
@@ -252,6 +272,64 @@ test('every colour the plan names is a token in :root, spelled as the plan spell
       `src/styles.css never declares \`${name}\`, so a rule that uses it is a rule with no colour`,
     );
   }
+});
+
+// Night Signal's additions: section 9 names these tokens, and the redesign's steps declare them in
+// `:root`. The names are held to the plan here so a token the plan names and the sheet never declares
+// is a red run rather than a colour nobody can use.
+const REDESIGN_TOKENS = [
+  '--color-grid',
+  '--color-panel',
+  '--color-accent-glow',
+  '--text-display',
+  '--text-title',
+  '--radius-card',
+];
+
+test('the plan names the Night Signal tokens', () => {
+  const section9 = PLAN.slice(PLAN.indexOf('## 9. Visual direction'), PLAN.indexOf('## 10. Responsive behavior'));
+  for (const name of REDESIGN_TOKENS) {
+    assert.ok(
+      section9.includes(name),
+      `docs/plan.md section 9 never names \`${name}\`, so the redesign's sheet has no contract to declare it against`,
+    );
+  }
+});
+
+test('Night Signal declares its tokens, display stack, clamp type and card corner', () => {
+  const root = rootBlock();
+  for (const name of REDESIGN_TOKENS) {
+    assert.ok(
+      root.includes(`${name}:`),
+      `src/styles.css never declares \`${name}\`, so the design system's new token has no value`,
+    );
+  }
+  assert.match(
+    root,
+    /--font-display:\s*ui-sans-serif,\s*system-ui, 'Segoe UI', Roboto,/,
+    'the display stack is not the technical sans stack Night Signal names',
+  );
+  assert.match(root, /--text-display:\s*clamp\(/, 'the hero has no clamp `--text-display` token');
+  assert.match(root, /--text-title:\s*clamp\(/, 'a page h1 has no clamp `--text-title` token');
+  assert.match(root, /--radius-card:\s*2px;/, 'cards do not carry the 2px corner language');
+});
+
+test('the background field is two fixed pointer-transparent radial layers', () => {
+  const shared = /body::before,\s*body::after\s*\{([^}]*)\}/.exec(SHEET)?.[1] ?? '';
+  assert.match(shared, /position:\s*fixed/, 'the background layers scroll with the page instead of staying behind the viewport');
+  assert.match(shared, /inset:\s*0/, 'the background layers do not cover the viewport');
+  assert.match(shared, /pointer-events:\s*none/, 'a background layer can take a pointer event, so it is an invisible control');
+  const before = /\nbody::before\s*\{\s*background-image:([^}]*)\}/.exec(SHEET)?.[1] ?? '';
+  const after = /\nbody::after\s*\{\s*background-image:([^}]*)\}/.exec(SHEET)?.[1] ?? '';
+  assert.match(before, /radial-gradient\(/, 'the first background layer is not a radial grid');
+  assert.match(before, /mask-image:/, 'the radial grid does not fade toward the edges');
+  assert.match(after, /radial-gradient\(/, 'the second background layer is not the radial glow behind the hero');
+});
+
+test('cards take the 2px corner language and no card surface carries a gradient', () => {
+  const card = /\.project-card,\s*\.guide-card\s*\{([^}]*)\}/.exec(SHEET)?.[1] ?? '';
+  assert.match(card, /border-radius:\s*var\(--radius-card\)/, 'a project or guide card does not take the 2px corner');
+  assert.ok(!/gradient/.test(card), 'a card surface carries a gradient, and section 9 keeps cards flat');
 });
 
 test('a rule uses a token and never a shade of its own', () => {
@@ -346,12 +424,115 @@ test('the build writes the sheet, and every page links it under the base', (t) =
   }
 });
 
-test('the motion is guarded, and every transition sits inside the guard', () => {
+test('the motion is guarded by one no-preference block and one reduce override', () => {
   const blocks = motionBlocks();
-  assert.equal(blocks.length, 1, 'src/styles.css owns no `prefers-reduced-motion` block, or more than one, and one block is one decision');
-  const outside = blocks.reduce((text, block) => text.split(block).join(''), SHEET);
+  const guards = blocks.filter(({ query }) => /no-preference/.test(query));
+  const reduces = blocks.filter(({ query }) => /\breduce\b/.test(query));
+  assert.equal(
+    guards.length,
+    1,
+    'src/styles.css owns no `prefers-reduced-motion: no-preference` block, or more than one, and one guard is one decision',
+  );
+  assert.equal(
+    reduces.length,
+    1,
+    'src/styles.css owns no `prefers-reduced-motion: reduce` override, or more than one, so the reduce promise is unproved',
+  );
+  assert.match(
+    reduces[0].body,
+    /@view-transition\s*\{[^}]*navigation:\s*none/,
+    'the reduce override never disables `@view-transition` navigation, so a reader who asked for less motion still gets a page transition',
+  );
+  const outside = outsideMotion();
   const motion = [...outside.matchAll(/\b(?:transition|animation)\s*:/g)].map((match) => match[0].trim());
   assert.deepEqual(motion, [], `src/styles.css moves ${motion.join(', ')} outside the reduced-motion guard, so a reader who asked for less motion gets it anyway`);
+  assert.ok(!outside.includes('@keyframes'), 'a keyframe sits outside the reduced-motion guard');
+});
+
+test('the header is sticky with a translucent panel and a solid fallback', () => {
+  const header = ruleBody('.site-header');
+  assert.match(header, /position:\s*sticky/, 'the header scrolls away instead of staying above the work');
+  assert.match(header, /top:\s*0/, 'the sticky header does not pin to the top of the viewport');
+  assert.match(header, /z-index:\s*10/, 'the sticky header sits under the page content it overlaps');
+  assert.match(
+    header,
+    /background-color:\s*var\(--color-surface\)/,
+    'the header has no solid opacity fallback for a browser without backdrop-filter',
+  );
+  const supports = /@supports[^{]*backdrop-filter[^{]*\{([\s\S]*?)\n\}/.exec(SHEET)?.[1] ?? '';
+  assert.match(
+    supports,
+    /\.site-header\s*\{[^}]*background-color:\s*var\(--color-panel\)/,
+    'the header never uses the translucent panel when backdrop-filter is available',
+  );
+  assert.match(supports, /backdrop-filter:\s*blur\(/, 'the translucent header does not blur what is behind it');
+});
+
+test('the active route is marked with a thin underline', () => {
+  const rule = ruleBody('.primary-nav a[aria-current]');
+  assert.match(rule, /text-decoration:\s*underline/, 'the active route has no underline');
+  assert.match(rule, /text-decoration-thickness:\s*1px/, 'the active-route underline is not the thin line the design names');
+  assert.match(rule, /text-decoration-color:\s*var\(--color-accent\)/, 'the active-route underline is not in the accent');
+});
+
+test('the hero is a borderless two-column masthead at desktop', () => {
+  const hero = ruleBody('.hero');
+  assert.match(hero, /border:\s*0/, 'the hero is still a boxed card rather than a borderless masthead');
+  assert.ok(
+    !/background-color:\s*var\(--color-surface\)/.test(hero),
+    'the hero still carries the raised card surface section 9 moved away from',
+  );
+  const desktop = SHEET.slice(SHEET.indexOf('@media (min-width: 60rem)'));
+  assert.match(
+    desktop,
+    /\.hero\s*\{[^}]*grid-template-columns:[^}]*\}/,
+    'the desktop masthead has no two-column grid',
+  );
+  assert.match(desktop, /\.hero-signal\s*\{[^}]*grid-area:\s*signal/, 'the Signal Map has no column beside the copy');
+});
+
+test('the one-shot reveals and hover transforms stay inside the motion budget', () => {
+  const guard = motionBlocks().find(({ query }) => /no-preference/.test(query));
+  assert.notEqual(guard, undefined, 'src/styles.css has no motion guard to read the budget from');
+  const body = code(guard.body);
+  const durations = [];
+  for (const match of body.matchAll(/(?:^|[;{\s])transition\s*:\s*([^;]+);/g)) {
+    for (const part of match[1].split(',')) {
+      const duration = part.trim().split(/\s+/).find((token) => /^[\d.]+m?s$/.test(token));
+      assert.ok(duration !== undefined, `\`transition: ${match[1].trim()}\` declares no duration`);
+      durations.push(duration);
+    }
+  }
+  assert.ok(durations.length > 0, 'the guard declares no transition');
+  for (const duration of durations) {
+    const ms = duration.endsWith('ms') ? Number(duration.slice(0, -2)) : Number(duration.slice(0, -1)) * 1000;
+    assert.ok(ms >= 160 && ms <= 240, `a hover/focus transition runs for ${ms}ms, and the budget is 160-240ms`);
+  }
+  assert.match(body, /\.hero h1\s*\{[^}]*animation:\s*hero-title-reveal 500ms/, 'the hero title does not unclip over 500ms');
+  assert.match(body, /\.signal-link\s*\{[^}]*animation:\s*signal-link-draw 900ms/, 'the Signal Map links do not draw over 900ms');
+  assert.match(
+    body,
+    /animation-delay:\s*calc\(var\(--i,\s*0\)\s*\*\s*40ms\)/,
+    'the Signal Map links carry no 40ms stagger',
+  );
+  assert.match(body, /@keyframes hero-sweep/, 'the hero has no one-shot sweep keyframes');
+  assert.match(body, /\.hero::before\s*\{[^}]*animation:\s*hero-sweep \d+ms[^;]*\b1\b/, 'the sweep is not one shot');
+  assert.ok(!/\binfinite\b/.test(body), 'an animation repeats forever, and the motion budget is one-shot');
+  assert.match(body, /\.project-card:hover,\s*\.project-card:focus-within/, 'focus-within does not mirror hover on a project card');
+  assert.match(body, /\.guide-card:hover,\s*\.guide-card:focus-within/, 'focus-within does not mirror hover on a guide card');
+});
+
+test('base state is visible, so a browser that never animates hides nothing', () => {
+  const title = ruleBody('.hero h1');
+  assert.ok(!/opacity:\s*0\s*[;}]/.test(title), 'the hero title is hidden at rest, so a browser that never animates loses it');
+  assert.ok(!/clip-path:\s*inset\(0 0 100%/.test(title), 'the hero title is clipped at rest');
+  const link = ruleBody('.signal-link');
+  assert.ok(!/opacity:\s*0\s*[;}]/.test(link), 'a Signal Map link is hidden at rest');
+});
+
+test('the sheet stays under the 40 KB raw performance budget', () => {
+  const bytes = Buffer.byteLength(SHEET, 'utf8');
+  assert.ok(bytes < 40 * 1024, `src/styles.css is ${bytes} bytes, over the 40 KB raw budget`);
 });
 
 test('the page is designed narrow first, and code and tables scroll instead of widening the column', () => {
