@@ -32,7 +32,7 @@ test('the plan doc names every phase, the bootstrap included', () => {
     'Phase 6: Deploy',
     'Phase 7: Upkeep',
     'Phase 8: Library',
-    'Phase 9: Field guides',
+    'Phase 9: Field articles',
     'Phase 10: Night Signal',
   ];
   for (const phase of phases) {

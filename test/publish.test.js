@@ -77,7 +77,7 @@ function parsed(text, file) {
 const SITE = parsed(
   page([
     ['title', 'seven-lynx'],
-    ['summary', 'Software and guides, presented equally well.'],
+    ['summary', 'Software and articles, presented equally well.'],
   ]),
   'content/site.md',
 );
@@ -101,8 +101,8 @@ function project(slug, body = `## Overview\n\n${slug} is one page.`) {
   );
 }
 
-/** One guide page, carrying the date the sitemap and the feed both read. */
-function guide(slug, { published = '2026-12-04', updated = '', title = slug } = {}) {
+/** One article page, carrying the date the sitemap and the feed both read. */
+function article(slug, { published = '2026-12-04', updated = '', title = slug } = {}) {
   const fields = [
     ['title', `"${title}"`],
     ['slug', `"${slug}"`],
@@ -114,14 +114,14 @@ function guide(slug, { published = '2026-12-04', updated = '', title = slug } = 
     ['table_of_contents', '"false"'],
   ];
   if (updated !== '') fields.push(['updated', `"${updated}"`]);
-  return parsed(page(fields, `## Overview\n\n${slug} is a guide.`), `content/guides/${slug}.md`);
+  return parsed(page(fields, `## Overview\n\n${slug} is an article.`), `content/articles/${slug}.md`);
 }
 
 /** The work the sitemap lists, in the order a directory listing hands it over. */
 const WORK = [project('calotype'), project('roam')];
 
 /** The library it lists beside them. */
-const LIBRARY = [guide('one-step-one-commit')];
+const LIBRARY = [article('one-step-one-commit')];
 
 /** Every `<loc>` in a sitemap, in the order it prints them. */
 const locs = (xml) => [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc]) => loc);
@@ -135,7 +135,7 @@ function lastmods(xml) {
 const entryTitles = (xml) => [...xml.matchAll(/<entry>\n\s*<title>([^<]+)<\/title>/g)].map(([, title]) => title);
 
 test('the sitemap lists every route once, in the order the navigation reads, and no page a miss serves', () => {
-  const xml = sitemap({ projects: WORK, guides: LIBRARY, base: BASE, origin: ORIGIN });
+  const xml = sitemap({ projects: WORK, articles: LIBRARY, base: BASE, origin: ORIGIN });
 
   assert.deepEqual(
     locs(xml),
@@ -144,8 +144,8 @@ test('the sitemap lists every route once, in the order the navigation reads, and
       `${SITE_URL}work/`,
       `${SITE_URL}work/calotype/`,
       `${SITE_URL}work/roam/`,
-      `${SITE_URL}guides/`,
-      `${SITE_URL}guides/one-step-one-commit/`,
+      `${SITE_URL}articles/`,
+      `${SITE_URL}articles/one-step-one-commit/`,
       `${SITE_URL}about/`,
       `${SITE_URL}contact/`,
     ],
@@ -161,12 +161,12 @@ test('the sitemap lists every route once, in the order the navigation reads, and
   assert.ok(xml.endsWith('</urlset>\n'), 'the sitemap is not closed, so a crawler reads half of it');
 });
 
-test('a guide dates its entry by its revision and then its first day, and a project carries no date', () => {
+test('an article dates its entry by its revision and then its first day, and a project carries no date', () => {
   const xml = sitemap({
     projects: WORK,
-    guides: [
-      guide('first', { published: '2026-12-01' }),
-      guide('revised', { published: '2026-11-01', updated: '2026-12-05' }),
+    articles: [
+      article('first', { published: '2026-12-01' }),
+      article('revised', { published: '2026-11-01', updated: '2026-12-05' }),
     ],
     base: BASE,
     origin: ORIGIN,
@@ -174,7 +174,7 @@ test('a guide dates its entry by its revision and then its first day, and a proj
 
   assert.deepEqual(
     lastmods(xml),
-    [`${SITE_URL}guides/first/ 2026-12-01`, `${SITE_URL}guides/revised/ 2026-12-05`],
+    [`${SITE_URL}articles/first/ 2026-12-01`, `${SITE_URL}articles/revised/ 2026-12-05`],
     'a sitemap names a first date where the file carries a revision, or invents a date for a page that has none',
   );
   assert.ok(
@@ -185,8 +185,8 @@ test('a guide dates its entry by its revision and then its first day, and a proj
 
 test('the three files refuse a missing origin by name, and a path where a host belongs', () => {
   const cases = [
-    ['sitemap', (origin) => sitemap({ projects: WORK, guides: LIBRARY, base: BASE, origin })],
-    ['feed', (origin) => feed({ site: SITE, guides: LIBRARY, base: BASE, origin })],
+    ['sitemap', (origin) => sitemap({ projects: WORK, articles: LIBRARY, base: BASE, origin })],
+    ['feed', (origin) => feed({ site: SITE, articles: LIBRARY, base: BASE, origin })],
     ['robots', (origin) => robots({ base: BASE, origin })],
   ];
   for (const [what, build] of cases) {
@@ -209,10 +209,10 @@ test('the three files refuse a missing origin by name, and a path where a host b
 test('the feed is Atom, newest first, and every entry is the page it links to', () => {
   const xml = feed({
     site: SITE,
-    guides: [
-      guide('oldest', { published: '2026-11-01' }),
-      guide('newest', { published: '2026-12-04' }),
-      guide('middle', { published: '2026-12-01' }),
+    articles: [
+      article('oldest', { published: '2026-11-01' }),
+      article('newest', { published: '2026-12-04' }),
+      article('middle', { published: '2026-12-01' }),
     ],
     base: BASE,
     origin: ORIGIN,
@@ -233,11 +233,11 @@ test('the feed is Atom, newest first, and every entry is the page it links to', 
     'the feed carries no absolute id, and an id that moves with the host is a feed a reader sees twice',
   );
   assert.ok(
-    xml.includes('<title>Guides - seven-lynx</title>'),
+    xml.includes('<title>Articles - seven-lynx</title>'),
     'the feed is not named for the route and the site the way a page title is',
   );
   assert.ok(
-    xml.includes('<subtitle>Software and guides, presented equally well.</subtitle>'),
+    xml.includes('<subtitle>Software and articles, presented equally well.</subtitle>'),
     'the feed states no line of its own',
   );
   assert.ok(
@@ -249,22 +249,22 @@ test('the feed is Atom, newest first, and every entry is the page it links to', 
     'a day is printed as a bare date, and no feed reader parses that as a stamp',
   );
   assert.ok(
-    xml.includes(`<id>${SITE_URL}guides/newest/</id>`),
+    xml.includes(`<id>${SITE_URL}articles/newest/</id>`),
     'an entry is identified by something other than the page it links to',
   );
   assert.ok(
-    xml.includes(`<link rel="alternate" type="text/html" href="${SITE_URL}guides/newest/"/>`),
+    xml.includes(`<link rel="alternate" type="text/html" href="${SITE_URL}articles/newest/"/>`),
     'an entry does not link its page at its absolute address',
   );
   assert.ok(xml.includes('<summary>One sentence about newest.</summary>'), 'an entry quotes no sentence of its own');
-  assert.ok(!xml.includes('newest is a guide'), 'an entry carries the body, which is a second rendering of one page');
-  assert.ok(xml.includes('<category term="workflow"/>'), 'an entry files the guide by none of the tags it carries');
+  assert.ok(!xml.includes('newest is an article'), 'an entry carries the body, which is a second rendering of one page');
+  assert.ok(xml.includes('<category term="workflow"/>'), 'an entry files the article by none of the tags it carries');
 });
 
-test('two guides on one day keep the order the build read them in', () => {
+test('two articles on one day keep the order the build read them in', () => {
   const xml = feed({
     site: SITE,
-    guides: [guide('first', { published: '2026-12-04' }), guide('second', { published: '2026-12-04' })],
+    articles: [article('first', { published: '2026-12-04' }), article('second', { published: '2026-12-04' })],
     base: BASE,
     origin: ORIGIN,
   });
@@ -272,27 +272,27 @@ test('two guides on one day keep the order the build read them in', () => {
 });
 
 test('a title holding an ampersand is escaped once', () => {
-  const xml = feed({ site: SITE, guides: [guide('and-and', { title: 'Q&A notes' })], base: BASE, origin: ORIGIN });
+  const xml = feed({ site: SITE, articles: [article('and-and', { title: 'Q&A notes' })], base: BASE, origin: ORIGIN });
   assert.ok(xml.includes('<title>Q&amp;A notes</title>'), 'an ampersand reached the feed unescaped, so the file is not XML');
   assert.ok(!xml.includes('&amp;amp;'), 'a title was escaped twice, so a reader sees `&amp;` where the file wrote `&`');
 });
 
 test('the feed refuses what it cannot name, fill or stamp', () => {
   assert.throws(
-    () => feed({ guides: LIBRARY, base: BASE, origin: ORIGIN }),
+    () => feed({ articles: LIBRARY, base: BASE, origin: ORIGIN }),
     { name: 'RenderError', message: /^feed: no site page was passed \(content\/site\.md\)/ },
     'a feed was written with no identity to carry',
   );
   assert.throws(
     () => feed({ site: SITE, base: BASE, origin: ORIGIN }),
-    { name: 'RenderError', message: /^feed: content\/guides\/ holds no page/ },
+    { name: 'RenderError', message: /^feed: content\/articles\/ holds no page/ },
     'a feed was written with nothing to update it',
   );
   assert.throws(
-    () => feed({ site: SITE, guides: [guide('undated', { published: 'December 2026' })], base: BASE, origin: ORIGIN }),
+    () => feed({ site: SITE, articles: [article('undated', { published: 'December 2026' })], base: BASE, origin: ORIGIN }),
     {
       name: 'RenderError',
-      message: /content\/guides\/undated\.md: says `published: December 2026`, and a feed carries an RFC 3339 stamp from a `YYYY-MM-DD` day/,
+      message: /content\/articles\/undated\.md: says `published: December 2026`, and a feed carries an RFC 3339 stamp from a `YYYY-MM-DD` day/,
     },
     'a date the feed cannot stamp was printed as a stamp',
   );
@@ -353,7 +353,7 @@ function tree() {
   const files = {
     'site.md': page([
       ['title', 'seven-lynx'],
-      ['summary', 'Software and guides, presented equally well.'],
+      ['summary', 'Software and articles, presented equally well.'],
     ]),
     'about.md': page([['title', 'About'], ['summary', 'One line about the person.']], '## Background\n\nWords.'),
     'contact.md': page(
@@ -372,7 +372,7 @@ function tree() {
       ],
       '## Overview\n\ncalotype is one page.',
     ),
-    'guides/one-step-one-commit.md': page(
+    'articles/one-step-one-commit.md': page(
       [
         ['title', '"One step, one commit"'],
         ['slug', '"one-step-one-commit"'],
@@ -418,8 +418,8 @@ test('a build with an origin writes the three files after the search index, and 
     'the page the build read is not in the sitemap it wrote',
   );
   assert.ok(
-    readFileSync(join(out, 'feed.xml'), 'utf8').includes(`${SITE_URL}guides/one-step-one-commit/`),
-    'the guide the build read is not in the feed it wrote',
+    readFileSync(join(out, 'feed.xml'), 'utf8').includes(`${SITE_URL}articles/one-step-one-commit/`),
+    'the article the build read is not in the feed it wrote',
   );
 });
 

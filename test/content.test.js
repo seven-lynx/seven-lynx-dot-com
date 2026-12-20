@@ -179,9 +179,9 @@ function wordsIn(sentence) {
   return [...sentence.matchAll(/`([^`]+)`/g)].map((match) => match[1]);
 }
 
-/** `A project page carries ...` / `A guide page carries ...`: the required set, from the plan. */
+/** `A project page carries ...` / `An article page carries ...`: the required set, from the plan. */
 function requiredFields(kind) {
-  const stated = new RegExp(`A\\s+${kind}\\s+page\\s+carries\\s+([\\s\\S]*?)\\.`).exec(PLAN);
+  const stated = new RegExp(`A(?:n)?\\s+${kind}\\s+page\\s+carries\\s+([\\s\\S]*?)\\.`).exec(PLAN);
   assert.ok(stated !== null, `docs/plan.md never states the fields a ${kind} page carries`);
   const fields = wordsIn(stated[1]);
   assert.notEqual(fields.length, 0, `docs/plan.md states no field a ${kind} page carries`);
@@ -191,7 +191,7 @@ function requiredFields(kind) {
 /** The keys a page may leave out. `images.N.path` stands for any number, so it is read as one. */
 function optionalKeys(kind) {
   const stated = new RegExp(
-    `A\\s+${kind}\\s+page\\s+may\\s+also\\s+carry\\s+([\\s\\S]*?),\\s*and\\s+a\\s+page`,
+    `A(?:n)?\\s+${kind}\\s+page\\s+may\\s+also\\s+carry\\s+([\\s\\S]*?),\\s*and\\s+a\\s+page`,
   ).exec(PLAN);
   assert.ok(stated !== null, `docs/plan.md never states the keys a ${kind} page may leave out`);
   return wordsIn(stated[1]).map(
@@ -250,67 +250,67 @@ test('a project page carries no field section 11 does not name', () => {
   }
 });
 
-// The guides (`01-foundation/05`). The same section states the fields a guide carries, and the first
-// guide is the file that proves the sentence is written in a shape a page can meet. A guide that
+// The articles (`01-foundation/05`). The same section states the fields an article carries, and the first
+// article is the file that proves the sentence is written in a shape a page can meet. An article that
 // arrives carrying a field the plan never named is the same drift as a project page that does.
 
-const GUIDES = fileURLToPath(new URL('../content/guides/', import.meta.url));
+const ARTICLES = fileURLToPath(new URL('../content/articles/', import.meta.url));
 
-/** Every guide page: the file's name is its slug, and the body is kept for its headings. */
-function guides() {
-  if (!existsSync(GUIDES)) return [];
-  return readdirSync(GUIDES)
+/** Every article page: the file's name is its slug, and the body is kept for its headings. */
+function articles() {
+  if (!existsSync(ARTICLES)) return [];
+  return readdirSync(ARTICLES)
     .filter((entry) => entry.endsWith('.md'))
     .sort()
     .map((file) => {
-      const text = readFileSync(join(GUIDES, file), 'utf8');
-      return { file, text, fields: parseFrontMatter(text, { file: `content/guides/${file}` }).fields };
+      const text = readFileSync(join(ARTICLES, file), 'utf8');
+      return { file, text, fields: parseFrontMatter(text, { file: `content/articles/${file}` }).fields };
     });
 }
 
-test('the plan states the fields a guide page carries, and the guides carry all of them', () => {
-  const required = requiredFields('guide');
-  const named = [...required.map((key) => new RegExp(`^${key}$`)), ...optionalKeys('guide')];
-  const found = guides();
-  assert.notEqual(found.length, 0, 'content/guides/ holds no markdown, so the writing is not inventoried');
+test('the plan states the fields an article page carries, and the articles carry all of them', () => {
+  const required = requiredFields('article');
+  const named = [...required.map((key) => new RegExp(`^${key}$`)), ...optionalKeys('article')];
+  const found = articles();
+  assert.notEqual(found.length, 0, 'content/articles/ holds no markdown, so the writing is not inventoried');
   for (const { file, fields } of found) {
     for (const key of required) {
       assert.ok(
         fields.get(key) !== undefined && fields.get(key) !== '',
-        `content/guides/${file} carries no \`${key}:\`, and section 11 says a guide page carries it`,
+        `content/articles/${file} carries no \`${key}:\`, and section 11 says an article page carries it`,
       );
     }
     assert.equal(
       fields.get('slug'),
       file.replace(/\.md$/, ''),
-      `content/guides/${file} is named for another slug: ${fields.get('slug')}`,
+      `content/articles/${file} is named for another slug: ${fields.get('slug')}`,
     );
     assert.match(
       fields.get('featured'),
       /^(true|false)$/,
-      `content/guides/${file} says \`featured: ${fields.get('featured')}\`, which is not true or false`,
+      `content/articles/${file} says \`featured: ${fields.get('featured')}\`, which is not true or false`,
     );
     assert.match(
       fields.get('reading_time'),
       /^\d+$/,
-      `content/guides/${file} says \`reading_time: ${fields.get('reading_time')}\`, and a reading time is a number of minutes`,
+      `content/articles/${file} says \`reading_time: ${fields.get('reading_time')}\`, and a reading time is a number of minutes`,
     );
     assert.match(
       fields.get('table_of_contents'),
       /^(true|false)$/,
-      `content/guides/${file} says \`table_of_contents: ${fields.get('table_of_contents')}\`, which is not true or false`,
+      `content/articles/${file} says \`table_of_contents: ${fields.get('table_of_contents')}\`, which is not true or false`,
     );
     for (const key of fields.keys()) {
       assert.ok(
         named.some((matcher) => matcher.test(key)),
-        `content/guides/${file} carries \`${key}:\`, and section 11 names no such field`,
+        `content/articles/${file} carries \`${key}:\`, and section 11 names no such field`,
       );
     }
   }
 });
 
-// `04-publishing/04`: section 17 recommends a first release whose Guides index carries "several useful
-// articles", and one guide is not several. The floor is asserted here, against the library itself,
+// `04-publishing/04`: section 17 recommends a first release whose Articles index carries "several useful
+// articles", and one article is not several. The floor is asserted here, against the library itself,
 // because the count is what the sentence is about - the six project pages were already documented when
 // that step opened, and the writing was the half that was owed.
 //
@@ -318,33 +318,33 @@ test('the plan states the fields a guide page carries, and the guides carry all 
 // suite and no more than that. The library holds seven after this slice, and a floor left at three would
 // let it lose four pages while the suite stayed green.
 //
-// `10-field-guides/10`: the series is six pages of one guide, so the count is thirteen and the floor is
+// `10-field-guides/10`: the series is six pages of one article, so the count is thirteen and the floor is
 // twelve. A floor left at six is the same defect one slice later - the six pages could go and the suite
-// would not notice that the library lost the only guide it has about the work.
+// would not notice that the library lost the only article it has about the work.
 
-test('the library holds several guides, which is the first release section 17 asks for', () => {
+test('the library holds several articles, which is the first release section 17 asks for', () => {
   assert.ok(
-    PLAN.includes('a Guides index with several useful articles'),
+    PLAN.includes('an Articles index with several useful articles'),
     'docs/plan.md section 17 no longer recommends several articles, so the floor below has no sentence behind it',
   );
-  const found = guides();
+  const found = articles();
   assert.ok(
     found.length >= 12,
-    `content/guides/ holds ${found.length} guide(s), and the first release section 17 recommends is a Guides index with several useful articles`,
+    `content/articles/ holds ${found.length} article(s), and the first release section 17 recommends is an Articles index with several useful articles`,
   );
 });
 
-test('a guide opens on Overview, and carries a contents list a reader can use', () => {
+test('an article opens on Overview, and carries a contents list a reader can use', () => {
   assert.ok(
-    /A guide opens on `## Overview` and carries at least two more `##` headings/.test(PLAN),
-    'docs/plan.md never states the heading a guide opens on, or how many more it carries',
+    /An article opens on `## Overview` and carries at least two more `##` headings/.test(PLAN),
+    'docs/plan.md never states the heading an article opens on, or how many more it carries',
   );
-  for (const { file, text } of guides()) {
+  for (const { file, text } of articles()) {
     const headings = [...text.matchAll(/^##\s+(.+)$/gm)].map((match) => match[1].trim());
-    assert.equal(headings[0], 'Overview', `content/guides/${file} does not open on \`## Overview\``);
+    assert.equal(headings[0], 'Overview', `content/articles/${file} does not open on \`## Overview\``);
     assert.ok(
       headings.length >= 3,
-      `content/guides/${file} carries ${headings.length} heading(s), and a contents list of one is not a list`,
+      `content/articles/${file} carries ${headings.length} heading(s), and a contents list of one is not a list`,
     );
   }
 });
@@ -354,7 +354,7 @@ test('a date is YYYY-MM-DD, and a tag is one lowercase word', () => {
   assert.ok(PLAN.includes('a tag is one lowercase word'), 'docs/plan.md never states the shape of a tag');
   const pages = [
     ...projectPages().map(({ file, fields }) => ({ where: `content/projects/${file}`, fields })),
-    ...guides().map(({ file, fields }) => ({ where: `content/guides/${file}`, fields })),
+    ...articles().map(({ file, fields }) => ({ where: `content/articles/${file}`, fields })),
   ];
   for (const { where, fields } of pages) {
     const tags = fields.get('tags') ?? [];
@@ -367,14 +367,14 @@ test('a date is YYYY-MM-DD, and a tag is one lowercase word', () => {
       );
     }
   }
-  for (const { file, fields } of guides()) {
+  for (const { file, fields } of articles()) {
     for (const key of ['published', 'updated']) {
       const value = fields.get(key);
       if (value === undefined) continue;
       assert.match(
         value,
         /^\d{4}-\d{2}-\d{2}$/,
-        `content/guides/${file} says \`${key}: ${value}\`, and a date is \`YYYY-MM-DD\``,
+        `content/articles/${file} says \`${key}: ${value}\`, and a date is \`YYYY-MM-DD\``,
       );
     }
   }
@@ -388,24 +388,24 @@ test('a date is YYYY-MM-DD, and a tag is one lowercase word', () => {
 // that prints six parts of five.
 
 test('a series is a tree: a root of its own, and parts numbered from one', () => {
-  const found = guides();
+  const found = articles();
   const slugs = new Set(found.map(({ fields }) => fields.get('slug')));
   const series = new Map();
   for (const { file, fields } of found) {
     const named = fields.get('series');
     const part = fields.get('series.part');
     if (named === undefined) {
-      assert.equal(part, undefined, `content/guides/${file} carries \`series.part:\` and no \`series:\``);
+      assert.equal(part, undefined, `content/articles/${file} carries \`series.part:\` and no \`series:\``);
       continue;
     }
     assert.ok(
       slugs.has(named),
-      `content/guides/${file} says \`series: ${named}\`, and no guide carries that slug - a series is named for the page it starts at`,
+      `content/articles/${file} says \`series: ${named}\`, and no article carries that slug - a series is named for the page it starts at`,
     );
     assert.match(
       part ?? '',
       /^[1-9]\d*$/,
-      `content/guides/${file} says \`series.part: ${part}\`, and a part is a whole number from 1`,
+      `content/articles/${file} says \`series.part: ${part}\`, and a part is a whole number from 1`,
     );
     const parts = series.get(named) ?? [];
     parts.push({ file, part: Number(part), slug: fields.get('slug') });

@@ -1,4 +1,4 @@
 ---
 title: seven-lynx
-summary: Software and guides, presented equally well.
+summary: Software and articles, presented equally well.
 ---

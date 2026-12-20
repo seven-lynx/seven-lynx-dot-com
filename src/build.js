@@ -5,15 +5,16 @@
 // What is built today, and what is still owed. `dist/index.html`, the home page, rendered by
 // `renderHomePage`; `dist/work/index.html`, the Work index, rendered by `renderWorkPage`; one
 // `dist/work/<slug>/index.html` per page in `content/projects/`, rendered by `renderProjectPage`;
-// `dist/guides/index.html`, the Guides index, rendered by `renderGuidesPage`; one
-// `dist/guides/<slug>/index.html` per page in `content/guides/`, rendered by `renderGuidePage`;
+// `dist/articles/index.html`, the Articles index, rendered by `renderArticlesPage`; one
+// `dist/articles/<slug>/index.html` per page in `content/articles/`, rendered by `renderArticlePage`;
 // `dist/about/index.html` and `dist/contact/index.html`, rendered by `renderAboutPage` and
 // `renderContactPage` from the two content files that are the site rather than the work;
 // `dist/404.html`, rendered by `renderNotFound`, one file at the root because that is the name a static
-// host serves for a miss; `dist/images/`, copied from `content/images/`, because a figure whose `src`
-// names a file the site does not serve is a picture that 404s; `dist/styles.css`, copied from
+// host serves for a miss; `dist/images/` and `dist/video/`, copied from `content/images/` and
+// `content/video/`, because a figure or a video whose `src` names a file the site does not serve is
+// media that 404s; `dist/styles.css`, copied from
 // `src/styles.css`, because every page links it through `url()` and a link to a file the build did not
-// write is a page dressed by nothing; `dist/query.js`, copied from `src/query.js`, because the Guides
+// write is a page dressed by nothing; `dist/query.js`, copied from `src/query.js`, because the Articles
 // index is the one page that loads the one script and a script a page links and the build never wrote is
 // a search field that answers nothing; and `dist/search-index.json`, written by `searchIndex` from the
 // same pages rather than from a second reading of the tree, because section 12 makes search one
@@ -22,7 +23,7 @@
 // `dist/robots.txt` from `src/publish.js`: the three files that tell a crawler what the site is, and the
 // three that cannot be written without an absolute address, so a build at the root writes none of them
 // and says which flag would. Every route the navigation links is required -
-// `content/projects/`, `content/guides/`, `content/about.md` and `content/contact.md` - because a route
+// `content/projects/`, `content/articles/`, `content/about.md` and `content/contact.md` - because a route
 // that answers with a 404 is worse than a build that stops and says which path is missing.
 // Every page carries the shell - a header, a main and a footer - and every link in it is built by
 // `url()`, so `--base` is the one thing that moves them all: `node src/build.js` at the root, and
@@ -41,10 +42,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseFrontMatter } from './frontmatter.js';
 import { ORIGIN, feed, robots, sitemap } from './publish.js';
 import {
+  IMAGE_TYPES,
+  VIDEO_TYPES,
   renderAboutPage,
   renderContactPage,
-  renderGuidePage,
-  renderGuidesPage,
+  renderArticlePage,
+  renderArticlesPage,
   renderHomePage,
   renderNotFound,
   renderProjectPage,
@@ -58,11 +61,14 @@ const SITE = 'site.md';
 /** The directory the work is read from: one page per file, and the strip the home page selects from. */
 const PROJECTS = 'projects';
 
-/** The directory the guides are read from: one page per file, and the index that lists them all. */
-const GUIDES = 'guides';
+/** The directory the articles are read from: one page per file, and the index that lists them all. */
+const ARTICLES = 'articles';
 
 /** The directory a page's `images.N.path` names, copied out with the pages so the figures resolve. */
 const IMAGES = 'images';
+
+/** The directory a body video's `src` names, copied out beside the pictures so the media resolves. */
+const VIDEO = 'video';
 
 /**
  * What a picture may be, and the most one may weigh: the extension set and the byte ceiling
@@ -70,7 +76,10 @@ const IMAGES = 'images';
  * screenshot shown at 640 is bytes a reader pays for and never sees, and a ceiling a command refuses
  * on is a limit rather than a wish - `test/docs.test.js` reads these numbers out of the two pages.
  */
-export const IMAGE_POLICY = { types: ['.webp', '.avif', '.png', '.jpeg', '.jpg'], bytes: 409600 };
+export const IMAGE_POLICY = { types: IMAGE_TYPES, bytes: 409600 };
+
+/** The video half of the media policy in `docs/plan.md` section 8 and `docs/authoring.md`. */
+export const VIDEO_POLICY = { types: VIDEO_TYPES, bytes: 409600 };
 
 /** Section 5's third route: one page rather than a directory of work, and a file the build requires. */
 const ABOUT = 'about.md';
@@ -95,7 +104,7 @@ const STYLE = 'styles.css';
  */
 const SCRIPT = fileURLToPath(new URL('./query.js', import.meta.url));
 
-/** The name it is served as, which is the path the Guides index's `<script>` carries: `/query.js`. */
+/** The name it is served as, which is the path the Articles index's `<script>` carries: `/query.js`. */
 const SCRIPT_NAME = 'query.js';
 
 /**
@@ -152,15 +161,15 @@ function single(contentRoot, name) {
 }
 
 /**
- * `content/` into `dist/`: the home page, the Work index and the project pages, then the Guides index
- * and the guide pages, then the search index, and the paths written in the order they were written. The
+ * `content/` into `dist/`: the home page, the Work index and the project pages, then the Articles index
+ * and the article pages, then the search index, and the paths written in the order they were written. The
  * JSON is built from the pages already in hand rather than read a second time, and `url()` builds each
  * entry's link, so a result and the card beside it are one address. Every page is rendered before the
  * first file is written, so a refusal costs nothing on disk. `base` is the path the site is served
  * under, and it reaches every link in every page through `url()`.
  *
- * Neither directory is optional. The Work index is every page in `content/projects/` and the Guides
- * index every page in `content/guides/`, the navigation links both routes on every page of the site,
+ * Neither directory is optional. The Work index is every page in `content/projects/` and the Articles
+ * index every page in `content/articles/`, the navigation links both routes on every page of the site,
  * and a route that answers with a 404 is worse than a build that stops and names the directory it could
  * not read. `content/about.md` and `content/contact.md` are required the same way, by the file that is
  * missing rather than by a directory, and `/404.html` is written last among the pages because it is the
@@ -176,18 +185,18 @@ export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/
   const contact = single(contentRoot, CONTACT);
 
   const projects = pages(contentRoot, PROJECTS).map(({ slug, path }) => ({ slug, page: readPage(path) }));
-  const guides = pages(contentRoot, GUIDES).map(({ slug, path }) => ({ slug, page: readPage(path) }));
+  const articles = pages(contentRoot, ARTICLES).map(({ slug, path }) => ({ slug, page: readPage(path) }));
 
   // The pages themselves, in the order the directories were read. Three callers want them - the
   // rendered files, the two indexes and the search index - and one array is why they cannot disagree
   // about which pages the site has or about the order it read them in.
   const work = projects.map(({ page }) => page);
-  const library = guides.map(({ page }) => page);
+  const library = articles.map(({ page }) => page);
 
   const rendered = [
     {
       out: join(outRoot, 'index.html'),
-      text: renderHomePage({ site, projects: work, guides: library, about, base, origin }),
+      text: renderHomePage({ site, projects: work, articles: library, about, base, origin }),
     },
     {
       out: join(outRoot, 'work', 'index.html'),
@@ -195,15 +204,15 @@ export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/
     },
     ...projects.map(({ slug, page }) => ({
       out: join(outRoot, 'work', slug, 'index.html'),
-      text: renderProjectPage(page, { site, base, projects: work, guides: library, origin }),
+      text: renderProjectPage(page, { site, base, projects: work, articles: library, origin }),
     })),
     {
-      out: join(outRoot, 'guides', 'index.html'),
-      text: renderGuidesPage({ site, guides: library, base, origin }),
+      out: join(outRoot, 'articles', 'index.html'),
+      text: renderArticlesPage({ site, articles: library, base, origin }),
     },
-    ...guides.map(({ slug, page }) => ({
-      out: join(outRoot, 'guides', slug, 'index.html'),
-      text: renderGuidePage(page, { site, base, projects: work, guides: library, origin }),
+    ...articles.map(({ slug, page }) => ({
+      out: join(outRoot, 'articles', slug, 'index.html'),
+      text: renderArticlePage(page, { site, base, projects: work, articles: library, origin }),
     })),
     {
       out: join(outRoot, 'about', 'index.html'),
@@ -219,7 +228,7 @@ export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/
     },
     {
       out: join(outRoot, 'search-index.json'),
-      text: `${JSON.stringify(searchIndex({ projects: work, guides: library, base }), null, 2)}\n`,
+      text: `${JSON.stringify(searchIndex({ projects: work, articles: library, base }), null, 2)}\n`,
     },
     // The three files that need an absolute address. A build without an origin writes none of them, because
     // a sitemap of paths and a feed of paths are files the crawler and the reader they are written for
@@ -229,11 +238,11 @@ export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/
       : [
           {
             out: join(outRoot, SITEMAP_NAME),
-            text: sitemap({ projects: work, guides: library, base, origin }),
+            text: sitemap({ projects: work, articles: library, base, origin }),
           },
           {
             out: join(outRoot, FEED_NAME),
-            text: feed({ site, guides: library, base, origin }),
+            text: feed({ site, articles: library, base, origin }),
           },
           {
             out: join(outRoot, ROBOTS_NAME),
@@ -245,6 +254,7 @@ export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/
   // The pictures, checked before the first file is written: a page the renderer refused never reached
   // disk, and a picture the policy refused must not either, or `dist/` is half a site that looks built.
   checkImages(contentRoot);
+  checkVideos(contentRoot);
 
   for (const { out, text } of rendered) {
     mkdirSync(dirname(out), { recursive: true });
@@ -253,6 +263,7 @@ export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/
   return [
     ...rendered.map(({ out }) => slash(out)),
     ...copyImages(contentRoot, outRoot),
+    ...copyVideos(contentRoot, outRoot),
     ...copyStylesheet(outRoot),
     ...copyScript(outRoot),
   ];
@@ -282,7 +293,7 @@ function copyStylesheet(outRoot) {
  */
 function copyScript(outRoot) {
   if (!existsSync(SCRIPT)) {
-    throw new BuildError('src/query.js: is not there, and the Guides index loads it');
+    throw new BuildError('src/query.js: is not there, and the Articles index loads it');
   }
   const out = join(outRoot, SCRIPT_NAME);
   mkdirSync(dirname(out), { recursive: true });
@@ -318,6 +329,32 @@ function checkImages(contentRoot) {
 }
 
 /**
+ * The videos the tree carries, checked against {@link VIDEO_POLICY} before a page is written: a file
+ * whose extension is not `mp4` or `webm`, or one over the 400 KiB ceiling, stops the build with the
+ * path and the number rather than reaching `dist/` for a reader to download.
+ */
+function checkVideos(contentRoot) {
+  const from = join(contentRoot, VIDEO);
+  if (!existsSync(from)) return;
+  for (const entry of readdirSync(from, { recursive: true }).sort()) {
+    const source = join(from, entry);
+    const stats = statSync(source);
+    if (!stats.isFile()) continue;
+    const extension = extname(source).toLowerCase();
+    if (!VIDEO_POLICY.types.includes(extension)) {
+      throw new BuildError(
+        `${slash(source)}: is not a video the policy allows (${VIDEO_POLICY.types.join(', ')}), and the build copies every file in ${slash(from)}/`,
+      );
+    }
+    if (stats.size > VIDEO_POLICY.bytes) {
+      throw new BuildError(
+        `${slash(source)}: weighs ${stats.size} bytes, and a video over ${VIDEO_POLICY.bytes} (400 KiB) stops the build rather than shipping bytes nobody sees`,
+      );
+    }
+  }
+}
+
+/**
  * `content/images/` into `dist/images/`: the files a page's `images.N.path` names, in the order a
  * listing reads them, and nothing at all when the tree has no pictures. It runs after the pages are
  * written, because the pages are the refusal this build is answerable for and a missing picture is
@@ -327,6 +364,26 @@ function copyImages(contentRoot, outRoot) {
   const from = join(contentRoot, IMAGES);
   if (!existsSync(from)) return [];
   const to = join(outRoot, IMAGES);
+  const copied = [];
+  for (const entry of readdirSync(from, { recursive: true }).sort()) {
+    const source = join(from, entry);
+    if (!statSync(source).isFile()) continue;
+    const out = join(to, entry);
+    mkdirSync(dirname(out), { recursive: true });
+    copyFileSync(source, out);
+    copied.push(slash(out));
+  }
+  return copied;
+}
+
+/**
+ * `content/video/` into `dist/video/`: the files a body `<video controls>` names, in the order a
+ * listing reads them, and nothing at all when the tree has no video.
+ */
+function copyVideos(contentRoot, outRoot) {
+  const from = join(contentRoot, VIDEO);
+  if (!existsSync(from)) return [];
+  const to = join(outRoot, VIDEO);
   const copied = [];
   for (const entry of readdirSync(from, { recursive: true }).sort()) {
     const source = join(from, entry);

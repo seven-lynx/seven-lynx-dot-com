@@ -18,7 +18,7 @@ skipped, because nobody can check twelve pairs by eye and be sure.
 
 This site measures instead. `test/a11y.test.js` computes WCAG's contrast ratio for fifteen pairs of colours,
 from the stylesheet's own tokens, and fails the suite when one of them drops under the ratio its size asks
-for. This guide is the measurement, the one defect it found, and the thing it still cannot see.
+for. This article is the measurement, the one defect it found, and the thing it still cannot see.
 
 ## The tokens are the only colours
 
@@ -99,7 +99,7 @@ rather than promised it.
 
 What none of this sees is whether the page reads well. Contrast is arithmetic and a machine can do it;
 legibility is a person at 320 pixels, with the text at the size they actually use, deciding whether the
-guide is worth the scroll. So the file proves the part that arithmetic can settle and says nothing about the
+article is worth the scroll. So the file proves the part that arithmetic can settle and says nothing about the
 rest - and the rest is why `docs/plan.md` section 10 asks for a keyboard and a narrow window rather than a
 second measurement.
 

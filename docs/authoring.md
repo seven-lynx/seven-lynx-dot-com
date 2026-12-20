@@ -1,6 +1,6 @@
 # Adding work
 
-A project is a file in `content/projects/`, a guide is a file in `content/guides/`, and the build
+A project is a file in `content/projects/`, an article is a file in `content/articles/`, and the build
 reads both. This is the page to read while writing one. `docs/plan.md` section 11 is the normative
 version, and `test/docs.test.js` reads the two together, so a field named here and not there - or
 there and not here - is a red run rather than a page that renders with a blank in it.
@@ -59,12 +59,12 @@ implementation` and `## What I learned` follow where the work has something to s
 list and the related block are derived from whichever of them are there and from `tags`, so a
 section is written once.
 
-## A guide
+## An article
 
 ```yaml
 ---
-title: "Guide title"
-slug: "guide-title"
+title: "Article title"
+slug: "article-title"
 summary: "What the reader will learn."
 published: "2026-12-05"
 featured: "false"
@@ -79,19 +79,19 @@ table_of_contents: "true"
 | `title`, `slug`, `summary` | as on a project |
 | `published` | the day it went up, as `YYYY-MM-DD`, the one format a comparison sorts |
 | `updated` | optional, the day it was revised, printed beside the first date when it is there |
-| `featured` | `"true"` sorts it first on the Guides index and in the home page's selection |
+| `featured` | `"true"` sorts it first on the Articles index and in the home page's selection |
 | `tags` | as on a project |
-| `reading_time` | a stated number of minutes, not a measured one: a guide that grows past it gets the number corrected in the same edit |
-| `table_of_contents` | `"true"` prints the contents list, and is refused on a guide with fewer than two `##` sections, because a list of one entry is not a list |
-| `series` | optional: the `slug` of the page the set starts at, so two guides print as one tree |
+| `reading_time` | a stated number of minutes, not a measured one: an article that grows past it gets the number corrected in the same edit |
+| `table_of_contents` | `"true"` prints the contents list, and is refused on an article with fewer than two `##` sections, because a list of one entry is not a list |
+| `series` | optional: the `slug` of the page the set starts at, so two articles print as one tree |
 | `series.part` | required beside every `series`: the page's place in the order, a whole number from `1` |
 
-A guide opens on `## Overview` and carries at least two more `##` headings. A tag is one lowercase
+An article opens on `## Overview` and carries at least two more `##` headings. A tag is one lowercase
 word with dashes for spaces.
 
-### A guide in parts
+### An article in parts
 
-A set of pages can be one guide, and then every page of it prints the tree at its top:
+A set of pages can be one article, and then every page of it prints the tree at its top:
 
 ```yaml
 ---
@@ -110,12 +110,27 @@ series.part: "3"
 
 `series` is the `slug` of the page the set starts at, and that page carries its own slug there, so the
 tree has a root without a second field naming it. `series.part` is the page's place in the order: a
-whole number from `1`, no gap and no duplicate, at least two pages in the set. A guide carrying neither
+whole number from `1`, no gap and no duplicate, at least two pages in the set. An article carrying neither
 line belongs to no series and prints no tree - which is the right shape for one page that is one page.
 
 The block is built by the renderer, not by the file: a body cannot link another page, because every
 internal `href` is built by `url()` so it survives `--base`. That is why there is no field for a
 hand-written "next" link, and why a series is two lines of front matter rather than eight links.
+
+### Article body
+
+The body under the front matter is markdown through `marked`, and may carry, in addition to prose:
+
+- code blocks - fenced with an optional language name - and inline code; a fenced block contributes
+  no words to the search index
+- images and diagrams as markdown images with non-empty alt text, their `src` naming a file under
+  `content/images/` and built through `url()`; the image policy above applies (`webp`, `avif`, `png`,
+  `jpeg`, `jpg`; 400 KiB, 409600 bytes)
+- a `<video controls>` element whose `src` names a file under `content/video/`, with a poster and alt
+  text; `mp4` and `webm` at the same 400 KiB ceiling, and an externally hosted video is a link, not
+  an embed
+- tables, lists, blockquotes and callouts - a callout is a blockquote whose first line is bold
+- external links only in the body
 
 ## Pictures
 
@@ -128,6 +143,10 @@ hand-written "next" link, and why a series is two lines of front matter rather t
 A picture of another format, or one over the ceiling, stops the build naming the file and the
 number, rather than shipping bytes nobody measures. Size it for the width it is displayed at: a
 2400-pixel screenshot shown at 640 is bytes a reader pays for and never sees.
+
+`content/video/` is the one directory video is read from: a `<video controls>` element's `src` names a
+file there, with a poster and alt text. `mp4` and `webm` are the allowed formats, at the same 400 KiB
+(409600 bytes) ceiling. An externally hosted video is a link in the body, not an embed.
 
 ## Before it lands
 

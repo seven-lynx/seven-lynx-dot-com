@@ -160,8 +160,8 @@ can still name a household.
 
 `GLOSSARY.md` is six sections of one line per word - runtime, motion, behaviour, config and boards,
 network and auth, health and failure - and it is the page to open rather than a search through five
-files. A term used in this guide that is not explained in it is a gap in the glossary rather than in
-the guide.
+files. A term used in this article that is not explained in it is a gap in the glossary rather than in
+the article.
 
 `BASELINE.md` is the last of the seven document statuses and the only `historical` one: a measurement at
 a fixed commit, describing what the project looked like before the 2026.11 refactor. Its rule is that it
@@ -169,7 +169,7 @@ is appended to and never rewritten, and that is worth understanding before you r
 page that looks out of date is doing its job, and the addenda at its end are the record of what changed
 after it was written.
 
-That is the whole guide. If you have read it in order you have the install, the proof, the controls,
+That is the whole article. If you have read it in order you have the install, the proof, the controls,
 the three ways to extend it, and the design underneath - and the six pages above you are the map again
 whenever you need one of them.
 

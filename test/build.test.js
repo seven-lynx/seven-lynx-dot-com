@@ -19,7 +19,7 @@ import { dirname, join, sep } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { IMAGE_POLICY, buildSite, main, parseArgs } from '../src/build.js';
+import { IMAGE_POLICY, VIDEO_POLICY, buildSite, main, parseArgs } from '../src/build.js';
 
 /** The build as a person runs it, so the spawn below is the documented command and not a copy of it. */
 const BUILD = fileURLToPath(new URL('../src/build.js', import.meta.url));
@@ -49,7 +49,7 @@ function page(fields, body = '') {
 /** The site's own page: the identity every page title carries beside its own name. */
 const SITE = page([
   ['title', 'seven-lynx'],
-  ['summary', 'Software and guides, presented equally well.'],
+  ['summary', 'Software and articles, presented equally well.'],
 ]);
 
 /** One project page carrying every field the renderer prints, minus the keys named in `drop`. */
@@ -68,8 +68,8 @@ function project(slug, drop = [], featured = 'false') {
   return page(Object.entries(fields), `## Overview\n\n${slug} is one page.`);
 }
 
-/** One guide page, carrying the fields the home page's card and the guide page print. */
-function guide(slug, drop = []) {
+/** One article page, carrying the fields the home page's card and the article page print. */
+function article(slug, drop = []) {
   const fields = {
     title: `"${slug}"`,
     slug: `"${slug}"`,
@@ -83,7 +83,7 @@ function guide(slug, drop = []) {
   for (const key of drop) delete fields[key];
   return page(
     Object.entries(fields),
-    `## Overview\n\n${slug} is a guide.\n\n## Setup\n\nRun it.\n\n## Where it costs\n\nAn afternoon.`,
+    `## Overview\n\n${slug} is an article.\n\n## Setup\n\nRun it.\n\n## Where it costs\n\nAn afternoon.`,
   );
 }
 
@@ -124,7 +124,7 @@ function tree(files) {
 
 /**
  * A temporary tree with the site page, the two prose pages, two projects one of them featured, and a
- * guide - the smallest whole site, because every route the navigation links has to be a route the build
+ * article - the smallest whole site, because every route the navigation links has to be a route the build
  * writes.
  */
 function site(files = {}) {
@@ -134,12 +134,12 @@ function site(files = {}) {
     'content/contact.md': CONTACT,
     'content/projects/calotype.md': project('calotype', [], 'true'),
     'content/projects/roam.md': project('roam'),
-    'content/guides/one-step-one-commit.md': guide('one-step-one-commit'),
+    'content/articles/one-step-one-commit.md': article('one-step-one-commit'),
     ...files,
   });
 }
 
-test('the tree becomes the home page, the Work index, the project pages, the Guides index, the guides, the two prose pages, the 404 and the search index', (t) => {
+test('the tree becomes the home page, the Work index, the project pages, the Articles index, the articles, the two prose pages, the 404 and the search index', (t) => {
   const root = site({ 'content/projects/notes.txt': 'not a page, and not a slug\n' });
   t.after(() => rmSync(root, { recursive: true, force: true }));
 
@@ -153,8 +153,8 @@ test('the tree becomes the home page, the Work index, the project pages, the Gui
       slash(join(outRoot, 'index.html')),
       slash(join(outRoot, 'work', 'index.html')),
       ...['calotype', 'roam'].map((slug) => slash(join(outRoot, 'work', slug, 'index.html'))),
-      slash(join(outRoot, 'guides', 'index.html')),
-      slash(join(outRoot, 'guides', 'one-step-one-commit', 'index.html')),
+      slash(join(outRoot, 'articles', 'index.html')),
+      slash(join(outRoot, 'articles', 'one-step-one-commit', 'index.html')),
       slash(join(outRoot, 'about', 'index.html')),
       slash(join(outRoot, 'contact', 'index.html')),
       slash(join(outRoot, '404.html')),
@@ -162,7 +162,7 @@ test('the tree becomes the home page, the Work index, the project pages, the Gui
       slash(join(outRoot, 'styles.css')),
       slash(join(outRoot, 'query.js')),
     ],
-    'the build did not write the home page, the Work index, one file per project, the guides, the two prose pages, the 404, the search index, the sheet and the one script, or reported something else as written',
+    'the build did not write the home page, the Work index, one file per project, the articles, the two prose pages, the 404, the search index, the sheet and the one script, or reported something else as written',
   );
   for (const file of written) {
     assert.ok(existsSync(file), `${file} was reported and is not there`);
@@ -173,7 +173,7 @@ test('the tree becomes the home page, the Work index, the project pages, the Gui
   );
 });
 
-test('the home page is written at the root, with the featured work and the guides it read', (t) => {
+test('the home page is written at the root, with the featured work and the articles it read', (t) => {
   const root = site();
   t.after(() => rmSync(root, { recursive: true, force: true }));
 
@@ -193,8 +193,8 @@ test('the home page is written at the root, with the featured work and the guide
   assert.ok(html.includes('href="/work/calotype/"'), 'the featured project is not on the home page');
   assert.ok(!html.includes('href="/work/roam/"'), 'a project the file does not feature is in the strip');
   assert.ok(
-    html.includes('href="/guides/one-step-one-commit/"'),
-    'content/guides/ was read and its card did not reach the page, so the section is written and empty',
+    html.includes('href="/articles/one-step-one-commit/"'),
+    'content/articles/ was read and its card did not reach the page, so the section is written and empty',
   );
 });
 
@@ -220,31 +220,31 @@ test('the Work index is written beside the home page, and lists every page in co
   assert.ok(html.includes('<header class="site-header">'), 'the index is not the shell every page is');
 });
 
-test('the Guides index and the guide page are written, and the page carries its contents list', (t) => {
+test('the Articles index and the article page are written, and the page carries its contents list', (t) => {
   const root = site();
   t.after(() => rmSync(root, { recursive: true, force: true }));
 
   const outRoot = join(root, 'dist');
   buildSite({ contentRoot: join(root, 'content'), outRoot });
-  const index = readFileSync(join(outRoot, 'guides', 'index.html'), 'utf8');
+  const index = readFileSync(join(outRoot, 'articles', 'index.html'), 'utf8');
 
   assert.ok(
-    index.includes('<title>Guides - seven-lynx</title>'),
-    'the Guides index title does not name the page and the site name the build passes in',
+    index.includes('<title>Articles - seven-lynx</title>'),
+    'the Articles index title does not name the page and the site name the build passes in',
   );
   assert.ok(
-    index.includes('href="/guides/one-step-one-commit/"'),
-    'the index lists no page of content/guides/, so the navigation links a route with nothing under it',
+    index.includes('href="/articles/one-step-one-commit/"'),
+    'the index lists no page of content/articles/, so the navigation links a route with nothing under it',
   );
 
-  const page = readFileSync(join(outRoot, 'guides', 'one-step-one-commit', 'index.html'), 'utf8');
+  const page = readFileSync(join(outRoot, 'articles', 'one-step-one-commit', 'index.html'), 'utf8');
   assert.ok(
     page.includes('<h2 id="overview">Overview</h2>'),
-    'the guide page does not print the body the file wrote, under the heading id its contents list links',
+    'the article page does not print the body the file wrote, under the heading id its contents list links',
   );
   assert.ok(
     page.includes('<nav class="toc" aria-label="On this page">'),
-    'the guide page lost the contents list the file asks for with table_of_contents',
+    'the article page lost the contents list the file asks for with table_of_contents',
   );
   assert.match(page, /<\/html>\n$/, 'the file stops before the document does, so the page is cut');
 });
@@ -362,13 +362,130 @@ test('a picture over the ceiling is refused, and one exactly at it is copied', (
   );
 });
 
+test('the videos under content/video are copied into dist/video, and a tree without them writes none', (t) => {
+  const root = site({ 'content/video/clip.mp4': 'a video, as far as the build cares\n' });
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  const contentRoot = join(root, 'content');
+  const outRoot = join(root, 'dist');
+  const written = buildSite({ contentRoot, outRoot });
+  const video = slash(join(outRoot, 'video', 'clip.mp4'));
+
+  assert.ok(
+    written.includes(video),
+    'the video a page names is not reported as written, so the media element is a 404',
+  );
+  assert.equal(
+    readFileSync(join(outRoot, 'video', 'clip.mp4'), 'utf8'),
+    'a video, as far as the build cares\n',
+    'the copy is not the file the tree carries',
+  );
+
+  const bare = site();
+  t.after(() => rmSync(bare, { recursive: true, force: true }));
+  const plain = buildSite({ contentRoot: join(bare, 'content'), outRoot: join(bare, 'dist') });
+  assert.ok(
+    !plain.some((file) => file.includes('video/')),
+    'a tree with no content/video/ reported a video it did not write',
+  );
+});
+
+test('a video of a format the policy does not name is refused before anything is written', (t) => {
+  const root = site({ 'content/video/clip.ogg': 'a video, as far as the build cares\n' });
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  const contentRoot = join(root, 'content');
+  const outRoot = join(root, 'dist');
+  assert.throws(
+    () => buildSite({ contentRoot, outRoot }),
+    {
+      name: 'BuildError',
+      message: `${slash(join(contentRoot, 'video', 'clip.ogg'))}: is not a video the policy allows (${VIDEO_POLICY.types.join(', ')}), and the build copies every file in ${slash(join(contentRoot, 'video'))}/`,
+    },
+    'an ogg video was copied into dist/video/ and the build said it worked',
+  );
+  assert.ok(!existsSync(join(outRoot, 'index.html')), 'a build that refused a video had already written a page');
+});
+
+test('a video over the ceiling is refused, and one exactly at it is copied', (t) => {
+  const over = site({ 'content/video/clip.mp4': 'a'.repeat(VIDEO_POLICY.bytes + 1) });
+  t.after(() => rmSync(over, { recursive: true, force: true }));
+
+  const contentRoot = join(over, 'content');
+  const outRoot = join(over, 'dist');
+  assert.throws(
+    () => buildSite({ contentRoot, outRoot }),
+    {
+      name: 'BuildError',
+      message: `${slash(join(contentRoot, 'video', 'clip.mp4'))}: weighs ${VIDEO_POLICY.bytes + 1} bytes, and a video over ${VIDEO_POLICY.bytes} (400 KiB) stops the build rather than shipping bytes nobody sees`,
+    },
+    'a video over the ceiling shipped, so the ceiling is a sentence in a doc rather than a check',
+  );
+  assert.ok(!existsSync(join(outRoot, 'index.html')), 'a build that refused a video had already written a page');
+
+  const fit = site({ 'content/video/clip.webm': 'a'.repeat(VIDEO_POLICY.bytes) });
+  t.after(() => rmSync(fit, { recursive: true, force: true }));
+  const written = buildSite({ contentRoot: join(fit, 'content'), outRoot: join(fit, 'dist') });
+  assert.ok(
+    written.includes(slash(join(fit, 'dist', 'video', 'clip.webm'))),
+    'a video exactly at the ceiling was refused, and the ceiling is the most a file may weigh rather than the least it may not',
+  );
+});
+
+test('an article body image and video build under the base, and the media they name is copied', (t) => {
+  const body = [
+    '## Overview',
+    '',
+    'Words.',
+    '',
+    '![The loop, drawn](images/diagram.webp)',
+    '',
+    '<video controls src="video/clip.mp4" poster="images/poster.webp" alt="The dog walking."></video>',
+  ].join('\n');
+  const root = site({
+    'content/images/diagram.webp': 'diagram bytes\n',
+    'content/images/poster.webp': 'poster bytes\n',
+    'content/video/clip.mp4': 'video bytes\n',
+    'content/articles/media.md': page(
+      [
+        ['title', '"Media article"'],
+        ['slug', '"media"'],
+        ['summary', '"One sentence about media."'],
+        ['published', '"2026-12-04"'],
+        ['featured', '"false"'],
+        ['tags', '[media]'],
+        ['reading_time', '"2"'],
+        ['table_of_contents', '"false"'],
+      ],
+      body,
+    ),
+  });
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  const contentRoot = join(root, 'content');
+  const outRoot = join(root, 'dist');
+  buildSite({ contentRoot, outRoot, base: '/seven-lynx-dot-com/' });
+  const html = readFileSync(join(outRoot, 'articles', 'media', 'index.html'), 'utf8');
+  assert.ok(
+    html.includes('<img src="/seven-lynx-dot-com/images/diagram.webp" alt="The loop, drawn" loading="lazy" decoding="async">'),
+    'the body image in the built article did not move under --base',
+  );
+  assert.ok(
+    html.includes('src="/seven-lynx-dot-com/video/clip.mp4"')
+      && html.includes('poster="/seven-lynx-dot-com/images/poster.webp"'),
+    'the body video in the built article did not move its src and poster under --base',
+  );
+  assert.ok(existsSync(join(outRoot, 'video', 'clip.mp4')), 'the page names a video the build did not copy');
+  assert.ok(existsSync(join(outRoot, 'images', 'poster.webp')), 'the page names a poster the build did not copy');
+});
+
 test('a tree with nothing featured is refused before anything is written', (t) => {
   const root = tree({
     'content/site.md': SITE,
     'content/about.md': ABOUT,
     'content/contact.md': CONTACT,
     'content/projects/calotype.md': project('calotype'),
-    'content/guides/one-step-one-commit.md': guide('one-step-one-commit'),
+    'content/articles/one-step-one-commit.md': article('one-step-one-commit'),
   });
   t.after(() => rmSync(root, { recursive: true, force: true }));
 
@@ -444,17 +561,17 @@ test('a tree with no site page, or no work, is refused by the path that is missi
     'a content tree with no projects/ built a site and said nothing, which reads as success',
   );
 
-  const noGuides = tree({
+  const noArticles = tree({
     'content/site.md': SITE,
     'content/about.md': ABOUT,
     'content/contact.md': CONTACT,
     'content/projects/calotype.md': project('calotype', [], 'true'),
   });
-  t.after(() => rmSync(noGuides, { recursive: true, force: true }));
+  t.after(() => rmSync(noArticles, { recursive: true, force: true }));
   assert.throws(
-    () => buildSite({ contentRoot: join(noGuides, 'content'), outRoot: join(noGuides, 'dist') }),
-    { name: 'BuildError', message: /guides\/: is not there, and the build writes the pages live under it$/ },
-    'a content tree with no guides/ built a site whose navigation links a route with nothing behind it',
+    () => buildSite({ contentRoot: join(noArticles, 'content'), outRoot: join(noArticles, 'dist') }),
+    { name: 'BuildError', message: /articles\/: is not there, and the build writes the pages live under it$/ },
+    'a content tree with no articles/ built a site whose navigation links a route with nothing behind it',
   );
 });
 
@@ -463,7 +580,7 @@ test('a tree with no about page or no contact page is refused by the file that i
     'content/site.md': SITE,
     'content/contact.md': CONTACT,
     'content/projects/calotype.md': project('calotype', [], 'true'),
-    'content/guides/one-step-one-commit.md': guide('one-step-one-commit'),
+    'content/articles/one-step-one-commit.md': article('one-step-one-commit'),
   });
   t.after(() => rmSync(noAbout, { recursive: true, force: true }));
   const outRoot = join(noAbout, 'dist');
@@ -478,7 +595,7 @@ test('a tree with no about page or no contact page is refused by the file that i
     'content/site.md': SITE,
     'content/about.md': ABOUT,
     'content/projects/calotype.md': project('calotype', [], 'true'),
-    'content/guides/one-step-one-commit.md': guide('one-step-one-commit'),
+    'content/articles/one-step-one-commit.md': article('one-step-one-commit'),
   });
   t.after(() => rmSync(noContact, { recursive: true, force: true }));
   assert.throws(

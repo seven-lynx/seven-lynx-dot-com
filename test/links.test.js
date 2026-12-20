@@ -10,7 +10,7 @@
 //
 // The tree is temporary and removed again, and it holds one of every page type the build writes - a
 // project whose `links.download` is an internal path, so a `links.*` value the renderer passes through
-// `url()` is a link the check sees, and a guide with a contents list, so the headings' ids are fragments a
+// `url()` is a link the check sees, and an article with a contents list, so the headings' ids are fragments a
 // reader lands on.
 
 import assert from 'node:assert/strict';
@@ -41,8 +41,8 @@ function page(fields, body = '') {
   return `${lines.join('\n')}\n`;
 }
 
-/** The guide's body: three sections, so its contents list is one a reader can use and its ids are real. */
-const GUIDE_BODY = ['## Overview', 'The loop, and why each part of it exists.', '## A step is four lines', 'Words.', '## The commit is the record', 'Words.'];
+/** The article's body: three sections, so its contents list is one a reader can use and its ids are real. */
+const ARTICLE_BODY = ['## Overview', 'The loop, and why each part of it exists.', '## A step is four lines', 'Words.', '## The commit is the record', 'Words.'];
 
 /** One whole site in a temporary directory: every page type the build writes, and one picture. */
 function tree() {
@@ -51,7 +51,7 @@ function tree() {
   const files = {
     'site.md': page([
       ['title', 'seven-lynx'],
-      ['summary', 'Software and guides, presented equally well.'],
+      ['summary', 'Software and articles, presented equally well.'],
     ]),
     'about.md': page([['title', 'About'], ['summary', 'One line about the person.']], '## Background\n\nWords.'),
     'contact.md': page(
@@ -68,13 +68,13 @@ function tree() {
         ['featured', '"true"'],
         ['tags', '[cli, tooling]'],
         ['links.repository', '"https://github.com/seven-lynx/calotype"'],
-        ['links.download', '"/guides/one-step-one-commit/"'],
+        ['links.download', '"/articles/one-step-one-commit/"'],
         ['images.1.path', '"images/preview.png"'],
         ['images.1.alt', '"The calotype window, with one edition rendering."'],
       ],
       '## Overview\n\ncalotype is one page.\n\n## What it does\n\nWords.\n\n## How to try it\n\nWords.',
     ),
-    'guides/one-step-one-commit.md': page(
+    'articles/one-step-one-commit.md': page(
       [
         ['title', '"One step, one commit"'],
         ['slug', '"one-step-one-commit"'],
@@ -85,7 +85,11 @@ function tree() {
         ['reading_time', '"4"'],
         ['table_of_contents', '"true"'],
       ],
-      GUIDE_BODY.join('\n\n'),
+      [
+        ...ARTICLE_BODY,
+        '![A preview diagram](images/preview.png)',
+        '<video controls src="video/clip.mp4" poster="images/preview.png" aria-label="A short clip."></video>',
+      ].join('\n\n'),
     ),
   };
   for (const [name, text] of Object.entries(files)) {
@@ -95,6 +99,8 @@ function tree() {
   }
   mkdirSync(join(content, 'images'), { recursive: true });
   writeFileSync(join(content, 'images', 'preview.png'), Buffer.from('not really a png, and never decoded here'));
+  mkdirSync(join(content, 'video'), { recursive: true });
+  writeFileSync(join(content, 'video', 'clip.mp4'), Buffer.from('not really an mp4, and never decoded here'));
   return root;
 }
 
@@ -210,10 +216,25 @@ test('a picture or a script the build did not copy is a link that names nothing'
 
 test('the search index a page fetches with data-index is a link like any other', (t) => {
   const out = broken(t, {
-    'guides/index.html': '<!doctype html>\n<div data-search data-index="/search-index.json"></div>\n',
+    'articles/index.html': '<!doctype html>\n<div data-search data-index="/search-index.json"></div>\n',
   });
   const { broken: found } = checkLinks({ root: out });
   assert.deepEqual(found.map(({ href, why }) => ({ href, why })), [{ href: '/search-index.json', why: REASONS.missing }]);
+});
+
+test('a video src or poster the build did not copy is a link that names nothing', (t) => {
+  const out = broken(t, {
+    'index.html': '<!doctype html>\n<video controls src="/video/missing.mp4" poster="/images/missing.webp"></video>\n',
+  });
+  const { broken: found } = checkLinks({ root: out });
+  assert.deepEqual(
+    found.map(({ href, why }) => ({ href, why })),
+    [
+      { href: '/video/missing.mp4', why: REASONS.missing },
+      { href: '/images/missing.webp', why: REASONS.missing },
+    ],
+    `the video attributes a browser fetches were reported as ${JSON.stringify(found)}`,
+  );
 });
 
 test('a tree that is not there, or holds no page, is refused rather than reported clean', (t) => {
@@ -233,8 +254,8 @@ test('locate resolves a path, a route, a fragment and an origin, and refuses the
   assert.deepEqual(locate('/work/', { base: BASE }), { refused: REASONS.outside }, 'a path written for the root was accepted');
   assert.deepEqual(locate('#main', { from: '/work/' }), { path: '/work/', fragment: 'main' });
   assert.deepEqual(
-    locate('../../guides/', { from: '/work/calotype/' }),
-    { path: '/guides/', fragment: '' },
+    locate('../../articles/', { from: '/work/calotype/' }),
+    { path: '/articles/', fragment: '' },
     'a relative link did not resolve against the page it is on',
   );
   assert.deepEqual(locate('https://example.com/x'), { external: true });
@@ -249,15 +270,23 @@ test('locate resolves a path, a route, a fragment and an origin, and refuses the
   assert.deepEqual(locate('/%2e%2e/package.json'), { refused: REASONS.path });
 });
 
-test('attributesIn reads the three attributes a browser follows, and nothing else', () => {
+test('attributesIn reads the four attributes a browser follows, and nothing else', () => {
   const html = [
     '<link rel="canonical" href="/work/">',
     '<img src="/images/preview.png" alt="A window.">',
+    '<video controls src="/video/clip.mp4" poster="/images/poster.webp"></video>',
     '<div data-search data-index="/search-index.json"></div>',
     '<a data-href="/not-a-link/">Two attributes that are not one</a>',
     '<a href="/x/?a=1&amp;b=2">Query</a>',
   ].join('\n');
-  assert.deepEqual(attributesIn(html), ['/work/', '/images/preview.png', '/search-index.json', '/x/?a=1&b=2']);
+  assert.deepEqual(attributesIn(html), [
+    '/work/',
+    '/images/preview.png',
+    '/video/clip.mp4',
+    '/images/poster.webp',
+    '/search-index.json',
+    '/x/?a=1&b=2',
+  ]);
 });
 
 test('parseArgs takes the three flags, in both spellings, and refuses one it does not have', () => {

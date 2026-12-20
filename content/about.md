@@ -17,14 +17,14 @@ templates. Each one starts as a job I wanted to do once and would rather not do 
 - Local first. A model, a database or a corpus that runs on my own machine is a dependency I can
   still read in five years.
 - One step, one commit. Each change is a step with a `Verify:` that has been seen red, which is the
-  habit the guide in this library is about.
+  habit the article in this library is about.
 - A status word that can be checked. `released` means a published, non-prerelease release exists,
   and the page links the tag it was read from.
 
 ## What to expect here
 
 A project page carries the word its file carries, the release that proves it, and the links that
-are current. A guide carries the date it was published, the date it was revised when it has one,
+are current. An article carries the date it was published, the date it was revised when it has one,
 and a contents list once it has more than one section to list. Nothing is presented as released
 software because it is nearly finished.
 

@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import { parseFrontMatter } from '../src/frontmatter.js';
-import { RenderError, escapeHtml, renderProjectPage } from '../src/render.js';
+import { RenderError, escapeHtml, renderArticlePage, renderProjectPage } from '../src/render.js';
 
 /** The plan as one line: a sentence it states is wrapped where the page wraps, and this reads the words. */
 const PLAN = readFileSync(new URL('../docs/plan.md', import.meta.url), 'utf8').replace(/\s+/g, ' ');
@@ -21,7 +21,7 @@ const PLAN = readFileSync(new URL('../docs/plan.md', import.meta.url), 'utf8').r
 const SITE = {
   file: 'content/site.md',
   ...parseFrontMatter(
-    ['---', 'title: seven-lynx', 'summary: Software and guides, presented equally well.', '---', ''].join('\n'),
+    ['---', 'title: seven-lynx', 'summary: Software and articles, presented equally well.', '---', ''].join('\n'),
     { file: 'content/site.md' },
   ),
 };
@@ -161,7 +161,7 @@ test('the page prints the shell, and every link in it is built under the base', 
       '#main',
       `${base}`,
       `${base}work/`,
-      `${base}guides/`,
+      `${base}articles/`,
       `${base}about/`,
       `${base}contact/`,
       'https://github.com/seven-lynx/calotype',
@@ -216,4 +216,148 @@ test('the escape is one helper, so every template that prints a word agrees', ()
     'all five characters that end a text node or an attribute are escaped',
   );
   assert.equal(escapeHtml(undefined), '', 'a missing value escapes to nothing, not to the word undefined');
+});
+
+/** One article page the body rules run through, with its front matter parsed by the real parser. */
+const ARTICLE = {
+  file: 'content/articles/one-step-one-commit.md',
+  ...parseFrontMatter(
+    [
+      '---',
+      'title: "One step, one commit"',
+      'slug: "one-step-one-commit"',
+      'summary: "One sentence about the loop."',
+      'published: "2026-12-04"',
+      'featured: "false"',
+      'tags: [workflow, git]',
+      'reading_time: "4"',
+      'table_of_contents: "false"',
+      '---',
+      '',
+      '## Overview',
+      '',
+      'Words.',
+    ].join('\n'),
+    { file: 'content/articles/one-step-one-commit.md' },
+  ),
+};
+
+/** The article fixture with a different body. */
+function articleWithBody(body) {
+  return { ...ARTICLE, body };
+}
+
+/** The refusal an article body earns, as the message it names the file with. */
+function articleRefusal(body, options = { site: SITE }) {
+  let thrown;
+  try {
+    renderArticlePage(articleWithBody(body), options);
+  } catch (error) {
+    thrown = error;
+  }
+  assert.ok(
+    thrown instanceof RenderError,
+    'the article body rendered, and a body the rules refuse must stop before it ships',
+  );
+  return thrown.message;
+}
+
+test('an article body renders an image through url(), and requires alt text and the image policy', () => {
+  const body = [
+    '## Overview',
+    '',
+    'Words.',
+    '',
+    '![The loop, drawn](images/loop.webp)',
+    '',
+    '| Key | Value |',
+    '| --- | --- |',
+    '| a | b |',
+    '',
+    '> **Note.** A callout is a blockquote whose first line is bold.',
+  ].join('\n');
+  const page = renderArticlePage(articleWithBody(body), { site: SITE });
+  assert.ok(
+    page.includes('<img src="/images/loop.webp" alt="The loop, drawn" loading="lazy" decoding="async">'),
+    'a markdown image in the body is not an img with its alt text and a src built at the root',
+  );
+  assert.ok(page.includes('<table>'), 'a markdown table in the body is not rendered as a table');
+  assert.ok(page.includes('<blockquote>'), 'a blockquote callout in the body is not rendered as a blockquote');
+  assert.ok(page.includes('<strong>Note.</strong>'), 'a bold first line in a callout lost its emphasis');
+
+  const served = renderArticlePage(articleWithBody(body), { site: SITE, base: '/seven-lynx-dot-com/' });
+  assert.ok(
+    served.includes('<img src="/seven-lynx-dot-com/images/loop.webp" alt="The loop, drawn" loading="lazy" decoding="async">'),
+    'a body image did not move under --base with the rest of the page',
+  );
+  assert.equal(
+    articleRefusal('## Overview\n\n![](images/loop.webp)'),
+    'content/articles/one-step-one-commit.md: body image "images/loop.webp" carries no alt text, and a picture with no description is one a screen reader reads as "image"',
+  );
+  assert.match(
+    articleRefusal('## Overview\n\n![Alt](../outside.png)'),
+    /body image "\.\.\/outside\.png" does not name a file under content\/images\//,
+  );
+  assert.match(
+    articleRefusal('## Overview\n\n![Alt](https://example.com/outside.png)'),
+    /body image "https:\/\/example\.com\/outside\.png" is externally hosted/,
+  );
+  assert.match(
+    articleRefusal('## Overview\n\n![Alt](images/banner.gif)'),
+    /body image "images\/banner.gif" is not a picture the policy allows/,
+  );
+});
+
+test('a body video block renders through url() with controls, poster, alt text and the video policy', () => {
+  const body = [
+    '## Overview',
+    '',
+    '<video controls src="video/clip.mp4" poster="images/poster.webp" alt="The dog walking."></video>',
+  ].join('\n');
+  const page = renderArticlePage(articleWithBody(body), { site: SITE });
+  assert.ok(
+    page.includes(
+      '<video controls src="/video/clip.mp4" poster="/images/poster.webp" alt="The dog walking." aria-label="The dog walking.">',
+    ),
+    'a body video block is not a video element with controls, a poster, alt text and a src built at the root',
+  );
+
+  const served = renderArticlePage(articleWithBody(body), { site: SITE, base: '/seven-lynx-dot-com/' });
+  assert.ok(
+    served.includes(
+      '<video controls src="/seven-lynx-dot-com/video/clip.mp4" poster="/seven-lynx-dot-com/images/poster.webp" alt="The dog walking." aria-label="The dog walking.">',
+    ),
+    'a body video block did not move its src and poster under --base',
+  );
+
+  assert.equal(
+    articleRefusal('## Overview\n\n<video src="video/clip.mp4" poster="images/poster.webp" aria-label="Clip"></video>'),
+    'content/articles/one-step-one-commit.md: a body <video> carries no controls attribute, and a video without controls is one a keyboard cannot pause or mute',
+  );
+  assert.match(
+    articleRefusal('## Overview\n\n<video controls src="video/clip.mp4" aria-label="Clip"></video>'),
+    /body video "video\/clip\.mp4" carries no poster under content\/images\//,
+  );
+  assert.match(
+    articleRefusal('## Overview\n\n<video controls src="video/clip.mp4" poster="images/poster.webp"></video>'),
+    /body video "video\/clip\.mp4" carries no alt text/,
+  );
+  assert.match(
+    articleRefusal(
+      '## Overview\n\n<video controls src="https://example.com/clip.mp4" poster="images/poster.webp" aria-label="Clip"></video>',
+    ),
+    /body video "https:\/\/example\.com\/clip\.mp4" is externally hosted, and an external video is a link in the body rather than an embed/,
+  );
+  assert.match(
+    articleRefusal('## Overview\n\n<video controls src="media/clip.mp4" poster="images/poster.webp" aria-label="Clip"></video>'),
+    /body video "media\/clip\.mp4" does not name a file under content\/video\//,
+  );
+  assert.match(
+    articleRefusal('## Overview\n\n<video controls src="video/clip.ogg" poster="images/poster.webp" aria-label="Clip"></video>'),
+    /body video "video\/clip\.ogg" is not a video the policy allows/,
+  );
+  assert.match(
+    articleRefusal('## Overview\n\n<video controls src="video/clip.mp4" poster="images/poster.gif" aria-label="Clip"></video>'),
+    /body video poster "images\/poster\.gif" is not a picture the policy allows/,
+  );
 });
