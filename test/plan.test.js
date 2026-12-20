@@ -143,3 +143,29 @@ test('every line of the launch checklist is closed, and names the file that prov
     }
   }
 });
+
+// `12-night-signal-plan/02`: section 9 used to state a system and then amend itself - "the Night
+// Signal notes below are the amendment", and a card corner measured "instead of the soft 12px and
+// 20px radii of the boxed system". Three readings of one section is the defect, so the words are
+// refused in both sections a reader is sent to for the visual system. Section 9 names the direction,
+// and neither section compares itself to a system that is no longer in the tree.
+test('sections 9 and 10 state one system, and neither amends or replaces another', () => {
+  const sections = [
+    ['9', fromHeading('## 9. Visual direction')],
+    ['10', fromHeading('## 10. Responsive behavior and accessibility')],
+  ];
+  assert.match(
+    sections[0][1],
+    /Night Signal/,
+    'docs/plan.md section 9 names no direction, so there is no system for the sheet to be written against',
+  );
+  for (const [number, body] of sections) {
+    const found = [...body.matchAll(/\b(amend\w*|replac\w*|boxed)\b/gi)].map((match) => match[0].toLowerCase());
+    assert.deepEqual(
+      found,
+      [],
+      `docs/plan.md section ${number} reads as an amendment to, or a replacement for, another system: ${[...new Set(found)].join(', ')}`,
+    );
+  }
+});
+

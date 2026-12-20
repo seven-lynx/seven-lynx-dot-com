@@ -21,6 +21,7 @@ that field from then on.
 
 ### Docs
 
+- state one visual system in `docs/plan.md` sections 9 and 10: section 9 opened by calling its Night Signal notes "the amendment" to "the boxed system they replace" (`docs/plan.md:390`), the palette block read as "starting points to test" above the values `src/styles.css` already declares (`:405`), the palette paragraph and the display face each restated what the block above them had just said (`:425`, `:437`), and the card corner measured itself against "the soft 12px and 20px radii of the boxed system" (`:445`); the section now names Night Signal in its opening sentence, states the ten colour tokens as the sheet declares them plus the three semantic tokens, and gives the type scale and the 2px corner once - `test/plan.test.js` grows the refusal, that section 9 names the direction and that neither section 9 nor section 10 says `amend*`, `replac*` or `boxed`, seen red first at 1 failing of 9 with `boxed, replace, amendment` in the message - and `npm test` reads 250 passing while `node src/build.js` still writes 28 files.
 - add community templates: issue templates (bug report and feature request), SECURITY.md, CONTRIBUTING.md and CODE_OF_CONDUCT.md.
 
 ### Changed
