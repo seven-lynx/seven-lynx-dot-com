@@ -165,6 +165,8 @@ test("the text is the body's words with the markup gone, and a code block is not
     '- one',
     '- two',
     '',
+    '<video controls src="video/clip.mp4" poster="images/poster.webp" aria-label="Clip words"></video>',
+    '',
     '```js',
     'const a = 1;',
     '```',
@@ -187,6 +189,10 @@ test("the text is the body's words with the markup gone, and a code block is not
   assert.ok(
     !text.includes('const a'),
     'a fenced block was indexed, and a result that quotes a program is one a reader scrolls past',
+  );
+  assert.ok(
+    !text.includes('clip.mp4') && !text.includes('Clip words'),
+    'a body video block was indexed, and a result that quotes a video address or its fallback is not body prose',
   );
   assert.ok(!/\s\s/.test(text), 'the text is double spaced, so a line break in the file reads as one in a result');
 });

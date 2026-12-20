@@ -10,8 +10,9 @@
 // `dist/about/index.html` and `dist/contact/index.html`, rendered by `renderAboutPage` and
 // `renderContactPage` from the two content files that are the site rather than the work;
 // `dist/404.html`, rendered by `renderNotFound`, one file at the root because that is the name a static
-// host serves for a miss; `dist/images/`, copied from `content/images/`, because a figure whose `src`
-// names a file the site does not serve is a picture that 404s; `dist/styles.css`, copied from
+// host serves for a miss; `dist/images/` and `dist/video/`, copied from `content/images/` and
+// `content/video/`, because a figure or a video whose `src` names a file the site does not serve is
+// media that 404s; `dist/styles.css`, copied from
 // `src/styles.css`, because every page links it through `url()` and a link to a file the build did not
 // write is a page dressed by nothing; `dist/query.js`, copied from `src/query.js`, because the Articles
 // index is the one page that loads the one script and a script a page links and the build never wrote is
@@ -41,6 +42,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseFrontMatter } from './frontmatter.js';
 import { ORIGIN, feed, robots, sitemap } from './publish.js';
 import {
+  IMAGE_TYPES,
+  VIDEO_TYPES,
   renderAboutPage,
   renderContactPage,
   renderArticlePage,
@@ -64,13 +67,19 @@ const ARTICLES = 'articles';
 /** The directory a page's `images.N.path` names, copied out with the pages so the figures resolve. */
 const IMAGES = 'images';
 
+/** The directory a body video's `src` names, copied out beside the pictures so the media resolves. */
+const VIDEO = 'video';
+
 /**
  * What a picture may be, and the most one may weigh: the extension set and the byte ceiling
  * `docs/authoring.md` states, in one place so the page and the check cannot disagree. A 2400-pixel
  * screenshot shown at 640 is bytes a reader pays for and never sees, and a ceiling a command refuses
  * on is a limit rather than a wish - `test/docs.test.js` reads these numbers out of the two pages.
  */
-export const IMAGE_POLICY = { types: ['.webp', '.avif', '.png', '.jpeg', '.jpg'], bytes: 409600 };
+export const IMAGE_POLICY = { types: IMAGE_TYPES, bytes: 409600 };
+
+/** The video half of the media policy in `docs/plan.md` section 8 and `docs/authoring.md`. */
+export const VIDEO_POLICY = { types: VIDEO_TYPES, bytes: 409600 };
 
 /** Section 5's third route: one page rather than a directory of work, and a file the build requires. */
 const ABOUT = 'about.md';
@@ -245,6 +254,7 @@ export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/
   // The pictures, checked before the first file is written: a page the renderer refused never reached
   // disk, and a picture the policy refused must not either, or `dist/` is half a site that looks built.
   checkImages(contentRoot);
+  checkVideos(contentRoot);
 
   for (const { out, text } of rendered) {
     mkdirSync(dirname(out), { recursive: true });
@@ -253,6 +263,7 @@ export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/
   return [
     ...rendered.map(({ out }) => slash(out)),
     ...copyImages(contentRoot, outRoot),
+    ...copyVideos(contentRoot, outRoot),
     ...copyStylesheet(outRoot),
     ...copyScript(outRoot),
   ];
@@ -318,6 +329,32 @@ function checkImages(contentRoot) {
 }
 
 /**
+ * The videos the tree carries, checked against {@link VIDEO_POLICY} before a page is written: a file
+ * whose extension is not `mp4` or `webm`, or one over the 400 KiB ceiling, stops the build with the
+ * path and the number rather than reaching `dist/` for a reader to download.
+ */
+function checkVideos(contentRoot) {
+  const from = join(contentRoot, VIDEO);
+  if (!existsSync(from)) return;
+  for (const entry of readdirSync(from, { recursive: true }).sort()) {
+    const source = join(from, entry);
+    const stats = statSync(source);
+    if (!stats.isFile()) continue;
+    const extension = extname(source).toLowerCase();
+    if (!VIDEO_POLICY.types.includes(extension)) {
+      throw new BuildError(
+        `${slash(source)}: is not a video the policy allows (${VIDEO_POLICY.types.join(', ')}), and the build copies every file in ${slash(from)}/`,
+      );
+    }
+    if (stats.size > VIDEO_POLICY.bytes) {
+      throw new BuildError(
+        `${slash(source)}: weighs ${stats.size} bytes, and a video over ${VIDEO_POLICY.bytes} (400 KiB) stops the build rather than shipping bytes nobody sees`,
+      );
+    }
+  }
+}
+
+/**
  * `content/images/` into `dist/images/`: the files a page's `images.N.path` names, in the order a
  * listing reads them, and nothing at all when the tree has no pictures. It runs after the pages are
  * written, because the pages are the refusal this build is answerable for and a missing picture is
@@ -327,6 +364,26 @@ function copyImages(contentRoot, outRoot) {
   const from = join(contentRoot, IMAGES);
   if (!existsSync(from)) return [];
   const to = join(outRoot, IMAGES);
+  const copied = [];
+  for (const entry of readdirSync(from, { recursive: true }).sort()) {
+    const source = join(from, entry);
+    if (!statSync(source).isFile()) continue;
+    const out = join(to, entry);
+    mkdirSync(dirname(out), { recursive: true });
+    copyFileSync(source, out);
+    copied.push(slash(out));
+  }
+  return copied;
+}
+
+/**
+ * `content/video/` into `dist/video/`: the files a body `<video controls>` names, in the order a
+ * listing reads them, and nothing at all when the tree has no video.
+ */
+function copyVideos(contentRoot, outRoot) {
+  const from = join(contentRoot, VIDEO);
+  if (!existsSync(from)) return [];
+  const to = join(outRoot, VIDEO);
   const copied = [];
   for (const entry of readdirSync(from, { recursive: true }).sort()) {
     const source = join(from, entry);

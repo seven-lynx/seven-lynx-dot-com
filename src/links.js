@@ -3,9 +3,9 @@
 // the routing, the search index and the sitemap - a module in `src/` with a `node:test` suite beside it -
 // and section 15's "check links regularly" is `04-publishing/03`'s, which is the step that owed this file.
 //
-// What it reads, and why each one is a link. An `href` is a link a reader can follow, a `src` is a file a
-// browser fetches, and the Articles index's `data-index` is the path `src/query.js` fetches the search index
-// from: three attributes, one question - does the tree hold what the page names. The attributes are read
+// What it reads, and why each one is a link. An `href` is a link a reader can follow, a `src` and a `poster`
+// are files a browser fetches, and the Articles index's `data-index` is the path `src/query.js` fetches the
+// search index from: four attributes, one question - does the tree hold what the page names. The attributes are read
 // with a pattern over the page rather than with a parser, because `src/render.js` writes one attribute per
 // line and never an entity in a path, and because a second reader of HTML would be a second answer to what
 // a page says. `test/links.test.js` reads the very pages the renderer wrote, so the pattern is not belief.
@@ -48,8 +48,8 @@ const SITEMAP = 'sitemap.xml';
 const FEED = 'feed.xml';
 const ROBOTS = 'robots.txt';
 
-/** The three attributes a browser follows something through, as `src/render.js` prints them. */
-const ATTRIBUTES = /\s(href|src|data-index)="([^"]*)"/g;
+/** The four attributes a browser follows something through, as `src/render.js` prints them. */
+const ATTRIBUTES = /\s(href|src|poster|data-index)="([^"]*)"/g;
 
 /** A value that is somebody else's address: a scheme, or a host with no path in front of it. */
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i;

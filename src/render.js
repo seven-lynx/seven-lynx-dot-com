@@ -110,6 +110,15 @@ export function list(page, key, what) {
 const ROOT = '/';
 
 /**
+ * The extensions the media policy allows, mirrored by `src/build.js`'s `IMAGE_POLICY` and
+ * `VIDEO_POLICY`: the renderer refuses a body that names anything else before the build ever sees
+ * the file, and the build refuses a file in `content/images/` or `content/video/` the policy does
+ * not allow.
+ */
+export const IMAGE_TYPES = ['.webp', '.avif', '.png', '.jpeg', '.jpg'];
+export const VIDEO_TYPES = ['.mp4', '.webm'];
+
+/**
  * The four links every page prints, in the order section 5 sets them - the reading order is the tab
  * order. One table, so the navigation and anything else that names a route cannot drift apart.
  */
@@ -617,15 +626,127 @@ function anchor(text) {
 }
 
 /**
+ * A body media path as the file it names, or why it is not one: `external` for anything with a scheme
+ * or a host, `path` for an empty value or one that climbs, and `''` for a relative path under the
+ * content directory. Leading `/` and `./` are folded away; a query or fragment is dropped because a
+ * body cannot name a file through one.
+ */
+function mediaPath(value) {
+  const raw = String(value ?? '').trim();
+  if (raw === '') return { path: '', why: 'path' };
+  if (/^[a-z][a-z0-9+.-]*:/i.test(raw) || raw.startsWith('//')) return { path: '', why: 'external' };
+  const bare = raw.split('#')[0].split('?')[0];
+  const clean = bare.replace(/^\.\//, '').replace(/^\/+/, '');
+  if (
+    clean === '' ||
+    clean.split('/').some((part) => part === '' || part === '.' || part === '..' || part.includes('\\'))
+  ) {
+    return { path: '', why: 'path' };
+  }
+  return { path: clean, why: '' };
+}
+
+/** The lowercase extension of a media path, or `''` when it has none. */
+function extensionOf(path) {
+  const name = String(path).slice(String(path).lastIndexOf('/') + 1);
+  const dot = name.lastIndexOf('.');
+  return dot === -1 ? '' : name.slice(dot).toLowerCase();
+}
+
+/** The attributes of one raw HTML tag as a lowercased map, booleans becoming the empty string. */
+function attributesOf(text) {
+  const found = new Map();
+  const pattern = /([a-zA-Z_:][-a-zA-Z0-9_:.]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+  for (const match of String(text).matchAll(pattern)) {
+    found.set(match[1].toLowerCase(), match[2] ?? match[3] ?? match[4] ?? '');
+  }
+  return found;
+}
+
+/** One attribute replaced in a raw HTML tag, or added before its closing bracket. */
+function setAttribute(tag, name, value) {
+  const escaped = escapeHtml(value);
+  const pattern = new RegExp(`(\\s${name}\\s*=\\s*)("[^"]*"|'[^']*'|[^\\s"'>]+)`, 'i');
+  if (pattern.test(tag)) return tag.replace(pattern, (_, lead) => `${lead}"${escaped}"`);
+  return tag.replace(/\s*(\/?>)$/, (_, close) => ` ${name}="${escaped}"${close}`);
+}
+
+/**
+ * One `<video controls>` opening tag rewritten to this site's paths: its `src` names a file under
+ * `content/video/` in one of the policy's formats, its `poster` names a file under `content/images/`,
+ * and it carries alt text as `alt` or `aria-label`; an external video is a link in the body, not an
+ * embed, so a scheme or host is refused in the file's own words.
+ */
+function renderVideoTag(tag, page, base) {
+  const inside = tag.replace(/^<video\b/i, '').replace(/\/?>$/, '');
+  const attributes = attributesOf(inside);
+  if (!attributes.has('controls')) {
+    throw new RenderError(
+      `${page.file}: a body <video> carries no controls attribute, and a video without controls is one a keyboard cannot pause or mute`,
+    );
+  }
+  const src = attributes.get('src') ?? '';
+  const source = mediaPath(src);
+  if (source.why === 'external') {
+    throw new RenderError(
+      `${page.file}: body video "${src}" is externally hosted, and an external video is a link in the body rather than an embed`,
+    );
+  }
+  if (source.why !== '' || !source.path.startsWith('video/')) {
+    throw new RenderError(
+      `${page.file}: body video "${src}" does not name a file under content/video/, and url() moves that file under --base`,
+    );
+  }
+  const sourceExtension = extensionOf(source.path);
+  if (!VIDEO_TYPES.includes(sourceExtension)) {
+    throw new RenderError(
+      `${page.file}: body video "${src}" is not a video the policy allows (${VIDEO_TYPES.join(', ')})`,
+    );
+  }
+  const poster = attributes.get('poster') ?? '';
+  const image = mediaPath(poster);
+  if (image.why === 'external') {
+    throw new RenderError(
+      `${page.file}: body video poster "${poster}" is externally hosted, and a poster names a file under content/images/`,
+    );
+  }
+  if (image.why !== '' || !image.path.startsWith('images/')) {
+    throw new RenderError(
+      `${page.file}: body video "${src}" carries no poster under content/images/, and a poster is a picture the image policy holds`,
+    );
+  }
+  if (!IMAGE_TYPES.includes(extensionOf(image.path))) {
+    throw new RenderError(
+      `${page.file}: body video poster "${poster}" is not a picture the policy allows (${IMAGE_TYPES.join(', ')})`,
+    );
+  }
+  const alt = String(attributes.get('alt') ?? attributes.get('aria-label') ?? '').trim();
+  if (alt === '') {
+    throw new RenderError(
+      `${page.file}: body video "${src}" carries no alt text, and a video with no description is one a screen reader reads as "video"`,
+    );
+  }
+  let rendered = setAttribute(tag, 'src', url(source.path, base));
+  rendered = setAttribute(rendered, 'poster', url(image.path, base));
+  if (!attributes.has('aria-label')) rendered = setAttribute(rendered, 'aria-label', alt);
+  return rendered;
+}
+
+/**
  * The body a page wrote, rendered once: the HTML printed under the page's header, and the `##` sections
  * a contents list names. `marked` emits no `id` on a heading and a contents list is a list of links, so
  * the `id` is added here - in the same pass that collects the list, because two passes are two chances
  * to disagree about what a section is called. A heading whose words repeat takes a suffix: an anchor
  * that names two sections names neither, and a link is only as good as the one place it lands.
  */
-function renderBody(page) {
+function renderBody(page, { base = ROOT } = {}) {
   const seen = new Map();
   const sections = [];
+  let failure = null;
+  const refuse = (error) => {
+    if (failure === null) failure = error;
+    return '';
+  };
   const renderer = {
     heading({ tokens, depth, text }) {
       const base = anchor(text) || 'section';
@@ -636,8 +757,56 @@ function renderBody(page) {
       if (depth === 2) sections.push({ id, label });
       return `<h${depth} id="${id}">${label}</h${depth}>\n`;
     },
+    image({ href, title, text }) {
+      try {
+        const found = mediaPath(href);
+        if (found.why === 'external') {
+          throw new RenderError(
+            `${page.file}: body image "${href}" is externally hosted, and an image names a file under content/images/ instead`,
+          );
+        }
+        if (found.why !== '' || !found.path.startsWith('images/')) {
+          throw new RenderError(
+            `${page.file}: body image "${href ?? ''}" does not name a file under content/images/, and url() moves that file under --base`,
+          );
+        }
+        const extension = extensionOf(found.path);
+        if (!IMAGE_TYPES.includes(extension)) {
+          throw new RenderError(
+            `${page.file}: body image "${href}" is not a picture the policy allows (${IMAGE_TYPES.join(', ')})`,
+          );
+        }
+        const alt = String(text ?? '').trim();
+        if (alt === '') {
+          throw new RenderError(
+            `${page.file}: body image "${href}" carries no alt text, and a picture with no description is one a screen reader reads as "image"`,
+          );
+        }
+        const attributes = [
+          `src="${escapeHtml(url(found.path, base))}"`,
+          `alt="${escapeHtml(alt)}"`,
+        ];
+        if (typeof title === 'string' && title !== '') attributes.push(`title="${escapeHtml(title)}"`);
+        attributes.push('loading="lazy"', 'decoding="async"');
+        return `<img ${attributes.join(' ')}>`;
+      } catch (error) {
+        if (error instanceof RenderError) return refuse(error);
+        throw error;
+      }
+    },
+    html(token) {
+      const raw = String(token.text ?? '');
+      if (!/<video\b/i.test(raw)) return raw;
+      try {
+        return raw.replace(/<video\b[^>]*>/gi, (tag) => renderVideoTag(tag, page, base));
+      } catch (error) {
+        if (error instanceof RenderError) return refuse(error);
+        throw error;
+      }
+    },
   };
   const html = new Marked({ renderer }).parse(String(page.body ?? '')).trim();
+  if (failure !== null) throw failure;
   return { html, sections };
 }
 
@@ -889,7 +1058,7 @@ export function renderProjectPage(project, { site, base = ROOT, projects = [], a
   const tags = list(project, 'tags', 'the page lists the tags it is found by');
   const siteTitle = word(site, 'title', 'no page title can carry the site name');
 
-  const { html: rendered } = renderBody(project);
+  const { html: rendered } = renderBody(project, { base });
   const figures = renderImageFigure(project, { base });
   const actions = linkActions(project, base);
   const article = [
@@ -1155,7 +1324,7 @@ export function renderArticlePage(article, { site, base = ROOT, projects = [], a
   }
   const siteTitle = word(site, 'title', 'no page title can carry the site name');
 
-  const { html, sections } = renderBody(article);
+  const { html, sections } = renderBody(article, { base });
   if (contents === 'true' && sections.length < 2) {
     throw new RenderError(
       `${article.file}: says \`table_of_contents: "true"\` and carries ${sections.length} \`##\` heading${sections.length === 1 ? '' : 's'}, and a contents list of one entry is not a list - add a section or set it to "false"`,
@@ -1225,7 +1394,7 @@ export function renderAboutPage(about, { site, base = ROOT, origin = '' } = {}) 
   const title = word(about, 'title', 'the page has no name to print at its top');
   const summary = word(about, 'summary', 'the page states no introduction');
   const siteTitle = word(site, 'title', 'no page title can carry the site name');
-  const { html } = renderBody(about);
+  const { html } = renderBody(about, { base });
 
   const article = [
     '<article class="about">',
@@ -1283,7 +1452,7 @@ export function renderContactPage(contact, { site, base = ROOT, origin = '' } = 
       `${contact.file}: carries no \`links.email:\` and no \`links.github:\`, and a contact page with no way to reach anyone is a page a reader cannot act on`,
     );
   }
-  const { html } = renderBody(contact);
+  const { html } = renderBody(contact, { base });
 
   const article = [
     '<article class="contact">',

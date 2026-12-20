@@ -19,7 +19,7 @@ import { dirname, join, sep } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { IMAGE_POLICY, buildSite, main, parseArgs } from '../src/build.js';
+import { IMAGE_POLICY, VIDEO_POLICY, buildSite, main, parseArgs } from '../src/build.js';
 
 /** The build as a person runs it, so the spawn below is the documented command and not a copy of it. */
 const BUILD = fileURLToPath(new URL('../src/build.js', import.meta.url));
@@ -360,6 +360,123 @@ test('a picture over the ceiling is refused, and one exactly at it is copied', (
     written.includes(slash(join(fit, 'dist', 'images', 'hero.png'))),
     'a picture exactly at the ceiling was refused, and the ceiling is the most a file may weigh rather than the least it may not',
   );
+});
+
+test('the videos under content/video are copied into dist/video, and a tree without them writes none', (t) => {
+  const root = site({ 'content/video/clip.mp4': 'a video, as far as the build cares\n' });
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  const contentRoot = join(root, 'content');
+  const outRoot = join(root, 'dist');
+  const written = buildSite({ contentRoot, outRoot });
+  const video = slash(join(outRoot, 'video', 'clip.mp4'));
+
+  assert.ok(
+    written.includes(video),
+    'the video a page names is not reported as written, so the media element is a 404',
+  );
+  assert.equal(
+    readFileSync(join(outRoot, 'video', 'clip.mp4'), 'utf8'),
+    'a video, as far as the build cares\n',
+    'the copy is not the file the tree carries',
+  );
+
+  const bare = site();
+  t.after(() => rmSync(bare, { recursive: true, force: true }));
+  const plain = buildSite({ contentRoot: join(bare, 'content'), outRoot: join(bare, 'dist') });
+  assert.ok(
+    !plain.some((file) => file.includes('video/')),
+    'a tree with no content/video/ reported a video it did not write',
+  );
+});
+
+test('a video of a format the policy does not name is refused before anything is written', (t) => {
+  const root = site({ 'content/video/clip.ogg': 'a video, as far as the build cares\n' });
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  const contentRoot = join(root, 'content');
+  const outRoot = join(root, 'dist');
+  assert.throws(
+    () => buildSite({ contentRoot, outRoot }),
+    {
+      name: 'BuildError',
+      message: `${slash(join(contentRoot, 'video', 'clip.ogg'))}: is not a video the policy allows (${VIDEO_POLICY.types.join(', ')}), and the build copies every file in ${slash(join(contentRoot, 'video'))}/`,
+    },
+    'an ogg video was copied into dist/video/ and the build said it worked',
+  );
+  assert.ok(!existsSync(join(outRoot, 'index.html')), 'a build that refused a video had already written a page');
+});
+
+test('a video over the ceiling is refused, and one exactly at it is copied', (t) => {
+  const over = site({ 'content/video/clip.mp4': 'a'.repeat(VIDEO_POLICY.bytes + 1) });
+  t.after(() => rmSync(over, { recursive: true, force: true }));
+
+  const contentRoot = join(over, 'content');
+  const outRoot = join(over, 'dist');
+  assert.throws(
+    () => buildSite({ contentRoot, outRoot }),
+    {
+      name: 'BuildError',
+      message: `${slash(join(contentRoot, 'video', 'clip.mp4'))}: weighs ${VIDEO_POLICY.bytes + 1} bytes, and a video over ${VIDEO_POLICY.bytes} (400 KiB) stops the build rather than shipping bytes nobody sees`,
+    },
+    'a video over the ceiling shipped, so the ceiling is a sentence in a doc rather than a check',
+  );
+  assert.ok(!existsSync(join(outRoot, 'index.html')), 'a build that refused a video had already written a page');
+
+  const fit = site({ 'content/video/clip.webm': 'a'.repeat(VIDEO_POLICY.bytes) });
+  t.after(() => rmSync(fit, { recursive: true, force: true }));
+  const written = buildSite({ contentRoot: join(fit, 'content'), outRoot: join(fit, 'dist') });
+  assert.ok(
+    written.includes(slash(join(fit, 'dist', 'video', 'clip.webm'))),
+    'a video exactly at the ceiling was refused, and the ceiling is the most a file may weigh rather than the least it may not',
+  );
+});
+
+test('an article body image and video build under the base, and the media they name is copied', (t) => {
+  const body = [
+    '## Overview',
+    '',
+    'Words.',
+    '',
+    '![The loop, drawn](images/diagram.webp)',
+    '',
+    '<video controls src="video/clip.mp4" poster="images/poster.webp" alt="The dog walking."></video>',
+  ].join('\n');
+  const root = site({
+    'content/images/diagram.webp': 'diagram bytes\n',
+    'content/images/poster.webp': 'poster bytes\n',
+    'content/video/clip.mp4': 'video bytes\n',
+    'content/articles/media.md': page(
+      [
+        ['title', '"Media article"'],
+        ['slug', '"media"'],
+        ['summary', '"One sentence about media."'],
+        ['published', '"2026-12-04"'],
+        ['featured', '"false"'],
+        ['tags', '[media]'],
+        ['reading_time', '"2"'],
+        ['table_of_contents', '"false"'],
+      ],
+      body,
+    ),
+  });
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  const contentRoot = join(root, 'content');
+  const outRoot = join(root, 'dist');
+  buildSite({ contentRoot, outRoot, base: '/seven-lynx-dot-com/' });
+  const html = readFileSync(join(outRoot, 'articles', 'media', 'index.html'), 'utf8');
+  assert.ok(
+    html.includes('<img src="/seven-lynx-dot-com/images/diagram.webp" alt="The loop, drawn" loading="lazy" decoding="async">'),
+    'the body image in the built article did not move under --base',
+  );
+  assert.ok(
+    html.includes('src="/seven-lynx-dot-com/video/clip.mp4"')
+      && html.includes('poster="/seven-lynx-dot-com/images/poster.webp"'),
+    'the body video in the built article did not move its src and poster under --base',
+  );
+  assert.ok(existsSync(join(outRoot, 'video', 'clip.mp4')), 'the page names a video the build did not copy');
+  assert.ok(existsSync(join(outRoot, 'images', 'poster.webp')), 'the page names a poster the build did not copy');
 });
 
 test('a tree with nothing featured is refused before anything is written', (t) => {

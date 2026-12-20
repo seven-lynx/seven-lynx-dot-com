@@ -85,7 +85,11 @@ function tree() {
         ['reading_time', '"4"'],
         ['table_of_contents', '"true"'],
       ],
-      ARTICLE_BODY.join('\n\n'),
+      [
+        ...ARTICLE_BODY,
+        '![A preview diagram](images/preview.png)',
+        '<video controls src="video/clip.mp4" poster="images/preview.png" aria-label="A short clip."></video>',
+      ].join('\n\n'),
     ),
   };
   for (const [name, text] of Object.entries(files)) {
@@ -95,6 +99,8 @@ function tree() {
   }
   mkdirSync(join(content, 'images'), { recursive: true });
   writeFileSync(join(content, 'images', 'preview.png'), Buffer.from('not really a png, and never decoded here'));
+  mkdirSync(join(content, 'video'), { recursive: true });
+  writeFileSync(join(content, 'video', 'clip.mp4'), Buffer.from('not really an mp4, and never decoded here'));
   return root;
 }
 
@@ -216,6 +222,21 @@ test('the search index a page fetches with data-index is a link like any other',
   assert.deepEqual(found.map(({ href, why }) => ({ href, why })), [{ href: '/search-index.json', why: REASONS.missing }]);
 });
 
+test('a video src or poster the build did not copy is a link that names nothing', (t) => {
+  const out = broken(t, {
+    'index.html': '<!doctype html>\n<video controls src="/video/missing.mp4" poster="/images/missing.webp"></video>\n',
+  });
+  const { broken: found } = checkLinks({ root: out });
+  assert.deepEqual(
+    found.map(({ href, why }) => ({ href, why })),
+    [
+      { href: '/video/missing.mp4', why: REASONS.missing },
+      { href: '/images/missing.webp', why: REASONS.missing },
+    ],
+    `the video attributes a browser fetches were reported as ${JSON.stringify(found)}`,
+  );
+});
+
 test('a tree that is not there, or holds no page, is refused rather than reported clean', (t) => {
   const empty = broken(t, { 'styles.css': 'body { color: white; }' });
   assert.throws(() => checkLinks({ root: join(empty, 'dist') }), LinkError);
@@ -249,15 +270,23 @@ test('locate resolves a path, a route, a fragment and an origin, and refuses the
   assert.deepEqual(locate('/%2e%2e/package.json'), { refused: REASONS.path });
 });
 
-test('attributesIn reads the three attributes a browser follows, and nothing else', () => {
+test('attributesIn reads the four attributes a browser follows, and nothing else', () => {
   const html = [
     '<link rel="canonical" href="/work/">',
     '<img src="/images/preview.png" alt="A window.">',
+    '<video controls src="/video/clip.mp4" poster="/images/poster.webp"></video>',
     '<div data-search data-index="/search-index.json"></div>',
     '<a data-href="/not-a-link/">Two attributes that are not one</a>',
     '<a href="/x/?a=1&amp;b=2">Query</a>',
   ].join('\n');
-  assert.deepEqual(attributesIn(html), ['/work/', '/images/preview.png', '/search-index.json', '/x/?a=1&b=2']);
+  assert.deepEqual(attributesIn(html), [
+    '/work/',
+    '/images/preview.png',
+    '/video/clip.mp4',
+    '/images/poster.webp',
+    '/search-index.json',
+    '/x/?a=1&b=2',
+  ]);
 });
 
 test('parseArgs takes the three flags, in both spellings, and refuses one it does not have', () => {
