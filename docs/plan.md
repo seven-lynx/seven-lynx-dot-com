@@ -1084,6 +1084,12 @@ behind it rather than a rule a command can keep.
 - Name the redesign slice in the roadmap, so four steps and 1,035 inserted lines have a home a reader can see
 - Fold the two systems into one, so section 9 states the sheet it describes rather than amending itself
 
+### Phase 11: Articles
+
+- Let an article carry media, so the plan and the authoring page state the body elements section 8 promises
+- Rename the content type to Articles, so the route, the directory and the page's own word agree
+- Render article media through `url()`, so a picture and a video survive `--base` like every other link
+
 ## 17. Launch checklist
 
 - [x] Home page clearly explains what the portfolio contains - `src/render.js` writes the site's name, its pitch, the selected work and the selected articles as one page, and `test/pages.test.js` holds each of those parts on `dist/index.html`.
