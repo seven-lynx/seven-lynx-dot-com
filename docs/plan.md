@@ -1054,6 +1054,11 @@ behind it rather than a rule a command can keep.
 - Lift the floor to twelve, so the library cannot lose six pages without a red suite
 - Push `main`, so the six pages answer at the addresses their navigation links
 
+### Phase 10: Night Signal
+
+- Name the redesign slice in the roadmap, so four steps and 1,035 inserted lines have a home a reader can see
+- Fold the two systems into one, so section 9 states the sheet it describes rather than amending itself
+
 ## 17. Launch checklist
 
 - [x] Home page clearly explains what the portfolio contains - `src/render.js` writes the site's name, its pitch, the selected work and the selected guides as one page, and `test/pages.test.js` holds each of those parts on `dist/index.html`.
