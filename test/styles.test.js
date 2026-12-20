@@ -276,6 +276,42 @@ test('the plan names the Night Signal tokens', () => {
   }
 });
 
+test('Night Signal declares its tokens, display stack, clamp type and card corner', () => {
+  const root = rootBlock();
+  for (const name of REDESIGN_TOKENS) {
+    assert.ok(
+      root.includes(`${name}:`),
+      `src/styles.css never declares \`${name}\`, so the design system's new token has no value`,
+    );
+  }
+  assert.match(
+    root,
+    /--font-display:\s*ui-sans-serif,\s*system-ui, 'Segoe UI', Roboto,/,
+    'the display stack is not the technical sans stack Night Signal names',
+  );
+  assert.match(root, /--text-display:\s*clamp\(/, 'the hero has no clamp `--text-display` token');
+  assert.match(root, /--text-title:\s*clamp\(/, 'a page h1 has no clamp `--text-title` token');
+  assert.match(root, /--radius-card:\s*2px;/, 'cards do not carry the 2px corner language');
+});
+
+test('the background field is two fixed pointer-transparent radial layers', () => {
+  const shared = /body::before,\s*body::after\s*\{([^}]*)\}/.exec(SHEET)?.[1] ?? '';
+  assert.match(shared, /position:\s*fixed/, 'the background layers scroll with the page instead of staying behind the viewport');
+  assert.match(shared, /inset:\s*0/, 'the background layers do not cover the viewport');
+  assert.match(shared, /pointer-events:\s*none/, 'a background layer can take a pointer event, so it is an invisible control');
+  const before = /\nbody::before\s*\{\s*background-image:([^}]*)\}/.exec(SHEET)?.[1] ?? '';
+  const after = /\nbody::after\s*\{\s*background-image:([^}]*)\}/.exec(SHEET)?.[1] ?? '';
+  assert.match(before, /radial-gradient\(/, 'the first background layer is not a radial grid');
+  assert.match(before, /mask-image:/, 'the radial grid does not fade toward the edges');
+  assert.match(after, /radial-gradient\(/, 'the second background layer is not the radial glow behind the hero');
+});
+
+test('cards take the 2px corner language and no card surface carries a gradient', () => {
+  const card = /\.project-card,\s*\.guide-card\s*\{([^}]*)\}/.exec(SHEET)?.[1] ?? '';
+  assert.match(card, /border-radius:\s*var\(--radius-card\)/, 'a project or guide card does not take the 2px corner');
+  assert.ok(!/gradient/.test(card), 'a card surface carries a gradient, and section 9 keeps cards flat');
+});
+
 test('a rule uses a token and never a shade of its own', () => {
   const rest = SHEET.split(rootBlock()).join('');
   const shades = [...rest.matchAll(/#[0-9a-fA-F]{3,8}/g)].map((match) => match[0]);
