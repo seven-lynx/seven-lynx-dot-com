@@ -281,10 +281,11 @@ test('the navigation says which page a reader is on, and which section they are 
 // token nudged in `src/styles.css` is measured again instead of believed, and the WCAG numbers - 4.5 for
 // body text, 3 for a large one or a boundary - are the whole of the rule.
 //
-// The sheet's motion is one transition and one hover state, all of it inside
-// `@media (prefers-reduced-motion: no-preference)`. That guard is why a reader who asked for less motion
-// gets a page with none, so what is proved is that nothing escapes it, that nothing animates at all, and
-// that no transition outlives a fifth of a second.
+// The sheet's motion is a budget, not an absence: one-shot reveals and hover/focus transforms only,
+// every transition, animation and keyframe inside the one `@media (prefers-reduced-motion: no-preference)`
+// guard, a `prefers-reduced-motion: reduce` override that disables `@view-transition` once the header
+// carries it, and no infinite animation. That guard is why a reader who asked for less motion gets a
+// page without the motion, so what is proved is that nothing escapes it and that nothing runs forever.
 
 /** The sheet, read once, because every check below is a fact about this file rather than about a page. */
 const SHEET = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
@@ -371,58 +372,120 @@ test('the one boundary that carries a control is the token that clears the ratio
   );
 });
 
-/** The one `@media (prefers-reduced-motion: ...)` block: what it queries, the text inside it, and the rest. */
-function guard() {
+/** Every `@media (prefers-reduced-motion: ...)` block: its query, the text inside its braces, and the
+ * span it covers, so the rules outside every guard can be read on their own. */
+function motionBlocks() {
+  const blocks = [];
   const opener = '\n@media (prefers-reduced-motion';
-  const at = SHEET.indexOf(opener);
-  assert.notEqual(
-    at,
-    -1,
-    'src/styles.css owns no `prefers-reduced-motion` block, so a reader who asked for less motion gets all of it',
-  );
-  const open = SHEET.indexOf('{', at);
+  let at = SHEET.indexOf(opener);
+  while (at !== -1) {
+    const open = SHEET.indexOf('{', at);
+    let depth = 0;
+    let index = open;
+    for (; index < SHEET.length; index += 1) {
+      if (SHEET[index] === '{') depth += 1;
+      else if (SHEET[index] === '}') {
+        depth -= 1;
+        if (depth === 0) break;
+      }
+    }
+    blocks.push({
+      query: SHEET.slice(at, open),
+      body: SHEET.slice(open + 1, index),
+      start: at,
+      end: index + 1,
+    });
+    at = SHEET.indexOf(opener, index);
+  }
+  return blocks;
+}
+
+/** The sheet with every reduced-motion block cut out, so whatever is left is unguarded motion. */
+function withoutGuards() {
+  let text = SHEET;
+  for (const block of [...motionBlocks()].sort((left, right) => right.start - left.start)) {
+    text = text.slice(0, block.start) + text.slice(block.end);
+  }
+  return text;
+}
+
+/** The sheet without its comments: a motion word in a comment is prose, not a rule. */
+function code(text) {
+  return text.replace(/\/\*[\s\S]*?\*\//g, '');
+}
+
+/** The milliseconds a CSS duration token names. */
+function milliseconds(token) {
+  return token.endsWith('ms') ? Number(token.slice(0, -2)) : Number(token.slice(0, -1)) * 1000;
+}
+
+/** The text inside one `@keyframes` block, from its opening brace to its matching close. */
+function keyframeBody(text, at) {
+  const open = text.indexOf('{', at);
   let depth = 0;
   let index = open;
-  for (; index < SHEET.length; index += 1) {
-    if (SHEET[index] === '{') depth += 1;
-    else if (SHEET[index] === '}') {
+  for (; index < text.length; index += 1) {
+    if (text[index] === '{') depth += 1;
+    else if (text[index] === '}') {
       depth -= 1;
       if (depth === 0) break;
     }
   }
-  return {
-    query: SHEET.slice(at, open),
-    body: SHEET.slice(open + 1, index),
-    rest: SHEET.slice(0, at) + SHEET.slice(index + 1),
-  };
+  return text.slice(open + 1, index);
 }
 
-test('no motion rule escapes the reduced-motion guard, and nothing animates at all', () => {
-  const { query, rest } = guard();
-  assert.match(
-    query,
-    /no-preference/,
-    'the one motion block is not the `no-preference` guard, so a reader who asked for less motion is not asked',
+test('no motion escapes the reduced-motion guard, and the reduce override disables view transitions', () => {
+  const blocks = motionBlocks();
+  const guards = blocks.filter(({ query }) => /no-preference/.test(query));
+  const reduces = blocks.filter(({ query }) => /\breduce\b/.test(query));
+  assert.equal(
+    guards.length,
+    1,
+    'src/styles.css owns no `no-preference` motion guard, or more than one, so a reader who asked for less motion is not asked',
   );
-  const second = SHEET.indexOf('\n@media (prefers-reduced-motion', SHEET.indexOf('\n@media (prefers-reduced-motion') + 1);
-  assert.equal(second, -1, 'the sheet owns more than one reduced-motion block, and two answers to one question is one guard too many');
+  assert.ok(
+    reduces.length <= 1,
+    'the sheet owns more than one `prefers-reduced-motion: reduce` block, and two answers to one question is one guard too many',
+  );
+  const rest = code(withoutGuards());
   for (const motion of ['transition:', 'animation:', '@keyframes']) {
     assert.ok(
       !rest.includes(motion),
       `\`${motion}\` is written outside the reduced-motion guard, so it runs for a reader who asked for none`,
     );
   }
-  assert.ok(
-    !/\banimation\s*[:-]/.test(SHEET),
-    'the sheet animates something, and section 9 allows one transition and one hover state',
-  );
+  for (const { body } of blocks) {
+    assert.ok(
+      !/\binfinite\b/.test(code(body)),
+      'a motion block writes an infinite animation, and the motion budget is one-shot only',
+    );
+  }
+  if (reduces.length === 1) {
+    assert.match(
+      reduces[0].body,
+      /@view-transition\s*\{[^}]*navigation:\s*none/,
+      'the reduce block never disables `@view-transition` navigation, so a reader who asked for less motion still gets a cross-document transition',
+    );
+  }
 });
 
-test('every transition is short, and moves only what the sheet names', () => {
-  const MOVES = ['color', 'background-color', 'border-color', 'transform', 'opacity', 'box-shadow'];
-  const declared = [...guard().body.matchAll(/transition:([^;]+);/g)].map((match) => match[1].trim());
-  assert.ok(declared.length > 0, 'the guard declares no transition, so the block that earns no motion is empty');
-  for (const value of declared) {
+test('every transition and animation stays in the budget, one-shot and finite', () => {
+  const guard = motionBlocks().find(({ query }) => /no-preference/.test(query));
+  assert.notEqual(guard, undefined, 'src/styles.css has no `no-preference` motion block to read the budget from');
+  const body = code(guard.body);
+  const MOVES = [
+    'color',
+    'background-color',
+    'border-color',
+    'transform',
+    'opacity',
+    'box-shadow',
+    'clip-path',
+    'stroke-dashoffset',
+  ];
+  const transitions = [...body.matchAll(/(?:^|[;{\s])transition\s*:\s*([^;]+);/g)].map((match) => match[1].trim());
+  assert.ok(transitions.length > 0, 'the guard declares no transition, so the block that earns no motion is empty');
+  for (const value of transitions) {
     for (const part of value.split(',').map((piece) => piece.trim())) {
       const [property, ...rest] = part.split(/\s+/);
       assert.ok(
@@ -434,10 +497,58 @@ test('every transition is short, and moves only what the sheet names', () => {
         duration !== undefined,
         `\`transition: ${value}\` declares no duration, so the length of the change is a browser default nobody chose`,
       );
-      const milliseconds = duration.endsWith('ms') ? Number(duration.slice(0, -2)) : Number(duration.slice(0, -1)) * 1000;
+      const length = milliseconds(duration);
       assert.ok(
-        milliseconds <= 200,
-        `a transition runs for ${milliseconds}ms, and a change a reader has to wait for is a change that delayed the words`,
+        length <= 240,
+        `a transition runs for ${length}ms, and section 9 budgets hover and focus at 160-240ms`,
+      );
+    }
+  }
+
+  const keyframes = [...body.matchAll(/@keyframes\s+([a-z][a-z0-9-]*)\s*\{/g)];
+  const names = keyframes.map(([, name]) => name);
+  const animations = [...body.matchAll(/(?:^|[;{\s])animation\s*:\s*([^;]+);/g)].map((match) => match[1].trim());
+  for (const value of animations) {
+    const tokens = value.split(/\s+/);
+    const name = tokens.find((token) => names.includes(token));
+    assert.ok(
+      name !== undefined,
+      `\`animation: ${value}\` names no @keyframes in the guard, so the reveal has nothing to run`,
+    );
+    const duration = tokens.find((piece) => /^[\d.]+m?s$/.test(piece));
+    assert.ok(
+      duration !== undefined,
+      `\`animation: ${value}\` declares no duration, so the reveal has no length the budget can check`,
+    );
+    const length = milliseconds(duration);
+    assert.ok(
+      length <= 3000,
+      `an animation runs for ${length}ms, and section 9 budgets one-shot reveals rather than an ambient loop`,
+    );
+    assert.ok(!/\binfinite\b/.test(value), `\`animation: ${value}\` repeats forever, and the motion budget is one-shot only`);
+    const iterations = tokens.find((piece) => /^\d+$/.test(piece));
+    if (iterations !== undefined) {
+      assert.ok(
+        Number(iterations) <= 1,
+        `\`animation: ${value}\` runs ${iterations} times, and a one-shot reveal runs once`,
+      );
+    }
+  }
+  assert.ok(
+    !/animation-iteration-count\s*:\s*([2-9]|\d{2,}|infinite)/.test(body),
+    'an animation runs more than once, and section 9 holds every reveal to one shot',
+  );
+  for (const match of keyframes) {
+    const name = match[1];
+    assert.ok(
+      animations.some((value) => value.split(/\s+/).includes(name)),
+      `@keyframes ${name} is declared and never used, so it is motion nobody can see`,
+    );
+    const content = keyframeBody(body, match.index);
+    for (const declaration of content.matchAll(/([a-z-]+)\s*:\s*([^;{}]+);/g)) {
+      assert.ok(
+        MOVES.includes(declaration[1]),
+        `@keyframes ${name} moves \`${declaration[1]}\`, and section 9 allows ${MOVES.join(', ')}`,
       );
     }
   }

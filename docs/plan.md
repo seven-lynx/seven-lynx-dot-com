@@ -385,6 +385,11 @@ block would be a shape section 11's content format has not got. The stylesheet t
 
 ## 9. Visual direction
 
+The direction for the next pass is **Night Signal**: an inky, technical surface where the work is the
+signal, set on a deepened neutral ramp with one mint accent, a faint radial grid, and restrained,
+one-shot motion. Where this section and section 10 still describe the boxed system they replace, the
+Night Signal notes below are the amendment.
+
 ### Overall feel
 
 - Dark, refined, and high-contrast.
@@ -401,10 +406,10 @@ These are starting points to test, not final design constraints:
 
 ```css
 :root {
-  --color-background: #0b0e13;
-  --color-surface: #121720;
-  --color-surface-raised: #181f2a;
-  --color-border: #273140;
+  --color-background: #060a11;
+  --color-surface: #0b111a;
+  --color-surface-raised: #111a26;
+  --color-border: #1e2b3c;
 
   --color-text: #f2f5f8;
   --color-text-muted: #a6b0bf;
@@ -417,11 +422,28 @@ These are starting points to test, not final design constraints:
 }
 ```
 
+Night Signal keeps those ten names and deepens the neutral ramp above - the background is near-black
+blue, and surface, raised surface and border step up in blue-grey from it. It adds three semantic
+tokens for the new surface work: `--color-grid` (`#182538`, the faint radial grid), `--color-panel`
+(`rgba(11, 17, 26, 0.82)`, the translucent sticky header panel) and `--color-accent-glow`
+(`rgba(139, 227, 193, 0.14)`, the single slow radial glow behind the hero). The mint `#8be3c1` and
+periwinkle `#9caeff` stay the two accents. No card carries a gradient and no element wears a glowing
+border by default.
+
 Use one primary accent consistently. Reserve the secondary accent for occasional highlights, not every link or button. Check text and interactive-state contrast in the finished design.
 
 ### Typography
 
 Use a strong display style for large headings and a highly readable text face for body copy. If the site uses a monospaced face, keep it for small technical labels, code, or metadata - not paragraphs.
+
+Night Signal makes the display style technical: `--font-display` is the sans stack `ui-sans-serif,
+system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`, and the type scale gains `--text-display`
+for the hero title and `--text-title` for a page's `h1`, both clamp tokens so the words scale between
+320px and the desktop width without a breakpoint deciding their size. The body and mono faces stay as
+they are.
+
+Cards take a 2px corner (`--radius-card`) instead of the soft 12px and 20px radii of the boxed
+system, so a card reads as a technical plate rather than a rounded panel.
 
 ### Layout
 
@@ -432,12 +454,15 @@ Use a strong display style for large headings and a highly readable text face fo
 
 ### Motion and interaction
 
-Keep motion understated and functional:
+Keep motion understated and functional, inside one budget:
 
-- Small hover and focus transitions.
-- Optional subtle entrance effects that do not delay access to content.
+- One-shot reveals that settle and never repeat: the hero title translates and unclips over 500ms,
+  and the Signal Map links draw over 900ms with a 40ms stagger.
+- Small hover and focus transitions, 160-240ms, moving transforms and colour.
 - No motion required to understand a link, feature, or status.
-- Respect reduced-motion preferences.
+- Respect reduced-motion preferences: every transition, animation and keyframe sits inside
+  `@media (prefers-reduced-motion: no-preference)`, a `prefers-reduced-motion: reduce` override
+  disables `@view-transition`, and no infinite ambient animation is written.
 
 ### What is set, and what is owed
 
@@ -469,12 +494,14 @@ Three things are decided there, and they are this section's:
   the four statuses and the four types section 11 states, and no fifth, so a fifth value cannot arrive as
   an unstyled card.
 
-Motion is one transition and one hover state, and every transition in the sheet sits inside
-`@media (prefers-reduced-motion: no-preference)`: a reader who asked for less motion gets a page with none,
-and a rule that escapes the guard fails `test/styles.test.js`. What is owed, and by whom: the contrast
-ratio and the reduced-motion audit are `03-discovery/06`'s, because measuring a pair is a different
-question from declaring a token, and the skip link and the mark on the current page are
-`03-discovery/05`'s, which section 10 records.
+Motion is a budget rather than an absence: one-shot reveals and hover/focus transforms only, every
+transition, animation and keyframe inside `@media (prefers-reduced-motion: no-preference)`, a
+`prefers-reduced-motion: reduce` override that disables `@view-transition`, and no infinite ambient
+animation. Base state is fully visible, so a browser that never animates hides nothing. A rule that
+escapes the guard fails `test/styles.test.js`, and `test/a11y.test.js` refuses animation outside the
+budget. What is owed, and by whom: the contrast ratio and the reduced-motion audit are
+`03-discovery/06`'s, because measuring a pair is a different question from declaring a token, and the
+skip link and the mark on the current page are `03-discovery/05`'s, which section 10 records.
 
 ## 10. Responsive behavior and accessibility
 
@@ -517,15 +544,17 @@ decorative preview kept out of the tree instead of described twice, a labelled c
 group of choices, a link with a name, the skip link first in the document, and exactly one mark per page.
 
 The contrast and the motion budget are `03-discovery/06`'s, and both are measured rather than declared.
-Fifteen pairs, computed from the sheet's own tokens: every text pair clears AA - the words 15.13:1 at their
-weakest, the quieter words 7.56:1, the accent 11.85:1, the word on an accent fill 12.75:1, the two status
-shades 11.26:1 and 11.85:1 - and the one boundary that has to clear 3:1 is `--color-border-strong` at
-3.48:1, which is the defect this step found and fixed rather than a ratio that was already right. The motion
-is one hover state and two transitions, 120ms and 160ms, both inside the single
-`@media (prefers-reduced-motion: no-preference)` block, moving only `color`, `background-color`,
-`border-color` and nothing at all when a reader asked for less: no `animation`, no `@keyframes`, no second
-motion block, and no transition over 200ms. A sheet that changes a token now fails with the number that
-moved.
+Fifteen pairs, computed from the sheet's own tokens under the deepened Night Signal ramp: every text
+pair clears AA - the words 16.00:1 at their weakest, the quieter words 7.99:1, the accent 12.49:1, the
+word on an accent fill 13.08:1, the two status shades 11.86:1 and 12.49:1 - and the one boundary that
+has to clear 3:1 is `--color-border-strong` at 3.68:1 on the raised surface and 3.98:1 on the surface,
+which is the defect `03-discovery/06` found and fixed rather than a ratio that was already right. The
+motion is a budget: one-shot reveals and hover/focus transforms only, every transition, animation and
+keyframe inside the single `@media (prefers-reduced-motion: no-preference)` block, a
+`prefers-reduced-motion: reduce` override that disables `@view-transition`, and no infinite ambient
+animation. `test/a11y.test.js` refuses a transition, animation or keyframe outside that guard, an
+infinite animation, a transition over 240ms or an animation that outlives its one-shot budget. A sheet
+that changes a token or a duration now fails with the number that moved.
 
 ## 11. Content model
 
@@ -914,6 +943,11 @@ reasons and no fifth: not under the base, no file in the tree, no id for the fra
 `test/links.test.js` builds one page of every type at the root, under `--base` and with `--origin`, and
 hands a hand-written tree each of the four breaks, so every reason is proved by the tree that earns it.
 
+**A performance budget.** Under Night Signal the sheet stays under 40 KB raw and the hero's inline
+Signal Map SVG stays under 8 KB, because a page that waits for bytes a reader did not ask for is a page
+whose work starts late. `node src/build.js` writes the sheet and the map into `dist/`, and
+`test/styles.test.js` and `test/signal.test.js` hold the two ceilings.
+
 **A picture, sized and weighed.** The second bullet is `06-authoring/04`'s, and it is `src/build.js`'s:
 `IMAGE_POLICY` names the five extensions a page may point at and the 409600-byte ceiling one file may
 weigh, `checkImages` refuses anything else by path and number before the first page is written, and
@@ -1028,7 +1062,8 @@ behind it rather than a rule a command can keep.
 - [x] Every image has appropriate alternative text or is marked decorative - `test/pages.test.js` refuses an `images.N.path` with no `images.N.alt` beside it, and `test/a11y.test.js` reads every `img` a build wrote; no page prints a figure today because the content tree holds no picture, so section 15's policy is what keeps the next one honest.
 - [x] Keyboard focus is visible throughout the site - `src/styles.css` prints one `:focus-visible` ring in the accent and never removes it, and `test/a11y.test.js` proves the skip link is the first tab stop on every page.
 - [x] Pages work at mobile, tablet, and desktop widths - `src/styles.css` grows the layout in the breakpoints section 10 names, written narrowest first, and `test/styles.test.js` reads them out of the sheet.
-- [x] Contrast and reduced-motion behavior have been checked - `test/a11y.test.js` computes the ratio of every pair from the sheet's own `:root` tokens, and refuses a `transition`, an `animation` or a `@keyframes` outside the one `prefers-reduced-motion` guard.
+- [x] Contrast and reduced-motion behavior have been checked - `test/a11y.test.js` computes the ratio of every pair from the sheet's own `:root` tokens, and holds motion to the budget: every transition, animation and keyframe inside the one `prefers-reduced-motion: no-preference` guard, no infinite animation, a `prefers-reduced-motion: reduce` override disabling `@view-transition`, and no transition over 240ms; `test/styles.test.js` holds the sheet's new tokens and the sticky header's solid fallback.
+- [x] Performance targets hold under Night Signal - the sheet stays under 40 KB raw and the hero's inline Signal Map SVG stays under 8 KB; `test/styles.test.js` holds the sheet ceiling and `src/build.js` prints every file size it writes.
 - [x] Page titles, descriptions, and not-found behavior are in place - `src/render.js` writes one `<title>` and one description per page, `test/pages.test.js` holds both, and `test/build.test.js` holds `dist/404.html` beside them.
 - [x] Contact route works and does not expose unfinished placeholder content - `content/contact.md` offers an address, `src/render.js` turns it into an action, and `test/content.test.js` refuses the page if it offers neither of the two ways in.
 - [x] The site has a simple, repeatable publishing process - `.github/workflows/pages.yml` builds `dist/` on a push to `main` and hands it to Pages, and `test/publish.test.js` holds that build line and the two permissions it runs under; the push at `b1da067` on 2026-12-05 ran it as run 47534086619, build and deploy both green, and the artifact answers at `https://seven-lynx.github.io/seven-lynx-dot-com/` with `/work/`, `/guides/`, `sitemap.xml`, `feed.xml` and `robots.txt` all reading 200 and a miss reading 404, so `gh run list --workflow pages.yml` names a run rather than a promise.

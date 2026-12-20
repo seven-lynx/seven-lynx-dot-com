@@ -254,6 +254,28 @@ test('every colour the plan names is a token in :root, spelled as the plan spell
   }
 });
 
+// Night Signal's additions: section 9 names these tokens, and the redesign's steps declare them in
+// `:root`. The names are held to the plan here so a token the plan names and the sheet never declares
+// is a red run rather than a colour nobody can use.
+const REDESIGN_TOKENS = [
+  '--color-grid',
+  '--color-panel',
+  '--color-accent-glow',
+  '--text-display',
+  '--text-title',
+  '--radius-card',
+];
+
+test('the plan names the Night Signal tokens', () => {
+  const section9 = PLAN.slice(PLAN.indexOf('## 9. Visual direction'), PLAN.indexOf('## 10. Responsive behavior'));
+  for (const name of REDESIGN_TOKENS) {
+    assert.ok(
+      section9.includes(name),
+      `docs/plan.md section 9 never names \`${name}\`, so the redesign's sheet has no contract to declare it against`,
+    );
+  }
+});
+
 test('a rule uses a token and never a shade of its own', () => {
   const rest = SHEET.split(rootBlock()).join('');
   const shades = [...rest.matchAll(/#[0-9a-fA-F]{3,8}/g)].map((match) => match[0]);
