@@ -374,6 +374,50 @@ test('the hero is the identity, the pitch and the two actions section 6 names', 
   assert.equal([...HOME.matchAll(/<h1\b/g)].length, 1, 'the page prints two h1s, so its outline has two tops');
 });
 
+test('the hero is a two-column masthead with the Signal Map and the counts the arrays derive', () => {
+  const start = HOME.indexOf('<section class="hero"');
+  const end = HOME.indexOf('</section>', start);
+  const hero = HOME.slice(start, end);
+  assert.ok(hero.includes('<div class="hero-copy">'), 'the hero has no copy column for the title, pitch and actions');
+  assert.ok(hero.includes('<div class="hero-signal">'), 'the hero has no Signal Map column beside the copy');
+  assert.ok(
+    hero.includes('<svg class="signal-map" viewBox="0 0 420 420" aria-hidden="true" focusable="false">'),
+    'the masthead prints no decorative Signal Map beside the copy',
+  );
+  const counts = [...hero.matchAll(/<dt>([^<]+)<\/dt><dd>(\d+)<\/dd>/g)].map(([, label, value]) => [label, Number(value)]);
+  assert.deepEqual(
+    counts,
+    [
+      ['Projects', 3],
+      ['Guides', 2],
+      ['Topics', 4],
+    ],
+    'the bottom strip is not the counts the two arrays actually derive',
+  );
+  const positions = ['class="hero-copy"', 'class="hero-signal"', 'class="hero-counts"'].map((marker) =>
+    hero.indexOf(marker),
+  );
+  assert.ok(
+    !positions.includes(-1) && positions[0] < positions[1] && positions[1] < positions[2],
+    'the hero prints its copy, map and counts out of the masthead order',
+  );
+  assert.ok(
+    HOME.indexOf('class="signal-map"') < HOME.indexOf('<h2 id="featured-title">'),
+    'the map prints before or below the featured work instead of inside the masthead above it',
+  );
+  const tagged = guidePage('tagged', { title: '"Tagged"', tags: '[cli, workflow]' });
+  const linked = renderHero({ site: SITE, projects: [HOUNDMIND], guides: [tagged] });
+  assert.equal(
+    (linked.match(/class="signal-node"/g) ?? []).length,
+    2,
+    'the hero map does not take its nodes from the arrays passed to renderHero',
+  );
+  assert.ok(
+    linked.includes('class="signal-link"'),
+    'a project and a guide sharing a tag printed no connection between their nodes',
+  );
+});
+
 test('the featured strip is the one to three pages that say featured, as cards', () => {
   assert.ok(PLAN.includes('Show one to three featured projects'), 'section 6 no longer says how many the strip holds');
   assert.ok(
