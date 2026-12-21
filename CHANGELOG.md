@@ -19,6 +19,12 @@ that field from then on.
 
 ## [Unreleased]
 
+### Changed
+
+- cut `0.1.0` out of the fold: the 70 bullets this tree has written sat under one `## [Unreleased]` (`CHANGELOG.md:20`) while `package.json:3` read `"version": "0.0.0"`, so the join at `test/changelog.test.js:175` only asserted that no release had been made and a reader could name no version of a site that already answers at `https://seven-lynx.github.io/seven-lynx-dot-com/`; the fold is `## [0.1.0] - 2026-12-20` now, a fresh `## [Unreleased]` opens the file above it holding this commit's own line, `package.json` and the two fields `package-lock.json` mirrors read `0.1.0`, and `test/deps.test.js` refuses a bump that moves one and not the other - the gate was seen red first, `findstr /B /C:"## [0.1.0]" CHANGELOG.md` exiting 1 on the tree the step opened against and the new lockfile test exiting 1 on the manifest's bump alone, and `/B` rather than `/C:` because this bullet names the heading the matcher looks for, so with the heading taken out of this file `/C:` reads 0 where `/B` reads 1 - and `npm test` reads 261 passing where it read 260.
+
+## [0.1.0] - 2026-12-20
+
 ### Docs
 
 - name the release slice in the roadmap: `docs/plan.md` section 16 gains `### Phase 12: Release` with one bullet per step of this segment, because the tracked roadmap ended at `### Phase 11: Articles` (`docs/plan.md:1087`) while the site answers at `https://seven-lynx.github.io/seven-lynx-dot-com/` and no phase a reader of the repository can see named a version it published; `test/plan.test.js:37` grows the twelfth phase in the list it reads, a phase the roadmap names and the suite does not read being a heading nobody holds; the gate was seen red first, `findstr /C:"### Phase 12: Release" docs\plan.md` exiting 1 on the tree the step opened against, and the roadmap now names twelve phases.
