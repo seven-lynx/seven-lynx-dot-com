@@ -1,7 +1,7 @@
 // The three files that tell a machine what this site is, and nothing that runs in a browser: `sitemap.xml`
 // for the pages, `feed.xml` for the articles, and `robots.txt` naming the sitemap so a crawler does not have
-// to guess a path. `docs/plan.md` section 12 lists them with the pages the build writes, and section 15 is
-// the quality target they serve - a page a crawler cannot find is a page nobody links.
+// to guess a path. They sit with the pages the build writes - a page a crawler cannot find is a page
+// nobody links.
 //
 // Every address here is absolute, because a sitemap's `<loc>` and a feed's `<id>` are not paths: this is
 // the one place in the tree where `absoluteUrl()` is what a link has to be, and `03-discovery/04` decided

@@ -1,4 +1,4 @@
-// Section 11 of `docs/plan.md` states the front matter grammar: a flat `key: value` block between
+// The front matter grammar is a flat `key: value` block between
 // two `---` fences, and exactly three shapes beyond a scalar - an inline list, a dotted key naming a
 // group, and a numbered key naming one image and one field of it. This file holds that grammar, as
 // shapes and as refusals with a line number, because a field silently dropped is a page that renders

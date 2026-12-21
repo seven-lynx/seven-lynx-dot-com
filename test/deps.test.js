@@ -1,4 +1,4 @@
-// The plan promises one dependency, pinned exactly, with nothing behind it (`docs/plan.md:322-324`).
+// The repository promises one dependency, pinned exactly, with nothing behind it.
 // This file is that promise as a check: one key, an exact version, a lockfile that agrees with it,
 // and a module that imports. A second dependency is a decision recorded in the plan, not an install,
 // so the first test failing is the sentence the rule in `.clinerules/00-core.md` section 2 asks for.

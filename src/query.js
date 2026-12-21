@@ -1,8 +1,8 @@
 // The one client script in this tree, and the only thing a browser runs: it takes the words a reader
 // typed, keeps the entries of `dist/search-index.json` that match, and shows the cards those entries
-// link to. `docs/plan.md` section 12 makes search one generated index read by one small script, and
-// `.clinerules/00-core.md` section 5 makes a second script a decision for the plan rather than an
-// install - so this file is the whole of the client side, and it belongs to `03-discovery/02`.
+// link to. Search is one generated index read by one small script, and a second script is a decision
+// rather than an install - so this file is the whole of the client side, and it belongs to
+// `03-discovery/02`.
 //
 // Two halves, and the split is the point. `findEntries` is the rule: which entries a query keeps. It
 // takes the index it is handed, reads no clock and touches no DOM, so `test/search.test.js` proves it

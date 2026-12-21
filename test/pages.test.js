@@ -14,7 +14,7 @@
 // renderer joined. Nothing here reads `content/`.
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import { parseFrontMatter } from '../src/frontmatter.js';
@@ -46,15 +46,22 @@ import {
 } from '../src/render.js';
 
 /** The plan as one line: a sentence it states is wrapped where the page wraps, and this reads the words. */
-const PLAN = readFileSync(new URL('../docs/plan.md', import.meta.url), 'utf8').replace(/\s+/g, ' ');
+const PLAN_URL = new URL('../docs/plan.md', import.meta.url);
+const PLAN_PRESENT = existsSync(PLAN_URL);
+const PLAN = PLAN_PRESENT ? readFileSync(PLAN_URL, 'utf8').replace(/\s+/g, ' ') : '';
+const SKIP = PLAN_PRESENT ? false : 'docs/plan.md is local-only and not present in this checkout';
 
 /** Section 5's four links and the sentence that introduces them, up to the routes it suggests. */
-const NAVIGATION = PLAN.slice(PLAN.indexOf('### Primary navigation'), PLAN.indexOf('### Suggested routes'));
+const NAVIGATION = PLAN_PRESENT
+  ? PLAN.slice(PLAN.indexOf('### Primary navigation'), PLAN.indexOf('### Suggested routes'))
+  : '';
 
 /** The routes section 5 lists, as the tokens they are written as in its fenced block. */
-const ROUTES = PLAN.slice(PLAN.indexOf('### Suggested routes'), PLAN.indexOf('## 6.'))
-  .match(/```text(.*?)```/)[1]
-  .split(/\s+/);
+const ROUTES = PLAN_PRESENT
+  ? PLAN.slice(PLAN.indexOf('### Suggested routes'), PLAN.indexOf('## 6.'))
+      .match(/```text(.*?)```/)[1]
+      .split(/\s+/)
+  : [];
 
 /** The path the site is served under until a `CNAME` names a domain. */
 const BASE = '/seven-lynx-dot-com/';
@@ -149,7 +156,7 @@ function links(html) {
   return [...html.matchAll(/href="([^"]*)"/g)].map((match) => match[1]);
 }
 
-test('the four links are section 5s, in its order, and each route is one it lists', () => {
+test('the four links are section 5s, in its order, and each route is one it lists', { skip: SKIP }, () => {
   assert.deepEqual(
     PRIMARY.map(({ label }) => label),
     ['Work', 'Articles', 'About', 'Contact'],
@@ -352,7 +359,7 @@ const HOME_SERVED = renderHomePage({
   base: BASE,
 });
 
-test('the hero is the identity, the pitch and the two actions section 6 names', () => {
+test('the hero is the identity, the pitch and the two actions section 6 names', { skip: SKIP }, () => {
   assert.ok(
     HOME.includes('<h1 id="hero-title">seven-lynx</h1>'),
     'the hero prints no h1, so the page has no title in its outline',
@@ -418,7 +425,7 @@ test('the hero is a two-column masthead with the Signal Map and the counts the a
   );
 });
 
-test('the featured strip is the one to three pages that say featured, as cards', () => {
+test('the featured strip is the one to three pages that say featured, as cards', { skip: SKIP }, () => {
   assert.ok(PLAN.includes('Show one to three featured projects'), 'section 6 no longer says how many the strip holds');
   assert.ok(
     HOME.includes('<h2 id="featured-title">Featured software</h2>'),
@@ -821,7 +828,7 @@ test('a card prints the type word beside the status, because section 7 asks for 
   );
 });
 
-test('the project page prints the links its file carries, in section 11s order, and no others', () => {
+test('the project page prints the links its file carries, in section 11s order, and no others', { skip: SKIP }, () => {
   const html = renderProjectPage(
     projectPage('linked', {
       'links.download': '"https://example.com/linked.zip"',
@@ -1151,7 +1158,7 @@ test('the About page is the words its file carries, with an id on every heading 
   );
 });
 
-test('the About preview is section 6s fourth part, between the articles and the closing action', () => {
+test('the About preview is section 6s fourth part, between the articles and the closing action', { skip: SKIP }, () => {
   assert.ok(
     PLAN.includes('Use a short introduction and link to the full About page.'),
     'section 6 no longer asks the home page for a preview of the About page, so the block has no design behind it',
@@ -1200,7 +1207,7 @@ const CONTACT_SERVED = renderContactPage(CONTACT, { site: SITE, base: BASE });
 const NOT_FOUND = renderNotFound({ site: SITE });
 const NOT_FOUND_SERVED = renderNotFound({ site: SITE, base: BASE });
 
-test('the Contact page prints the ways to get in touch its file carries, in section 11s order', () => {
+test('the Contact page prints the ways to get in touch its file carries, in section 11s order', { skip: SKIP }, () => {
   assert.ok(CONTACT_PAGE.includes('<title>Contact - seven-lynx</title>'), 'the title is not the page name and the site name');
   assert.ok(CONTACT_PAGE.includes('<h1>Contact</h1>'), 'the page does not print the title the file carries');
   assert.equal([...CONTACT_PAGE.matchAll(/<h1\b/g)].length, 1, 'the page prints two h1s, so its outline has two tops');
