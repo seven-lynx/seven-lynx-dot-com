@@ -1090,6 +1090,13 @@ behind it rather than a rule a command can keep.
 - Rename the content type to Articles, so the route, the directory and the page's own word agree
 - Render article media through `url()`, so a picture and a video survive `--base` like every other link
 
+### Phase 12: Release
+
+- Name the release slice in the roadmap, so the version this site publishes has a home a reader can see
+- Cut `0.1.0` out of the fold, so the bullets this tree has accumulated are a version rather than a running list
+- Retire the sentence that says the site has not shipped, so a page that described the tree before the release stops describing it
+- Tag `v0.1.0` and read it back, so `doctor`'s one warning has a ref and a release page behind it
+
 ## 17. Launch checklist
 
 - [x] Home page clearly explains what the portfolio contains - `src/render.js` writes the site's name, its pitch, the selected work and the selected articles as one page, and `test/pages.test.js` holds each of those parts on `dist/index.html`.
