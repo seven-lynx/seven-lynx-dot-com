@@ -1,6 +1,6 @@
 // A workflow is a gate nobody runs locally, so the only thing a suite can hold here is that the file
 // still says what it was written to say: the suite on two platforms, and an issue when `main` goes
-// red. Parsing YAML would need a dependency the plan does not allow, so this reads the text and
+// red. Parsing YAML would need a dependency this repository does not allow, so this reads the text and
 // asserts the lines that matter - a workflow quietly edited into something else is a gate nobody has
 // seen fail, twice over.
 

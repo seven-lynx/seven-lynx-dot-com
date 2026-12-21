@@ -1,7 +1,7 @@
 // The one check over the tree the build wrote: every internal link in `dist/` resolved to a file in
-// `dist/`, or named in one line. `docs/plan.md` section 12 lists the link check beside the front matter,
-// the routing, the search index and the sitemap - a module in `src/` with a `node:test` suite beside it -
-// and section 15's "check links regularly" is `04-publishing/03`'s, which is the step that owed this file.
+// `dist/`, or named in one line. It sits beside the front matter, the routing, the search index and
+// the sitemap - a module in `src/` with a `node:test` suite beside it - and answers "check links
+// regularly" for the published tree.
 //
 // What it reads, and why each one is a link. An `href` is a link a reader can follow, a `src` and a `poster`
 // are files a browser fetches, and the Articles index's `data-index` is the path `src/query.js` fetches the

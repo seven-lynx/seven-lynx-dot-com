@@ -1,9 +1,8 @@
 # Adding work
 
 A project is a file in `content/projects/`, an article is a file in `content/articles/`, and the build
-reads both. This is the page to read while writing one. `docs/plan.md` section 11 is the normative
-version, and `test/docs.test.js` reads the two together, so a field named here and not there - or
-there and not here - is a red run rather than a page that renders with a blank in it.
+reads both. This is the page to read while writing one, and the reference a field is checked against,
+so a page cannot render with a blank in it.
 
 Front matter is a flat `key: value` block between two `---` fences, with exactly three shapes
 beyond a scalar: an inline list (`tags: [a, b]`), a dotted key naming a group (`links.repository`),

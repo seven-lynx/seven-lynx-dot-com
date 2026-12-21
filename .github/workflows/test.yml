@@ -29,7 +29,7 @@ jobs:
       - run: npm ci
       - run: npm test
 
-  # The automated half of the issue rule in `docs/plan.md` section 18: a red `main` files itself,
+  # The automated half of the repository issue rule: a red `main` files itself,
   # because a run page is forgotten and an issue is the store a reader can open. One open issue per
   # cause, and another red run comments on it rather than opening a second number.
   file-issue:

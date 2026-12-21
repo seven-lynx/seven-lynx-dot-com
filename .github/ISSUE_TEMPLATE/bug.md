@@ -19,7 +19,7 @@ and the output, verbatim - the lines that failed, not a summary of them.
 
 ## What was expected
 
-The sentence in `docs/plan.md` or `README.md` this contradicts, and where it is.
+The sentence in `README.md` or `docs/authoring.md` this contradicts, and where it is.
 
 ## A fix would touch
 

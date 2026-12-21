@@ -8,14 +8,17 @@
 // file red - `test/content.test.js` is where the real pages are swept.
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import { parseFrontMatter } from '../src/frontmatter.js';
 import { RenderError, escapeHtml, renderArticlePage, renderProjectPage } from '../src/render.js';
 
 /** The plan as one line: a sentence it states is wrapped where the page wraps, and this reads the words. */
-const PLAN = readFileSync(new URL('../docs/plan.md', import.meta.url), 'utf8').replace(/\s+/g, ' ');
+const PLAN_URL = new URL('../docs/plan.md', import.meta.url);
+const PLAN_PRESENT = existsSync(PLAN_URL);
+const PLAN = PLAN_PRESENT ? readFileSync(PLAN_URL, 'utf8').replace(/\s+/g, ' ') : '';
+const SKIP = PLAN_PRESENT ? false : 'docs/plan.md is local-only and not present in this checkout';
 
 /** The site's own page: the identity a page title carries beside the page's name. */
 const SITE = {
@@ -96,7 +99,7 @@ test('a page is one document, and its title names the page and the site', () => 
   assert.match(PAGE, /<\/html>\n$/, 'a page ends after its closing html, so the file a build writes is whole');
 });
 
-test('the plan states the title a page prints, so the format is a decision and not a habit', () => {
+test('the plan states the title a page prints, so the format is a decision and not a habit', { skip: SKIP }, () => {
   assert.ok(
     PLAN.includes('the title a page prints is its own name and the site name'),
     'docs/plan.md never states the shape of a page title, so the next template decides it again',

@@ -10,7 +10,7 @@
 //
 // A field this renderer prints and the page does not carry stops here, by `file` and key, instead of
 // printing a blank where a word should be. That is the renderer stating its own inputs, not a second
-// copy of the schema: section 11 of `docs/plan.md` states which fields a page carries, and
+// copy of the schema: `docs/authoring.md` states which fields a page carries, and
 // `test/content.test.js` holds every page to it. The build also has to fail on a page it cannot
 // print, because a card with a blank in it is a defect only a reader sees.
 //
