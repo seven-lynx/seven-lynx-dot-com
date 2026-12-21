@@ -13,11 +13,15 @@ it in.
 gate in a clone. `test/changelog.test.js` holds the shape and the descending versions.
 
 Headings are [Keep a Changelog](https://keepachangelog.com/1.1.0/) 1.1.0, and versions are SemVer.
-The site has not shipped, so there is no dated section yet and `package.json` still reads `0.0.0`:
-the first `## [x.y.z] - <date>` lands with the first release, and the suite requires it to match
-that field from then on.
+`## [Unreleased]` is the open section, and the one a commit appends to. The newest
+`## [x.y.z] - <date>` below it is the version this file has released, and `package.json` carries
+that same version, held together by `test/changelog.test.js:175` rather than by this sentence.
 
 ## [Unreleased]
+
+### Docs
+
+- retire the changelog's pre-release sentence: `CHANGELOG.md:16` opened the file by saying there was no dated section yet and that `package.json` still read `0.0.0`, which described the tree before `## [0.1.0]` landed and was false the moment it did; the preamble is the paragraph a released file needs - `## [Unreleased]` named as the open section a commit appends to, the newest `## [x.y.z] - <date>` named as the version this file has released, and `package.json` held to it by the join at `test/changelog.test.js:175` - and `test/changelog.test.js` grows one refusal after that join, read over the lines before the first `## ` heading rather than over the whole file, because the preamble is the file speaking in the present tense while a bullet is the fold's history and may quote the sentence it retired; the refusal was seen red first at 1 failing of 11 with `## [0.1.0] - 2026-12-20` named as the section the file carries, and `npm test` reads 262 passing where it read 261.
 
 ### Changed
 

@@ -184,3 +184,31 @@ test('a dated section, once there is one, is the version package.json carries', 
     `the newest section is ${major}.${minor}.${patch} and package.json says ${pkg.version}: bump one, bump both`,
   );
 });
+
+/**
+ * The lines before the first `## ` heading: the file speaking about itself in the present tense. A
+ * section is the fold's history, so a bullet inside one may quote a sentence the file has retired;
+ * a claim about what the file is now belongs above the first heading.
+ */
+function preamble(markdown) {
+  const lines = markdown.split(/\r?\n/);
+  const first = lines.findIndex((line) => /^##\s+/.test(line.trim()));
+  return lines.slice(0, first === -1 ? lines.length : first).join('\n');
+}
+
+const PREAMBLE = preamble(CHANGELOG);
+
+test('a file that carries a dated section does not also say the site has not shipped', () => {
+  if (DATED_SECTIONS.length === 0) return;
+  assert.doesNotMatch(
+    CHANGELOG,
+    /has not shipped/i,
+    `CHANGELOG.md carries \`## ${DATED_SECTIONS[0].heading}\`, so no line in it may say the site has not shipped`,
+  );
+  assert.doesNotMatch(
+    PREAMBLE,
+    /\b0\.0\.0\b/,
+    'CHANGELOG.md carries a dated section, and its preamble still names `0.0.0`: the lines before the first section state the open section and the version this file has released, while a bullet quoting the old field is history rather than a claim about the file',
+  );
+});
+
