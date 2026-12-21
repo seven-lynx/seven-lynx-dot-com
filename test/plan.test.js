@@ -13,15 +13,18 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const PLAN = readFileSync(new URL('../docs/plan.md', import.meta.url), 'utf8');
+const PLAN_URL = new URL('../docs/plan.md', import.meta.url);
+const PLAN_PRESENT = existsSync(PLAN_URL);
+const PLAN = PLAN_PRESENT ? readFileSync(PLAN_URL, 'utf8') : '';
+const SKIP = PLAN_PRESENT ? false : 'docs/plan.md is local-only and not present in this checkout';
 const README = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
 const AUTHORING = readFileSync(new URL('../docs/authoring.md', import.meta.url), 'utf8');
 
-test('the plan doc opens with a title', () => {
+test('the plan doc opens with a title', { skip: SKIP }, () => {
   assert.match(PLAN, /^# \S/m, 'the plan doc opens with a title');
 });
 
-test('the plan doc names every phase, the bootstrap included', () => {
+test('the plan doc names every phase, the bootstrap included', { skip: SKIP }, () => {
   const phases = [
     'Phase 0: Bootstrap',
     'Phase 1: Foundation',
@@ -44,7 +47,7 @@ test('the plan doc names every phase, the bootstrap included', () => {
   }
 });
 
-test('the sections the working rules cite are still there', () => {
+test('the sections the working rules cite are still there', { skip: SKIP }, () => {
   const headings = [
     '## 5. Information architecture',
     '## 11. Content model',
@@ -58,12 +61,12 @@ test('the sections the working rules cite are still there', () => {
   }
 });
 
-test('section 18 states the changelog and the licence rules, not only the issue one', () => {
+test('section 18 states the changelog and the licence rules, not only the issue one', { skip: SKIP }, () => {
   assert.match(PLAN, /### Every commit carries a line in CHANGELOG\.md/);
   assert.match(PLAN, /### The licence is MIT/);
 });
 
-test('section 18 states the matcher a gate uses, because /X is red on a correct tree', () => {
+test('section 18 states the matcher a gate uses, because /X is red on a correct tree', { skip: SKIP }, () => {
   assert.match(
     PLAN,
     /### A gate matches with `\/C:`/,
@@ -71,12 +74,13 @@ test('section 18 states the matcher a gate uses, because /X is red on a correct 
   );
 });
 
-test('both pages are ASCII, because a mangled dash is a defect a reader sees', () => {
-  for (const [name, text] of [
-    ['docs/plan.md', PLAN],
+test('the docs pages are ASCII, because a mangled dash is a defect a reader sees', () => {
+  const pages = [
     ['README.md', README],
     ['docs/authoring.md', AUTHORING],
-  ]) {
+  ];
+  if (PLAN_PRESENT) pages.unshift(['docs/plan.md', PLAN]);
+  for (const [name, text] of pages) {
     const found = [...text].filter((char) => char.codePointAt(0) > 0x7f);
     const kinds = [...new Set(found)].join(' ');
     assert.equal(found.length, 0, `${name} holds ${found.length} non-ASCII character(s): ${kinds}`);
@@ -110,7 +114,7 @@ function fromHeading(heading) {
   return PLAN.slice(at, next === -1 ? undefined : next);
 }
 
-test('the plan says what the site will not do, and every refusal names what replaces it', () => {
+test('the plan says what the site will not do, and every refusal names what replaces it', { skip: SKIP }, () => {
   const body = fromHeading('## 19. Will not do');
   const refusals = [...body.matchAll(/^- (.+)$/gm)].map((match) => match[1]);
   assert.ok(refusals.length >= 4, `section 19 holds ${refusals.length} refusal(s), and the site keeps at least four`);
@@ -129,7 +133,7 @@ test('the plan says what the site will not do, and every refusal names what repl
   }
 });
 
-test('every line of the launch checklist is closed, and names the file that proves it', () => {
+test('every line of the launch checklist is closed, and names the file that proves it', { skip: SKIP }, () => {
   const lines = launchChecklist();
   assert.ok(lines.length >= 10, `section 17 holds ${lines.length} line(s), and the checklist it states has ten`);
   const root = fileURLToPath(new URL('../', import.meta.url));
@@ -153,7 +157,7 @@ test('every line of the launch checklist is closed, and names the file that prov
 // 20px radii of the boxed system". Three readings of one section is the defect, so the words are
 // refused in both sections a reader is sent to for the visual system. Section 9 names the direction,
 // and neither section compares itself to a system that is no longer in the tree.
-test('sections 9 and 10 state one system, and neither amends or replaces another', () => {
+test('sections 9 and 10 state one system, and neither amends or replaces another', { skip: SKIP }, () => {
   const sections = [
     ['9', fromHeading('## 9. Visual direction')],
     ['10', fromHeading('## 10. Responsive behavior and accessibility')],

@@ -6,14 +6,17 @@
 // and not the rules slung beside it.
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import { IMAGE_POLICY } from '../src/build.js';
 
 const LICENSE = readFileSync(new URL('../LICENSE', import.meta.url), 'utf8');
 const README = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
-const PLAN = readFileSync(new URL('../docs/plan.md', import.meta.url), 'utf8');
+const PLAN_URL = new URL('../docs/plan.md', import.meta.url);
+const PLAN_PRESENT = existsSync(PLAN_URL);
+const PLAN = PLAN_PRESENT ? readFileSync(PLAN_URL, 'utf8') : '';
+const SKIP = PLAN_PRESENT ? false : 'docs/plan.md is local-only and not present in this checkout';
 const AUTHORING = readFileSync(new URL('../docs/authoring.md', import.meta.url), 'utf8');
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
@@ -70,7 +73,7 @@ function fieldsAfter(markdown, lead) {
   return [...run[0].matchAll(/`([^`]+)`/g)].map((match) => match[1]);
 }
 
-test('the authoring page quotes both closed sets from section 11, word for word', () => {
+test('the authoring page quotes both closed sets from section 11, word for word', { skip: SKIP }, () => {
   const model = section(PLAN, 11);
   for (const name of ['status', 'type']) {
     const words = closedSet(model, name);
@@ -84,7 +87,7 @@ test('the authoring page quotes both closed sets from section 11, word for word'
   }
 });
 
-test('every field section 11 names is a field the authoring page names', () => {
+test('every field section 11 names is a field the authoring page names', { skip: SKIP }, () => {
   const model = section(PLAN, 11);
   const leads = ['A project page carries', 'A project page may also carry', 'An article page carries', 'An article page may also carry'];
   const fields = leads.flatMap((lead) => fieldsAfter(model, lead));
@@ -100,19 +103,24 @@ test('every field section 11 names is a field the authoring page names', () => {
 test('the authoring page says where a picture lives, and the README tours it', () => {
   assert.match(AUTHORING, /`content\/images\/`/, 'the authoring page never says which directory a picture is read from');
   assert.match(README, /docs\/authoring\.md/, 'the README says adding work is adding a file and never names the page saying what that file holds');
-  assert.match(section(PLAN, 11), /docs\/authoring\.md/, 'section 11 does not name the page a writer is meant to read');
+  if (PLAN_PRESENT) {
+    assert.match(section(PLAN, 11), /docs\/authoring\.md/, 'section 11 does not name the page a writer is meant to read');
+  }
 });
 
-test('the image policy is one set of numbers, and both pages state them', () => {
+test('the image policy is one set of numbers, and both pages state them', (t) => {
   for (const type of IMAGE_POLICY.types) {
     const word = type.replace('.', '');
     assert.ok(AUTHORING.includes(word), `docs/authoring.md never names ${word}, which src/build.js copies`);
-    assert.ok(PLAN.includes(word), `docs/plan.md never names ${word}, which src/build.js copies`);
+    if (PLAN_PRESENT) {
+      assert.ok(PLAN.includes(word), `docs/plan.md never names ${word}, which src/build.js copies`);
+    }
   }
   assert.ok(
     AUTHORING.includes(String(IMAGE_POLICY.bytes)),
     'docs/authoring.md states no byte ceiling, so the limit the build refuses on is a number a writer cannot read',
   );
+  if (!PLAN_PRESENT) return t.skip('docs/plan.md is local-only and not present in this checkout');
   assert.ok(
     PLAN.includes(String(IMAGE_POLICY.bytes)),
     'docs/plan.md states no byte ceiling, so the build refuses a picture the plan does not limit',

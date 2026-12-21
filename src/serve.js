@@ -1,5 +1,5 @@
 // The preview server: `dist/` as a browser reads it, on the loopback interface, so a page is seen before a
-// push rather than after one. `docs/plan.md` section 12 states it beside the build, `README.md` documents the
+// push rather than after one. It sits beside the build, `README.md` documents the
 // command - `node src/serve.js`, the tree `node src/build.js` wrote, one address - and
 // `04-publishing/01-add-local-preview-server` is the step that owed it.
 //

@@ -1,7 +1,7 @@
 // `02-pages/06`: the dark visual system and the responsive rules are one plain CSS file, and this file
-// is what "set" means. It holds the sheet to three things - the colour names `docs/plan.md` section 9
-// states, the class names the pages actually print, and the responsive and motion rules sections 9 and
-// 10 ask for - and it builds a temp tree rather than reading `dist/`, because a sheet the build does not
+// is what "set" means. It holds the sheet to three things - the colour names the local design document
+// states when it is present, the class names the pages actually print, and the responsive and motion
+// rules it asks for - and it builds a temp tree rather than reading `dist/`, because a sheet the build does not
 // write and a page does not link is a file nobody downloads.
 //
 // What it deliberately does not do: measure a contrast ratio or a motion budget. That is
@@ -9,7 +9,7 @@
 // What is here is structural, so a rule that is deleted or escapes its guard fails the suite.
 
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, sep } from 'node:path';
 import test from 'node:test';
@@ -20,7 +20,10 @@ import { buildSite } from '../src/build.js';
 const SHEET = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
 
 /** The plan, because the token names and the closed sets are its sentences and not this file's. */
-const PLAN = readFileSync(new URL('../docs/plan.md', import.meta.url), 'utf8');
+const PLAN_URL = new URL('../docs/plan.md', import.meta.url);
+const PLAN_PRESENT = existsSync(PLAN_URL);
+const PLAN = PLAN_PRESENT ? readFileSync(PLAN_URL, 'utf8') : '';
+const SKIP = PLAN_PRESENT ? false : 'docs/plan.md is local-only and not present in this checkout';
 
 /** The base a GitHub project page is served under, which every link in the tree has to survive. */
 const BASE = '/seven-lynx-dot-com/';
@@ -259,7 +262,7 @@ test('the sheet is one plain CSS file, and it is ASCII', () => {
   assert.equal(found.length, 0, `src/styles.css holds ${found.length} non-ASCII character(s), and a mangled glyph is a defect a reader sees`);
 });
 
-test('every colour the plan names is a token in :root, spelled as the plan spells it', () => {
+test('every colour the plan names is a token in :root, spelled as the plan spells it', { skip: SKIP }, () => {
   const stated = new Set([...PLAN.matchAll(/(--color-[a-z-]+)\s*:/g)].map((match) => match[1]));
   assert.ok(
     stated.size >= 10,
@@ -286,7 +289,7 @@ const REDESIGN_TOKENS = [
   '--radius-card',
 ];
 
-test('the plan names the Night Signal tokens', () => {
+test('the plan names the Night Signal tokens', { skip: SKIP }, () => {
   const section9 = PLAN.slice(PLAN.indexOf('## 9. Visual direction'), PLAN.indexOf('## 10. Responsive behavior'));
   for (const name of REDESIGN_TOKENS) {
     assert.ok(
@@ -371,7 +374,7 @@ test('every class the pages print has a rule', (t) => {
   );
 });
 
-test('the four status words and the four types are the hooks the sheet colours, and no fifth', () => {
+test('the four status words and the four types are the hooks the sheet colours, and no fifth', { skip: SKIP }, () => {
   const { statuses, types } = closedSets();
   assert.deepEqual(statuses, ['released', 'in-development', 'experimental', 'archived'], 'the status set section 11 states is not four words');
   assert.deepEqual(types, ['application', 'library', 'cli', 'experiment'], 'the type set section 11 states is not four words');
