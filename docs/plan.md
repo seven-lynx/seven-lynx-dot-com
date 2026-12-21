@@ -1097,6 +1097,11 @@ behind it rather than a rule a command can keep.
 - Retire the sentence that says the site has not shipped, so a page that described the tree before the release stops describing it
 - Tag `v0.1.0` and read it back, so `doctor`'s one warning has a ref and a release page behind it
 
+### Phase 13: Articles for readers
+
+- Name the retirement slice in the roadmap, so six pages leaving the library has a home a reader can see
+- Retire the six articles that read as notes, so the library is writing a reader can use, and the floor moves with it
+
 ## 17. Launch checklist
 
 - [x] Home page clearly explains what the portfolio contains - `src/render.js` writes the site's name, its pitch, the selected work and the selected articles as one page, and `test/pages.test.js` holds each of those parts on `dist/index.html`.
