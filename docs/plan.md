@@ -1097,6 +1097,11 @@ behind it rather than a rule a command can keep.
 - Name the retirement slice in the roadmap, so six pages leaving the library has a home a reader can see
 - Retire the six articles that read as notes, so the library is writing a reader can use, and the floor moves with it
 
+### Phase 14: Sharpened surface
+
+- Name the surface slice in the roadmap, so a change to the way the site looks has a home a reader can see
+- Widen the scale and give the masthead air, so the page reads as a design rather than as dressed text
+
 ## 17. Launch checklist
 
 - [x] Home page clearly explains what the portfolio contains - `src/render.js` writes the site's name, its pitch, the selected work and the selected articles as one page, and `test/pages.test.js` holds each of those parts on `dist/index.html`.
