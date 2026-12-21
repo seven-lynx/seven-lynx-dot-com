@@ -5,6 +5,7 @@ what was built, what a visitor can do with it, and where to go next.
 
 ## The tour
 
+- [docs/user-guide.md](docs/user-guide.md) - the user guide: install, build, preview, link check, errors and limits.
 - `docs/plan.md` - the design, the content model, the chosen implementation, and the roadmap.
   Normative: it is where a rule about the site lives.
 - `docs/authoring.md` - adding work: the fields a project or an article carries, the two closed sets,
