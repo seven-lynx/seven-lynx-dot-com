@@ -27,6 +27,24 @@ test('the lockfile agrees, and marked brings nothing with it', () => {
   assert.deepEqual(Object.keys(entry.dependencies ?? {}), [], 'marked gained a dependency tree');
 });
 
+/**
+ * The version, not the dependency: the lockfile's two version fields are the manifest's written out a
+ * second time, and a release that bumps one and not the other leaves a released tree whose lockfile still
+ * names the version before it. Nothing in `src/` reads either, so this test is the only reader there is.
+ */
+test('the lockfile carries the version the manifest does', () => {
+  assert.equal(
+    lock.version,
+    pkg.version,
+    `package-lock.json says ${lock.version} and package.json says ${pkg.version}: a version moves both`,
+  );
+  assert.equal(
+    lock.packages[''].version,
+    pkg.version,
+    `package-lock.json's root entry says ${lock.packages[''].version} and package.json says ${pkg.version}, so one was bumped and the other left behind`,
+  );
+});
+
 test('the module imports as a function', async () => {
   const { marked } = await import('marked');
   assert.equal(typeof marked, 'function', 'marked did not import as a function');

@@ -13,14 +13,25 @@ it in.
 gate in a clone. `test/changelog.test.js` holds the shape and the descending versions.
 
 Headings are [Keep a Changelog](https://keepachangelog.com/1.1.0/) 1.1.0, and versions are SemVer.
-The site has not shipped, so there is no dated section yet and `package.json` still reads `0.0.0`:
-the first `## [x.y.z] - <date>` lands with the first release, and the suite requires it to match
-that field from then on.
+`## [Unreleased]` is the open section, and the one a commit appends to. The newest
+`## [x.y.z] - <date>` below it is the version this file has released, and `package.json` carries
+that same version, held together by `test/changelog.test.js:175` rather than by this sentence.
 
 ## [Unreleased]
 
 ### Docs
 
+- retire the changelog's pre-release sentence: `CHANGELOG.md:16` opened the file by saying there was no dated section yet and that `package.json` still read `0.0.0`, which described the tree before `## [0.1.0]` landed and was false the moment it did; the preamble is the paragraph a released file needs - `## [Unreleased]` named as the open section a commit appends to, the newest `## [x.y.z] - <date>` named as the version this file has released, and `package.json` held to it by the join at `test/changelog.test.js:175` - and `test/changelog.test.js` grows one refusal after that join, read over the lines before the first `## ` heading rather than over the whole file, because the preamble is the file speaking in the present tense while a bullet is the fold's history and may quote the sentence it retired; the refusal was seen red first at 1 failing of 11 with `## [0.1.0] - 2026-12-20` named as the section the file carries, and `npm test` reads 262 passing where it read 261.
+
+### Changed
+
+- cut `0.1.0` out of the fold: the 70 bullets this tree has written sat under one `## [Unreleased]` (`CHANGELOG.md:20`) while `package.json:3` read `"version": "0.0.0"`, so the join at `test/changelog.test.js:175` only asserted that no release had been made and a reader could name no version of a site that already answers at `https://seven-lynx.github.io/seven-lynx-dot-com/`; the fold is `## [0.1.0] - 2026-12-20` now, a fresh `## [Unreleased]` opens the file above it holding this commit's own line, `package.json` and the two fields `package-lock.json` mirrors read `0.1.0`, and `test/deps.test.js` refuses a bump that moves one and not the other - the gate was seen red first, `findstr /B /C:"## [0.1.0]" CHANGELOG.md` exiting 1 on the tree the step opened against and the new lockfile test exiting 1 on the manifest's bump alone, and `/B` rather than `/C:` because this bullet names the heading the matcher looks for, so with the heading taken out of this file `/C:` reads 0 where `/B` reads 1 - and `npm test` reads 261 passing where it read 260.
+
+## [0.1.0] - 2026-12-20
+
+### Docs
+
+- name the release slice in the roadmap: `docs/plan.md` section 16 gains `### Phase 12: Release` with one bullet per step of this segment, because the tracked roadmap ended at `### Phase 11: Articles` (`docs/plan.md:1087`) while the site answers at `https://seven-lynx.github.io/seven-lynx-dot-com/` and no phase a reader of the repository can see named a version it published; `test/plan.test.js:37` grows the twelfth phase in the list it reads, a phase the roadmap names and the suite does not read being a heading nobody holds; the gate was seen red first, `findstr /C:"### Phase 12: Release" docs\plan.md` exiting 1 on the tree the step opened against, and the roadmap now names twelve phases.
 - fold one commit back into a bullet of its own: `CHANGELOG.md` carried `9bbb7cd`'s pull-request-template sentence appended to the Night Signal authorization bullet, spelled that section a way `.github/PULL_REQUEST_TEMPLATE.md:23` does not, and named `### Docs` and `### Changed` twice each under `## [Unreleased]` because three commits inserted at the top of the file rather than into the category that exists; the sentence is its own bullet now, each category is named once, and `test/changelog.test.js` grows three refusals - a bullet that starts a lowercase sentence after a full stop, a category named twice in one release, and a heading spelled a way the template it cites does not - seen red first at 2 failing of 10 on the splice and the spelling, and at 1 failing of 10 for the category refusal with a second `### Docs` heading written back for one run (issue #11); `docs/plan.md` section 18 states the rule beside the changelog agreement.
 
 - name the articles slice in the roadmap: `docs/plan.md` section 16 gains `### Phase 11: Articles` with one bullet per step of `13-article-media` and `14-articles-rename`, because the roadmap stopped at `### Phase 10: Night Signal` (`docs/plan.md:1082`) while that slice landed three steps on `main` at `db9aabe` - the content type renamed, and an article body allowed a picture or a video - and no phase a reader of the repository could see named any of it; `test/plan.test.js:25` grows the eleventh phase in the list it reads, a phase the roadmap names and the suite does not read being a heading nobody holds; the gate was seen red first, `findstr /C:"### Phase 11: Articles" docs\plan.md` exiting 1 on the tree the step opened against, and the roadmap now names eleven phases.
