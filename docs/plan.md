@@ -447,6 +447,10 @@ title and `--text-title` for a page's `h1`, both clamp tokens so the words scale
 desktop width without a breakpoint deciding their size. Body copy keeps a highly readable text face,
 and the monospaced face is for small technical labels, code and metadata - not paragraphs.
 
+The scale was widened at `18-sharpen-the-surface/02`: `--text-display` is `clamp(3rem, 9vw, 7rem)` and`r
+`--text-title` is `clamp(2.25rem, 5.5vw, 4rem)`, so the masthead is the page's one loud element and every size`r
+below it steps down from there.
+
 Cards take a 2px corner (`--radius-card`), so a card reads as a technical plate rather than a rounded
 panel.
 
@@ -1096,6 +1100,11 @@ behind it rather than a rule a command can keep.
 
 - Name the retirement slice in the roadmap, so six pages leaving the library has a home a reader can see
 - Retire the six articles that read as notes, so the library is writing a reader can use, and the floor moves with it
+
+### Phase 14: Sharpened surface
+
+- Name the surface slice in the roadmap, so a change to the way the site looks has a home a reader can see
+- Widen the scale and give the masthead air, so the page reads as a design rather than as dressed text
 
 ## 17. Launch checklist
 
