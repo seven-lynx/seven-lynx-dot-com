@@ -319,8 +319,12 @@ test('the plan states the fields an article page carries, and the articles carry
 // let it lose four pages while the suite stayed green.
 //
 // `10-field-guides/10`: the series is six pages of one article, so the count is thirteen and the floor is
-// twelve. A floor left at six is the same defect one slice later - the six pages could go and the suite
-// would not notice that the library lost the only article it has about the work.
+// twelve.
+//
+// `17-retire-the-internal-articles/02`: six of those thirteen opened by naming a file of this tree rather
+// than a problem a reader has, and they were retired, so the count is seven - the six field-guide pages and
+// `self-hosted-first` - and the floor is the count itself: the library is what section 8 states, and a page
+// leaving it is a red suite rather than a quiet decision.
 
 test('the library holds several articles, which is the first release section 17 asks for', () => {
   assert.ok(
@@ -329,8 +333,8 @@ test('the library holds several articles, which is the first release section 17 
   );
   const found = articles();
   assert.ok(
-    found.length >= 12,
-    `content/articles/ holds ${found.length} article(s), and the first release section 17 recommends is an Articles index with several useful articles`,
+    found.length >= 7,
+    `content/articles/ holds ${found.length} article(s), and section 8 states seven - the six field-guide pages and self-hosted-first`,
   );
 });
 

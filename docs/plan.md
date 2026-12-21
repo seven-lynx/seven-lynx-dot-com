@@ -362,26 +362,21 @@ library, and refusing it would stop a build on a tree holding two unrelated arti
 the files spell them, because section 11 makes a tag one lowercase word and two spellings of one topic
 are two topics, and a page is never its own relative - by identity and by `slug`.
 
-The first set is `04-publishing/04`'s, and it is the writing rather than the machinery: `content/articles/`
-holds seven pages, one per claim this repository can be held to. `one-step-one-commit` is the loop the
-steps run on; `a-build-that-fails-before-it-writes` is `src/build.js`'s two passes, its refusals quoted
-as the tree spells them, and `url()` as the only place a link is built;
-`search-with-one-script-and-no-server` is `dist/search-index.json` beside the one script that reads it;
-`self-hosted-first` is the default the six project pages argue from, read off them rather than asserted
-about them - `self-hosted` on Skyhook and Videodyne, `local-first` on calotype and ClipSpindle, and the
-two pages that begin somewhere else named as such; `front-matter-or-stop-the-build` is the parser all of
-them arrive through, the four shapes it reads and the thirteen lines it refuses rather than guess at;
-`contrast-you-can-measure` is section 9's tokens measured rather than declared - fifteen pairs, the ratio
-each has to clear, and the one that fell under it; `preview-that-cannot-publish` is `src/serve.js` read as
-four refusals, because a preview that could read the repository would be a way to publish it. Section 17's
-first release asks for "an Articles index with several useful articles", and four was what that sentence was
-owed at `04-publishing/04`; the library holds thirteen pages, so `test/content.test.js` holds the floor
-at twelve - one fewer than the count, so a single page can be retired and no more - and the library
-cannot return to six without a red suite. The tags answer this section
-as well as the filter - `nodejs` relates the build article to ClipSpindle, `self-hosted` and `local-first`
-relate the stance to four project pages - because a tag that relates nothing prints no related block on
+The first set was `04-publishing/04`'s, and six of its seven pages were retired on 2026-12-21: they
+opened by naming a file of this repository - `one-step-one-commit` at
+`content/articles/one-step-one-commit.md:14`, `a-build-that-fails-before-it-writes` at `:24`,
+`search-with-one-script-and-no-server` at `:15`, `front-matter-or-stop-the-build` at `:19`,
+`contrast-you-can-measure` at `:19` and `preview-that-cannot-publish` at `:14` - rather than a problem a
+reader has, so the library read as a tour of the source this site is built from. `content/articles/`
+holds seven pages now - the six parts of the HoundMind field guide and `self-hosted-first` - and the rule
+the next article is held to is this section's: a page explains what a reader gets, and the machinery
+stays in this plan, in `docs/authoring.md` and in the code. Section 17's first release asks for "an
+Articles index with several useful articles", and seven is what that sentence is owed;
+`test/content.test.js` holds the floor at seven, the count itself, so a page leaving the library is a red
+suite and not a quiet decision. The tags answer this section as well as the filter - `self-hosted` and
+`local-first` relate the stance to four project pages, and `pidog` and `raspberry-pi` relate the field
+guide to `content/projects/houndmind.md` - because a tag that relates nothing prints no related block on
 either page.
-
 The second set is `10-field-guides`'s, and it is the work rather than this site: six pages that read
 HoundMind's own documentation for a person meeting the robot for the first time, ordered by `series.part`
 rather than by the day each was written. `a-complete-guide-to-houndmind` is the root - what the framework
@@ -1106,7 +1101,7 @@ behind it rather than a rule a command can keep.
 
 - [x] Home page clearly explains what the portfolio contains - `src/render.js` writes the site's name, its pitch, the selected work and the selected articles as one page, and `test/pages.test.js` holds each of those parts on `dist/index.html`.
 - [x] Featured projects have accurate statuses and working links - `content/projects/` carries one page per project, `test/content.test.js` holds each `status` to one of the four words section 11 names, and `src/links.js` resolves every link the pages print.
-- [x] Articles have clear titles, summaries, and readable layouts - `content/articles/` holds thirteen pages whose fields and `##` headings `test/content.test.js` holds, and `test/styles.test.js` proves every class an article page prints is dressed by the one sheet.
+- [x] Articles have clear titles, summaries, and readable layouts - `content/articles/` holds seven pages whose fields and `##` headings `test/content.test.js` holds, and `test/styles.test.js` proves every class an article page prints is dressed by the one sheet.
 - [x] Every image has appropriate alternative text or is marked decorative - `test/pages.test.js` refuses an `images.N.path` with no `images.N.alt` beside it, and `test/a11y.test.js` reads every `img` a build wrote; no page prints a figure today because the content tree holds no picture, so section 15's policy is what keeps the next one honest.
 - [x] Keyboard focus is visible throughout the site - `src/styles.css` prints one `:focus-visible` ring in the accent and never removes it, and `test/a11y.test.js` proves the skip link is the first tab stop on every page.
 - [x] Pages work at mobile, tablet, and desktop widths - `src/styles.css` grows the layout in the breakpoints section 10 names, written narrowest first, and `test/styles.test.js` reads them out of the sheet.
