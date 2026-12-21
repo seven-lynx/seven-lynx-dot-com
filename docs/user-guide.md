@@ -163,7 +163,7 @@ accepts the `--flag=value` form.
   to `^https?:\/\/[^/?#]+$` (src/publish.js ORIGIN). With an origin the build
   also writes `dist/sitemap.xml`, `dist/feed.xml`, and `dist/robots.txt`;
   without one it writes none and prints the line naming the flag
-  (src/build.js:329-345).
+  (src/build.js:240-249).
 - Unknown flag, or a value that is not an origin: refusal, exit 1.
 
 `node src/serve.js [--root <dir>] [--port <n>] [--base <path>]` (src/serve.js)
@@ -216,7 +216,7 @@ Serve prints the address to stdout and `serve: <msg>` to stderr. Links prints
 results to stdout and `links: <msg>` to stderr. No command writes a log file.
 
 Idempotence and dry-run: `build` is reproducible (same tree, same bytes,
-test/build.test.js:340-351) and all-or-nothing. `links` and `serve` are
+test/build.test.js:608-616) and all-or-nothing. `links` and `serve` are
 read-only and never write. There is no `--dry-run` flag anywhere.
 
 ## 6. Configuration and environment
@@ -232,9 +232,7 @@ read-only and never write. There is no `--dry-run` flag anywhere.
   (`RUNDOWN_CLI`, `RUNDOWN_ROOT`, rundown.mjs:7,42) and the CI secrets
   (`GH_TOKEN`/`GITHUB_TOKEN` in .github/workflows/test.yml:49).
 - Gitignored or local-only (.gitignore): `/.rundown/`, `/.openclaw/`,
-  `node_modules/`, `dist/`. Also `docs/plan.md` is untracked and excluded per
-  clone via `.git/info/exclude` (CHANGELOG.md "keep the plan doc local-only");
-  it is not in `git ls-files` (verified, see Proof appendix). The pre-commit
+  `node_modules/`, `dist/`. The pre-commit
   hook is armed per clone by `npm run hooks` (a local git config, never
   committed).
 
@@ -345,7 +343,7 @@ test suite (`node --test`) is the regression record for every message.
 
 ## 10. Limits, guarantees and caveats
 
-- Deterministic: same content tree yields same bytes (test/build.test.js:340-351);
+- Deterministic: same content tree yields same bytes (test/build.test.js:608-616);
   the signal map on the home page is a pure function with no clock or random
   source (src/signal.js:1-10). Build order is a stable sort of file names
   (src/build.js pages).
@@ -362,9 +360,8 @@ test suite (`node --test`) is the regression record for every message.
 - Client search caveat: the one script (`src/query.js`) only hides cards that do
   not match; a browser that never runs it keeps the whole list (src/query.js:1-12).
   No ranking, no history, no server.
-- `docs/plan.md` is local-only (untracked) and out of scope for a public guide;
-  its contents are unverified here because they are not part of the published
-  tree.
+- `docs/plan.md` is out of scope for this guide and its contents are not
+  verified here.
 - Version caveat: `0.1.0` is released in CHANGELOG but no git tag exists and
   there is no GitHub release (verified `git tag --list` is empty); the site
   already answers at https://seven-lynx.github.io/seven-lynx-dot-com/ per the
@@ -410,7 +407,7 @@ test suite (`node --test`) is the regression record for every message.
 | dist has 22 files, 19 HTML pages | `Get-ChildItem -Recurse -File dist` -> 22, 19 |
 | Build prints file list then count | test/build.test.js:370-390 |
 | Serve prints `http://127.0.0.1:8000/  (dist, Ctrl+C to stop)` | src/serve.js start; test/serve.test.js:307-309 |
-| Build reproducible (same bytes) | test/build.test.js:340-351 |
+| Build reproducible (same bytes) | test/build.test.js:608-616 |
 | Build all-or-nothing | src/build.js header; test/build.test.js:346-366 |
 | Image/video policy types plus 409600 bytes | src/build.js IMAGE_POLICY/VIDEO_POLICY |
 | status/type closed sets | docs/authoring.md "The two closed sets" |
@@ -421,7 +418,6 @@ test suite (`node --test`) is the regression record for every message.
 | CI matrix plus auto-file issue on red main | test.yml:20-25, 34-63 |
 | Deploy builds with --base plus --origin, uploads dist | pages.yml:39-45 |
 | gitignore: .rundown, .openclaw, node_modules, dist | .gitignore |
-| docs/plan.md untracked (local-only) | `git ls-files` contains no plan.md; CHANGELOG.md "keep the plan doc local-only" |
 | rundown wrapper delegates to sibling CLI, RUNDOWN_CLI/RUNDOWN_ROOT | rundown.mjs:1-55 |
 
 ## Checks performed
@@ -442,7 +438,7 @@ written outside this report and no build, serve, or test run was made.
 The exact real output of `node src/build.js` and `node src/serve.js` over this
 checkout is cited from source and tests, not re-run here (they write `dist/` or
 bind a socket, which the no-writes rule excludes). The content of `docs/plan.md`
-is local-only and unverified. The rundown step-record verbs belong to the
+is out of scope and unverified. The rundown step-record verbs belong to the
 sibling `rundown` repo and are out of scope for this guide. The published site
 at the GitHub Pages URL is asserted by the prior release audit, not re-checked
 here.
