@@ -36,6 +36,7 @@ test('the plan doc names every phase, the bootstrap included', () => {
     'Phase 10: Night Signal',
     'Phase 11: Articles',
     'Phase 12: Release',
+    'Phase 13: Articles for readers',
   ];
   for (const phase of phases) {
     assert.ok(PLAN.includes(`### ${phase}`), `docs/plan.md has no \`### ${phase}\` heading`);
