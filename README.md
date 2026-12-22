@@ -5,6 +5,7 @@ what was built, what a visitor can do with it, and where to go next.
 
 ## The tour
 
+- [docs/user-guide.md](docs/user-guide.md) - the user guide: install, build, preview, link check, errors and limits.
 - `docs/authoring.md` - adding work: the fields a project or an article carries, the two closed sets,
   the image policy and the checklist. The page to read while writing one.
 - `content/site.md` - the identity and the one-line pitch, the two words every page quotes.
