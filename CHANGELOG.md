@@ -25,6 +25,10 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 - add the user guide: `docs/user-guide.md` covers install, the build, preview, the link check, deploy, errors and limits, and the README tour links it.
 - fold every line the open section held into `0.1.0`: `CHANGELOG.md:20` carried `## [Unreleased]` over six commits that landed at or after the cut - the line the cut itself wrote (`:32`), the preamble's retirement (`:26`), the six articles leaving (`:31`) and the surface slice's two (`:24`, `:30`) - so a tag pressed then would have named a tree whose changelog called its own content unreleased; the three `### Docs` lines and the three `### Changed` lines are folded into their category under `## [0.1.0] - 2026-12-20` in the order they landed, the plan doc going local-only folds in above them so the tag names every line the tree carries, a fresh `## [Unreleased]` opens the file above it holding this line, and the join at `test/changelog.test.js:175` is a live one; the step's own `Verify:` read green before the work, because `indexOf('## [0.1.0] - 2026-12-20')` finds the quote of that heading inside the bullet at `:26` before the heading at `:34`, so it counts the bullet lines between the two headings now - red first at exit 1 with six where the fold asks for one - and `node --test test/changelog.test.js` reads 11 passing.
 
+### Changed
+
+- add a performance budget gate to the suite: `src/build.js:92` exports `PERFORMANCE_BUDGETS` - HTML 25 KB, CSS 40 KB, JavaScript 25 KB, fonts 100 KB, images 300 KB per page, a 500 KB page target and 1 MB hard fail, and one self-hosted WOFF2 subset - and `test/performance-budget.test.js` builds a fixture site, audits every page's HTML, CSS, scripts, fonts, images and total transfer, refuses third-party requests, an image without width/height and a script on a text page, proves each cap red when lowered to 1 KB, and builds the tracked content to prove the current site fits; `npm test` reads 268 passing.
+
 ## [0.1.0] - 2026-12-20
 
 ### Docs

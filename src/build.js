@@ -81,6 +81,25 @@ export const IMAGE_POLICY = { types: IMAGE_TYPES, bytes: 409600 };
 /** The video half of the media policy in `docs/authoring.md`. */
 export const VIDEO_POLICY = { types: VIDEO_TYPES, bytes: 409600 };
 
+/**
+ * The performance budget the built site is held to, in raw bytes on disk. Raw bytes are what a
+ * reader downloads before compression, so a tree that passes them passes the transfer budget too.
+ * The numbers come from the 2026 performance brief: one text page stays small - HTML 25 KB, CSS
+ * 40 KB, JavaScript 25 KB, fonts 100 KB, images 300 KB - and its whole transfer stays under the 500
+ * KB target, with 1 MB the hard fail. `test/performance-budget.test.js` holds every built page to
+ * these numbers, one self-hosted WOFF2 subset included.
+ */
+export const PERFORMANCE_BUDGETS = Object.freeze({
+  html: 25 * 1024,
+  css: 40 * 1024,
+  js: 25 * 1024,
+  fonts: 100 * 1024,
+  images: 300 * 1024,
+  page: 500 * 1024,
+  pageHardFail: 1024 * 1024,
+  fontFiles: 1,
+});
+
 /** Section 5's third route: one page rather than a directory of work, and a file the build requires. */
 const ABOUT = 'about.md';
 
