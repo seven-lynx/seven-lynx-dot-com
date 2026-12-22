@@ -1,5 +1,4 @@
-/* Field Manual: one plain-CSS sheet, every colour a token, mobile first, motion inside one
- * reduced-motion guard. `src/build.js` copies it to `dist/styles.css`. */
+/* Field Manual: one plain-CSS sheet, every colour a token, mobile first, motion guarded. */
 
 :root {
   color-scheme: light;
@@ -31,8 +30,7 @@
   --color-warning: #7a4a00;
   --color-on-accent: #fff9ee;
 
-  /* The dark code surface is the one dark block, kept as a reading aid inside an article rather than
-   * the page palette. */
+  /* The dark code surface is one dark block inside an article. */
   --color-code-bg: #151713;
   --color-code-text: #ede7d8;
 
@@ -46,7 +44,7 @@
   --font-body: 'Public Sans', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, 'Courier New', monospace;
 
-  /* The type scale, written once. A size typed into a rule instead is a page that drifts by one. */
+  /* The type scale, written once. */
   --text-xs: 0.8125rem;
   --text-sm: 0.875rem;
   --text-base: 1rem;
@@ -77,13 +75,21 @@
   --radius-lg: 2px;
   --radius-card: 2px;
 
-  /* The editorial grid: one page measure and one narrower prose column for long-form writing. */
+  /* One page measure and a narrower prose column. */
   --width-page: 72rem;
   --width-prose: 40rem;
   --gutter: var(--space-5);
 
   /* Sticky header height plus a gap for fragment jumps. */
   --scroll-offset: calc(var(--space-12) + var(--space-2));
+
+  /* Night Shift stage: void, steel, bone, muted, ember, signal, amber; display and mono. */
+  --ns-void: #07090b;
+  --ns-steel: #11161c; --ns-bone: #f0e9db; --ns-muted: #8b949c;
+  --ns-ember: #ff5a2e; --ns-signal: #8cebff; --ns-amber: #ffb454;
+  --ns-line: rgba(240, 233, 219, 0.14); --ns-line-soft: rgba(240, 233, 219, 0.075);
+  --ns-display: 'Bahnschrift', 'Arial Narrow', 'Franklin Gothic Medium', sans-serif;
+  --ns-mono: 'Cascadia Mono', 'IBM Plex Mono', Consolas, monospace;
 }
 
 *,
@@ -170,8 +176,7 @@ img {
   transform: none;
 }
 
-/* The three landmarks share one grid measure, so the header, the prose and the footer sit on one
- * column system. */
+/* The three landmarks share one grid measure. */
 .site-header,
 main,
 .site-footer {
@@ -301,6 +306,11 @@ a.site-name:hover {
   color: var(--color-text-muted);
   font-size: var(--text-md);
 }
+
+/* Night Shift home stage: scoped dark surface, grid and scan line. */
+.ns-home { position: relative; max-width: none; padding: 0; isolation: isolate; overflow: hidden; background-color: var(--ns-void); color: var(--ns-bone); }
+.ns-home::before { content: ''; position: absolute; inset: 0; z-index: -2; pointer-events: none; background-image: linear-gradient(var(--ns-line-soft) 1px, transparent 1px), linear-gradient(90deg, var(--ns-line-soft) 1px, transparent 1px); background-size: 3rem 3rem; }
+.ns-home .ns-scan { position: absolute; top: 0; right: 0; left: 0; z-index: 20; height: 2px; pointer-events: none; background: linear-gradient(90deg, transparent, var(--ns-line), transparent); }
 
 /* Home masthead: borderless editorial block with the count strip. */
 .hero {
@@ -526,8 +536,7 @@ a.site-name:hover {
   background-color: var(--motif);
 }
 
-/* The status prints its word; the colour restates it and the border carries it when the colour is
- * gone. */
+/* The status prints its word; the border carries it when colour is gone. */
 .status {
   display: inline-block;
   padding: 0.125rem 0.5rem;
@@ -676,7 +685,7 @@ a.site-name:hover {
   border-top: 1px solid var(--color-border);
 }
 
-/* Home editorial layout: numbered work ledger beside the preview panel, then the article strip. */
+/* Home editorial layout. */
 .kicker {
   margin: 0;
   color: var(--color-accent);
@@ -1223,12 +1232,12 @@ a.site-name:hover {
   border-radius: var(--radius-md);
 }
 
-/* A card the script hid. The list above sets display, so an explicit rule lets `hidden` win. */
+/* A card the script hid wins over the list display. */
 .article-list > li[hidden] {
   display: none;
 }
 
-/* The page frames: every detail page is a header and a body on one measure with one rhythm. */
+/* Detail page frames: a header and body on one measure. */
 .project,
 .article,
 .about,
@@ -1315,8 +1324,7 @@ a.site-name:hover {
   border-radius: var(--radius-card);
 }
 
-/* The series tree and the contents list: quieter than the article, and never wider than the column
- * they introduce. */
+/* The series tree and contents list, no wider than the column. */
 .series {
   max-width: var(--width-prose);
   padding: var(--space-4) var(--space-5);
@@ -1445,8 +1453,7 @@ a.site-name:hover {
   font-size: var(--text-sm);
 }
 
-/* `marked` writes the fence's own language onto the code element, so one prefix selector dresses
- * the family instead of a rule per language. It adds no colour. */
+/* One prefix selector dresses the language class `marked` writes. */
 .body pre code[class^="language-"] {
   color: inherit;
 }
@@ -1610,7 +1617,7 @@ a.site-name:hover {
   }
 }
 
-/* Cross-document view transitions are motion too; a reader who asked for less motion gets none. */
+/* Cross-document view transitions respect reduced motion. */
 @view-transition {
   navigation: auto;
 }

@@ -21,6 +21,7 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Added
 
+- add the Night Shift stage tokens and scoped home-stage base to the stylesheet: void and steel surfaces, bone ink, ember identity, signal cyan data, display and mono stacks, measurement grid and scan line.
 - finish the interaction layer: 180ms one-shot preview plate fade, 2px focus outline offset, filter chip and row state transitions, and a reduced-motion override that removes the plate motion and transitions.
 - carry the status stamp and accent rule to the project dossier masthead and add a status strip (status word, version, type, platforms) under the summary.
 - rebuild the Work index as a numbered specimen ledger: status stamps, versions, accent rules, a preview plate wired by `src/site.js`, and All / Released / In development / Application / CLI filter chips with a live count and `aria-pressed` state.

@@ -626,6 +626,43 @@ test('the Field Manual state hooks are styled and the built routes print them', 
   assert.ok(article.includes('<nav class="toc"'), 'the built article prints no contents list');
 });
 
+test('the Night Shift tokens and scoped stage base are declared', () => {
+  const root = rootBlock();
+  for (const name of [
+    '--ns-void',
+    '--ns-steel',
+    '--ns-bone',
+    '--ns-muted',
+    '--ns-ember',
+    '--ns-signal',
+    '--ns-amber',
+    '--ns-line',
+    '--ns-line-soft',
+    '--ns-display',
+    '--ns-mono',
+  ]) {
+    assert.ok(root.includes(`${name}:`), `src/styles.css never declares \`${name}\``);
+  }
+  assert.match(SHEET, /--ns-void:\s*#07090b/, 'the Night Shift void is not the dark stage colour');
+  assert.match(SHEET, /--ns-ember:\s*#ff5a2e/, 'the Night Shift ember is not the identity accent');
+  assert.match(SHEET, /--ns-signal:\s*#8cebff/, 'the Night Shift signal is not the data cyan');
+  assert.match(
+    SHEET,
+    /\.ns-home\s*\{[^}]*background-color:\s*var\(--ns-void\)[^}]*color:\s*var\(--ns-bone\)/,
+    'the scoped stage does not paint void behind bone ink',
+  );
+  assert.match(SHEET, /\.ns-home::before\s*\{[^}]*linear-gradient/, 'the stage has no measurement grid');
+  assert.match(SHEET, /\.ns-home \.ns-scan\s*\{[^}]*var\(--ns-line\)/, 'the stage has no scan-line rule');
+  const scoped = [...SHEET.matchAll(/([^{}]+)\{([^{}]*var\(--ns-[^}]*)\}/g)];
+  assert.ok(scoped.length >= 3, 'the Night Shift tokens are declared and unused');
+  for (const [, selector] of scoped) {
+    assert.ok(
+      selector.includes('.ns-home'),
+      `\`${selector.trim()}\` uses a Night Shift token outside the home stage scope`,
+    );
+  }
+});
+
 test('the sheet stays under the 40 KB raw performance budget', () => {
   const bytes = Buffer.byteLength(SHEET, 'utf8');
   assert.ok(bytes < 40 * 1024, `src/styles.css is ${bytes} bytes, over the 40 KB raw budget`);
