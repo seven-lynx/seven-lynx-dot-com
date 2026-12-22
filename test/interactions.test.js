@@ -19,6 +19,7 @@ import {
   wireContents,
   wireDisclosure,
   wireHeader,
+  wireHomeBench,
   wireReadingProgress,
   wireSite,
   wireWorkFilter,
@@ -86,6 +87,9 @@ function fakeRow(dataset = {}) {
     fire(type, event = {}) {
       handlers.get(type)?.(event);
     },
+    removeAttribute(name) {
+      delete this.attrs[name];
+    },
     focus(options) {
       this.focused = options;
       handlers.get('focus')?.({});
@@ -93,27 +97,196 @@ function fakeRow(dataset = {}) {
   };
 }
 
-test('the home renders a work ledger with preview hooks and no Signal Map', () => {
+test('the home renders the Night Shift bench hooks and no retired ledger', () => {
   const html = renderHomePage({ site: SITE, projects: PROJECTS, articles: ARTICLES, about: ABOUT });
   assert.ok(!html.includes('signal-map'), 'the home still prints the Signal Map');
   assert.ok(!html.includes('renderSignalMap'), 'the home still names the Signal Map renderer');
-  assert.ok(html.includes('data-preview="calotype"'), 'the work ledger has no data-preview row');
-  assert.ok(html.includes('data-preview="roam"'), 'the work ledger does not list every project');
-  assert.ok(html.includes('data-preview-item="calotype"'), 'the preview panel has no item keyed to a project');
-  assert.ok(html.includes('data-preview-panel'), 'the preview panel carries no hook');
-  assert.ok(html.includes('data-article="featured-one"'), 'the article strip has no keyed row');
-  assert.ok(html.includes('data-article-note'), 'the article strip has no note target');
-  assert.ok(
-    html.indexOf('<figure class="preview-item" data-preview-item="calotype" aria-hidden="true">') !== -1,
-    'the first preview is not the visible no-script fallback',
-  );
-  assert.ok(
-    /data-preview-item="roam"[^>]*hidden/.test(html),
-    'the later previews are not hidden until a row asks for them',
-  );
-  assert.ok(html.includes('class="work-row" href="/work/roam/"'), 'a work row is not a normal link');
-  assert.ok(html.includes('class="strip-row" href="/articles/featured-one/"'), 'a strip row is not a normal link');
-  assert.ok(html.includes('aria-live="polite"'), 'the article note is not announced politely');
+  assert.ok(html.includes('data-ns-row'), 'the home bench prints no row hooks');
+  assert.ok(html.includes('data-ns-plate-link'), 'the home bench prints no plate link');
+  assert.ok(html.includes('data-ns-plate-shell'), 'the home bench prints no tilt shell');
+  assert.ok(html.includes('data-preview="calotype"'), 'the bench row lost its preview slug hook');
+  assert.ok(html.includes('data-preview="roam"'), 'the bench does not list every project');
+  assert.ok(!html.includes('data-preview-panel'), 'the home still prints the retired preview panel');
+  assert.ok(!html.includes('data-article="featured-one"'), 'the home still prints the retired article strip');
+  assert.ok(html.includes('class="ns-all"'), 'the home prints no complete fallback list');
+});
+
+/** One fake home bench: three rows, every swap target, and the tilt shell. */
+function bench(options = {}) {
+  const rows = [
+    fakeRow({
+      preview: 'calotype',
+      nsNumber: '01',
+      nsTitle: 'calotype',
+      nsSummary: 'Batch render local image models.',
+      nsStatus: 'in-development',
+      nsType: 'cli',
+      nsVersion: '0.1.0',
+      nsStack: 'Node.js / FLUX.2',
+      nsPlatforms: 'Windows / Linux',
+      nsHref: '/work/calotype/',
+      nsImage: '/images/calotype/hero.webp',
+      nsInitial: 'C',
+    }),
+    fakeRow({
+      preview: 'roam',
+      nsNumber: '02',
+      nsTitle: 'Roam',
+      nsSummary: 'A web discovery platform.',
+      nsStatus: 'released',
+      nsType: 'application',
+      nsVersion: '0.2.0',
+      nsStack: 'Next.js / Android',
+      nsPlatforms: 'Web / Android',
+      nsHref: '/work/roam/',
+      nsImage: '/images/roam/hero.webp',
+      nsInitial: 'R',
+    }),
+    fakeRow({
+      preview: 'skyhook',
+      nsNumber: '03',
+      nsTitle: 'Skyhook',
+      nsSummary: 'A self-hosted content seeder.',
+      nsStatus: 'released',
+      nsType: 'application',
+      nsVersion: '0.6.1',
+      nsStack: 'Node.js / SQLite',
+      nsPlatforms: 'Windows / Linux / macOS',
+      nsHref: '/work/skyhook/',
+      nsImage: '',
+      nsInitial: 'S',
+    }),
+  ];
+  const node = () => fakeRow();
+  const nodes = {
+    number: node(),
+    index: node(),
+    plateVersion: node(),
+    plateType: node(),
+    title: node(),
+    summary: node(),
+    readoutVersion: node(),
+    stack: node(),
+    platforms: node(),
+    ghost: node(),
+    caption: node(),
+    plateStatus: node(),
+    readoutState: node(),
+    plateLink: node(),
+    openLink: node(),
+    img: node(),
+    initial: node(),
+  };
+  nodes.img.hidden = false;
+  nodes.initial.hidden = true;
+  const shell = {
+    handlers: new Map(),
+    style: { props: {}, setProperty(name, value) { this.props[name] = value; } },
+    addEventListener(type, handler) { this.handlers.set(type, handler); },
+    fire(type, event) { this.handlers.get(type)?.(event); },
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }),
+  };
+  const map = {
+    '[data-ns-row]': rows,
+    '[data-ns-plate-number]': [nodes.number],
+    '[data-ns-readout-index]': [nodes.index],
+    '[data-ns-plate-version]': [nodes.plateVersion],
+    '[data-ns-plate-type]': [nodes.plateType],
+    '[data-ns-readout-title]': [nodes.title],
+    '[data-ns-readout-summary]': [nodes.summary],
+    '[data-ns-readout-version]': [nodes.readoutVersion],
+    '[data-ns-readout-stack]': [nodes.stack],
+    '[data-ns-readout-platforms]': [nodes.platforms],
+    '[data-ns-ghost]': [nodes.ghost],
+    '[data-ns-caption]': [nodes.caption],
+    '[data-ns-plate-status], [data-ns-readout-state]': [nodes.plateStatus, nodes.readoutState],
+    '[data-ns-plate-link], [data-ns-open-link]': [nodes.plateLink, nodes.openLink],
+    '[data-ns-plate-img]': [nodes.img],
+    '[data-ns-plate-initial]': [nodes.initial],
+  };
+  const document = {
+    querySelectorAll: (selector) => map[selector] ?? [],
+    querySelector: (selector) => (selector === '[data-ns-plate-shell]' ? shell : null),
+  };
+  const win = { matchMedia: () => ({ matches: options.reduced === true }) };
+  return { rows, nodes, shell, document, win };
+}
+
+test('focus and pointer entry swap the plate, readout, image and links from row data', () => {
+  const { rows, nodes, document, win } = bench();
+  const wired = wireHomeBench({ document, win });
+  assert.equal(wired.rows.length, 3, 'wireHomeBench did not return the rows it wired');
+  assert.equal(nodes.title.textContent, 'calotype', 'the first row is not selected on load');
+  assert.equal(nodes.index.textContent, '01 / 03', 'the readout index is not the first of three');
+  assert.equal(nodes.number.textContent, '01', 'the plate serial is not the first row');
+  assert.equal(nodes.stack.textContent, 'Node.js / FLUX.2', 'the readout stack is not the first row');
+  assert.equal(rows[0].attrs['aria-current'], 'true', 'the first row is not marked current');
+  rows[1].fire('focus');
+  assert.equal(nodes.title.textContent, 'Roam', 'focus did not update the readout title');
+  assert.equal(nodes.summary.textContent, 'A web discovery platform.', 'focus did not update the readout summary');
+  assert.equal(nodes.index.textContent, '02 / 03', 'focus did not update the specimen index');
+  assert.equal(nodes.plateVersion.textContent, '0.2.0', 'focus did not update the plate version');
+  assert.equal(nodes.plateType.textContent, 'application', 'focus did not update the plate type');
+  assert.equal(nodes.readoutState.textContent, 'released', 'focus did not update the readout state');
+  assert.equal(nodes.readoutState.attrs['data-status'], 'released', 'focus did not update the state hook');
+  assert.equal(nodes.plateStatus.attrs['data-status'], 'released', 'the plate state hook stayed behind');
+  assert.equal(nodes.stack.textContent, 'Next.js / Android', 'focus did not update the readout stack');
+  assert.equal(nodes.platforms.textContent, 'Web / Android', 'focus did not update the readout platforms');
+  assert.equal(nodes.ghost.textContent, 'ROAM', 'focus did not update the ghost word');
+  assert.match(nodes.caption.textContent, /^Specimen 02 \/ A web discovery platform\.$/, 'focus did not update the caption');
+  assert.equal(nodes.img.attrs.src, '/images/roam/hero.webp', 'focus did not update the plate image');
+  assert.equal(nodes.img.hidden, false, 'a project with an image hid the plate image');
+  assert.equal(nodes.initial.hidden, true, 'a project with an image showed the initial fallback');
+  assert.equal(nodes.plateLink.attrs.href, '/work/roam/', 'focus did not update the plate link');
+  assert.equal(nodes.plateLink.attrs['aria-label'], 'Open Roam', 'focus did not update the plate label');
+  assert.equal(nodes.openLink.attrs.href, '/work/roam/', 'focus did not update the open-dossier link');
+  assert.equal(rows[1].attrs['aria-current'], 'true', 'the focused row is not marked current');
+  assert.equal(rows[0].attrs['aria-current'], undefined, 'the old row stayed marked current');
+  rows[2].fire('pointerenter');
+  assert.equal(nodes.title.textContent, 'Skyhook', 'pointer entry did not select the third row');
+  assert.equal(nodes.img.attrs.src, undefined, 'a project with no image kept the previous src');
+  assert.equal(nodes.img.hidden, true, 'a project with no image showed the empty image');
+  assert.equal(nodes.initial.hidden, false, 'a project with no image hid its initial fallback');
+  assert.equal(nodes.initial.textContent, 'S', 'the initial fallback is not the selected project initial');
+  assert.equal(nodes.plateLink.attrs.href, '/work/skyhook/', 'pointer entry did not update the link');
+  assert.equal(rows[2].attrs['aria-current'], 'true', 'pointer entry did not mark its row current');
+});
+
+test('arrow keys, Home and End move selection and focus through the bench', () => {
+  const { rows, nodes, document, win } = bench();
+  wireHomeBench({ document, win });
+  let prevented = 0;
+  rows[0].fire('keydown', { key: 'ArrowDown', preventDefault() { prevented += 1; } });
+  assert.equal(prevented, 1, 'ArrowDown was not claimed from scrolling');
+  assert.equal(rows[1].focused?.preventScroll, true, 'ArrowDown did not focus the next row');
+  assert.equal(nodes.title.textContent, 'Roam', 'ArrowDown did not select the next project');
+  rows[1].fire('keydown', { key: 'End', preventDefault() {} });
+  assert.equal(rows[2].focused?.preventScroll, true, 'End did not focus the last row');
+  assert.equal(nodes.title.textContent, 'Skyhook', 'End did not select the last project');
+  rows[2].fire('keydown', { key: 'Home', preventDefault() {} });
+  assert.equal(rows[0].focused?.preventScroll, true, 'Home did not focus the first row');
+  assert.equal(nodes.title.textContent, 'calotype', 'Home did not select the first project');
+  rows[0].fire('keydown', { key: 'ArrowUp', preventDefault() {} });
+  assert.equal(rows[2].focused?.preventScroll, true, 'ArrowUp did not wrap to the last row');
+  assert.equal(nodes.title.textContent, 'Skyhook', 'ArrowUp did not wrap the selection');
+  rows[2].fire('keydown', { key: 'Tab', preventDefault() { throw new Error('Tab was claimed'); } });
+});
+
+test('pointer tilt stays inside the shell and disappears under reduced motion', () => {
+  const moving = bench();
+  wireHomeBench({ document: moving.document, win: moving.win });
+  assert.equal(moving.shell.handlers.has('pointermove'), true, 'the plate shell has no pointer tilt listener');
+  moving.shell.fire('pointermove', { clientX: 75, clientY: 25 });
+  assert.equal(moving.shell.style.props['--ns-ry'], '1.05deg', 'the horizontal tilt is not the small pointer offset');
+  assert.equal(moving.shell.style.props['--ns-rx'], '0.80deg', 'the vertical tilt is not the small pointer offset');
+  moving.shell.fire('pointerleave');
+  assert.equal(moving.shell.style.props['--ns-ry'], '0deg', 'leaving the plate did not reset the tilt');
+  assert.equal(moving.shell.style.props['--ns-rx'], '0deg', 'leaving the plate left the vertical tilt');
+  const still = bench({ reduced: true });
+  wireHomeBench({ document: still.document, win: still.win });
+  assert.equal(still.shell.handlers.has('pointermove'), false, 'reduced motion still binds pointer tilt');
+  still.shell.fire('pointermove', { clientX: 75, clientY: 25 });
+  assert.deepEqual(still.shell.style.props, {}, 'reduced motion still writes tilt variables');
 });
 
 test('showPreview and focus switch the visible plate and the active row', () => {
