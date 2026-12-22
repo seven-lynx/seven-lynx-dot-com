@@ -56,8 +56,6 @@ Write the user as a sentence, not a category. I borrow the tool from the Working
 
 The FAQ is where you answer the questions that decide the idea: the potential market, what building it will take, the risks, and the conditions under which it succeeds or fails. In practice it reads like a page of honest doubts. A question you cannot answer is a research task, not a failure.
 
-The template's guidance includes "Start with the customer and work backwards." I want a person or a narrow role; "busy professionals" is a category that hides both. The template is blunter about it: "If you think your product is for everyone, you are mistaken."
-
 Then write the problem paragraph from the customer's side of the screen. "I save links all week and never open them again" beats "we need a link manager" because it is the thing that hurts. Write the customer's complaint, not the builder's requirement.
 
 My cheap test is behavioral: would this person actually change what they do to use the solution? If not, the plan is a wish with headings. For the reading-list app I wrote: "People who save links all week want a short weekly digest so that saved links become read links." I write a job in the shape "user wants X so that Y"; that framing is mine, not a quoted standard.
@@ -82,8 +80,6 @@ For the criteria themselves, Given/When/Then works well: given a logged-in user,
 
 For the reading-list app, one story was "save a link". The confirmation was three checks: a valid URL returns 201 with an id, a malformed URL returns 400 with a field name, and a duplicate URL returns the existing id. Each check maps to one MUST, and each MUST maps to at least one automated test. Write the checks first.
 
-A habit worth stealing: read each requirement aloud with "MUST" replaced by "will, I promise". I do this at my desk and sound ridiculous, which is half the test. If the sentence sounds absurd, the requirement is vague. "The system will, I promise, be user-friendly" is a wish. "The system will, I promise, return 400 with the field name when the URL is relative" is a promise you can keep and someone else can verify.
-
 ## Write the non-goals, fix the time
 
 Time is the one input you actually control, so fix it and let scope move. Shape Up (2019) calls that budget an **appetite**, the time you are willing to spend decided in advance, and its shaping chapter says: "Lastly, shaped work indicates what not to do. It tells the team where to stop." Non-goals are the fence, not an apology for a small release.
@@ -91,8 +87,6 @@ Time is the one input you actually control, so fix it and let scope move. Shape 
 An estimate and an appetite are different questions. An estimate asks how long this will take; that is a prediction. An appetite asks how long we are willing to give it; that is a budget. The first is usually wrong, and the second is always honored.
 
 A **non-goal** is something you deliberately decide not to build in this round, written down next to the goals. Give each one a reason, because an unexplained cut comes back. "No mobile app in v1, because the digest is an email" survives a meeting; "No mobile app" does not.
-
-The first non-goal I ever wrote felt like arguing myself out of my own product. It was "no login", and the app shipped without one and nobody asked for it back. Shape Up also warns that more specification can make estimation harder: "the more specific the work is, the harder it can be to estimate." I have watched a two-page spec turn into a three-week argument, so I believe it.
 
 Keep the word **MVP** honest. The minimum viable product, in Eric Ries's (2009) definition, is the version that collects the most validated learning about customers for the least effort, and he adds that "MVP, despite the name, is not about creating minimal products." With a weekend appetite, the scope is whatever answers your riskiest question before Sunday night.
 
@@ -116,7 +110,7 @@ I treat the set as a menu. A weekend app usually gets by with a PR/FAQ and one A
 
 - **Story map**: what does the user do, in what order? Patton's map is the cheapest way to see the whole product on one wall, and talking it through with users finds what you missed.
 
-Four artifacts in total, and on a small app I often need only two. If the PR/FAQ killed nothing, it was a press release with a hobby, and I have written a few of those.
+Four artifacts in total, and on a small app I often need only two.
 
 On the reading-list app, the PR/FAQ killed the browser extension in the first hour. One ADR recorded "mail provider built in, not a queue", and the context diagram had three boxes: the app, the mail provider and the user's inbox. The story map was a napkin. It still counted.
 
