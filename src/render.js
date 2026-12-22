@@ -1594,18 +1594,68 @@ export function renderEmptyState({ path = ARTICLES.path, label = EMPTY_ACTION, b
 
 
 /**
- * The Work index, which is section 7's listing: the route's own word as the page's one `h1`, and then
- * every page in `content/projects/` as the card section 6 already prints, at `h2` because the `h1` is
- * their parent and a card that opened at `h3` would leave a level out of the outline. The order is the
- * one the build read and nothing is sorted: a listing that re-orders the work is a second decision
- * about the same pages, and this one is the build's.
- *
- * It lists and it does not filter, and that is the decision rather than the gap: six projects are a list
- * a reader scans, which is section 7's own sentence about a filter system that costs more than the list
- * it orders, so `03-discovery/02` put the field, the filter and the empty state on the Articles index and
- * left this one alone. The description in the head is the site's one line, because the index has no
- * prose of its own and a page with no description prints its URL in a result.
+ * The Work index as section 9's Night Shift floor: a dark specimen hall of numbered bays. Each bay is
+ * a server-rendered link to `/work/<slug>/` carrying the project name, status stamp, version, type
+ * and a narrow hero slice, with the quick-look facts underneath. The order is the one the build read
+ * and nothing is sorted. Filter chips keep the real status and type values and sit in a script-ready
+ * `work-controls` block, which stays hidden until `src/site.js` arms it. A complete fallback list is
+ * printed beside the floor, and the shared shell script is loaded on every page.
  */
+function renderWorkBay(view, project, base) {
+  const tags = list(project, 'tags', 'the Work index lists the tags the work is found by');
+  const version = view.version === '' ? '-' : view.version;
+  const actions = linkActions(project, base);
+  const slice =
+    view.image === ''
+      ? `<span class="ns-bay-slice" aria-hidden="true"><span class="ns-plate-initial">${escapeHtml(view.initial)}</span></span>`
+      : `<span class="ns-bay-slice" aria-hidden="true"><img class="ns-plate-img" src="${escapeHtml(view.image)}" alt="" width="1200" height="675" loading="lazy" decoding="async"></span>`;
+  return [
+    `<li class="work-entry"${view.accent === '' ? '' : ` data-accent="${escapeHtml(view.accent)}"`}>`,
+    `<a class="ns-bay" href="${escapeHtml(view.href)}" data-ns-bay data-status="${escapeHtml(view.status)}" data-type="${escapeHtml(view.type)}" data-slug="${escapeHtml(view.slug)}">`,
+    `<span class="ns-num" aria-hidden="true">${view.number}</span>`,
+    `<span class="ns-all-name">${escapeHtml(view.title)}</span>`,
+    slice,
+    renderStatusStamp(view.status),
+    `<p class="ns-all-meta">${escapeHtml(view.type)} / ${escapeHtml(version)}</p>`,
+    '</a>',
+    '<details class="disclosure">',
+    '<summary>Quick look</summary>',
+    '<dl class="facts">',
+    `<div><dt>Type</dt><dd>${escapeHtml(view.type)}</dd></div>`,
+    `<div><dt>Status</dt><dd>${escapeHtml(view.status)}</dd></div>`,
+    `<div><dt>Topics</dt><dd>${renderTagList(tags)}</dd></div>`,
+    '</dl>',
+    ...(actions.length > 0 ? [`<p class="links">${actions.join('')}</p>`] : []),
+    '</details>',
+    '</li>',
+  ].join('\n');
+}
+
+/** The complete plain list a reader keeps with no script: every project, its stamp and its words. */
+function renderWorkFloorAll(views, projects, base) {
+  const items = views
+    .map((view, index) => {
+      const tags = list(projects[index], 'tags', 'the fallback list names the topics the work is found by');
+      const version = view.version === '' ? '-' : view.version;
+      return [
+        '<li>',
+        `<a class="ns-all-name" href="${escapeHtml(view.href)}">${escapeHtml(view.title)}</a>`,
+        `<span class="ns-state" data-status="${escapeHtml(view.status)}">${escapeHtml(view.status)}</span>`,
+        `<span class="ns-version">${escapeHtml(version)}</span>`,
+        `<p class="ns-all-summary">${escapeHtml(view.summary)}</p>`,
+        `<p class="ns-all-meta">${escapeHtml(view.type)} / ${escapeHtml(tags.length === 0 ? '-' : tags.join(', '))}</p>`,
+        '</li>',
+      ].join('\n');
+    })
+    .join('\n');
+  return [
+    '<details class="ns-all" data-ns-all>',
+    `<summary>All work <span>${twoDigit(views.length)} projects</span></summary>`,
+    `<ol class="ns-all-list">${items}</ol>`,
+    '</details>',
+  ].join('\n');
+}
+
 export function renderWorkPage({ site, projects = [], base = ROOT, origin = '' } = {}) {
   if (site?.file === undefined) {
     throw new RenderError('renderWorkPage: no site page was passed (content/site.md), and the index title carries the site name');
@@ -1621,39 +1671,8 @@ export function renderWorkPage({ site, projects = [], base = ROOT, origin = '' }
     );
   }
 
-  const entries = projects
-    .map((project, index) => {
-      const slug = word(project, 'slug', 'the Work index links to the page by it');
-      const title = word(project, 'title', 'the Work index shows the name of the work');
-      const status = word(project, 'status', 'a card and its page print that word');
-      const type = word(project, 'type', 'the Work index filters by it');
-      const tags = list(project, 'tags', 'the Work index lists the tags the work is found by');
-      const accent = projectAccent(project);
-      const version = project.fields?.get('version');
-      const actions = linkActions(project, base);
-      const number = String(index + 1).padStart(2, '0');
-      return [
-        `<li class="work-entry"${accent === '' ? '' : ` data-accent="${escapeHtml(accent)}"`}>`,
-        `<a class="work-entry-row" href="${escapeHtml(url(`/work/${slug}/`, base))}" data-preview="${escapeHtml(slug)}" data-work-row data-status="${escapeHtml(status)}" data-type="${escapeHtml(type)}">`,
-        `<span class="work-num" aria-hidden="true">${number}</span>`,
-        `<span class="work-entry-name">${escapeHtml(title)}</span>`,
-        renderStatusStamp(status),
-        ...(typeof version === 'string' && version !== '' ? [`<span class="work-entry-version">${escapeHtml(version)}</span>`] : []),
-        '<span class="work-arrow" aria-hidden="true">-&gt;</span>',
-        '</a>',
-        '<details class="disclosure">',
-        '<summary>Quick look</summary>',
-        '<dl class="facts">',
-        `<div><dt>Type</dt><dd>${escapeHtml(type)}</dd></div>`,
-        `<div><dt>Status</dt><dd>${escapeHtml(status)}</dd></div>`,
-        `<div><dt>Topics</dt><dd>${renderTagList(tags)}</dd></div>`,
-        '</dl>',
-        ...(actions.length > 0 ? [`<p class="links">${actions.join('')}</p>`] : []),
-        '</details>',
-        '</li>',
-      ].join('\n');
-    })
-    .join('\n');
+  const views = projects.map((project, index) => nsView(project, index, base));
+  const bays = projects.map((project, index) => renderWorkBay(views[index], project, base)).join('\n');
   const filters = [
     ['all', 'All'],
     ['released', 'Released'],
@@ -1670,20 +1689,22 @@ export function renderWorkPage({ site, projects = [], base = ROOT, origin = '' }
 
   return [
     ...renderHead({ title: `${WORK.label} - ${siteTitle}`, description: pitch, base, path: '/work/', siteName: siteTitle, origin }),
-    '<body>',
+    '<body class="ns-page">',
     renderHeader({ site, base, current: '/work/' }),
-    '<main id="main">',
-    `<h1>${escapeHtml(WORK.label)}</h1>`,
-    '<div class="work-controls" data-work-controls>',
-    '<div class="work-filters" role="group" aria-label="Filter projects">',
+    '<main id="main" class="ns-home ns-work">',
+    '<div class="ns-floor">',
+    '<header class="ns-floor-head">',
+    '<p class="ns-eyebrow"><span class="ns-led" aria-hidden="true"></span>Seven Lynx / Work</p>',
+    `<div class="ns-wordmark"><h1>${escapeHtml(WORK.label)}</h1></div>`,
+    `<p class="ns-pitch">${escapeHtml(pitch)}</p>`,
+    '<div class="work-controls ns-chips" role="group" aria-label="Filter projects" data-work-controls>',
     chips,
     '</div>',
+    `<p class="ns-eyebrow" aria-live="polite">projects: <span data-work-count>${projects.length}</span> of <span data-work-total>${projects.length}</span></p>`,
+    '</header>',
+    `<ol class="ns-list ns-bays" data-work-index>${bays}</ol>`,
     '</div>',
-    `<p class="result-count" aria-live="polite">projects: <span data-work-count>${projects.length}</span> of <span data-work-total>${projects.length}</span></p>`,
-    '<div class="ledger-grid">',
-    `<ol class="work-index" data-work-index>${entries}</ol>`,
-    `<aside class="preview-panel" data-preview-panel aria-hidden="true">${renderPreviewItems(projects, base)}</aside>`,
-    '</div>',
+    renderWorkFloorAll(views, projects, base),
     '</main>',
     renderFooter({ site }),
     '</body>',

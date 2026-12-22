@@ -657,23 +657,17 @@ function pageRefusal(render, page) {
 const WORK = renderWorkPage({ site: SITE, projects: [HOUNDMIND, ROAM, SKYHOOK] });
 const WORK_SERVED = renderWorkPage({ site: SITE, projects: [HOUNDMIND, ROAM, SKYHOOK], base: BASE });
 
-test('the Work index is a specimen ledger: one h1, numbered rows and a preview plate', () => {
+test('the Work index is the Night Shift floor: one h1, numbered bays, hero slices and a complete fallback', () => {
   const work = PRIMARY.find(({ path }) => path === '/work/');
   assert.ok(
     WORK.includes(`<h1>${work.label}</h1>`),
     'the index opens on a word of its own instead of the one the navigation prints for the route',
   );
   assert.equal([...WORK.matchAll(/<h1\b/g)].length, 1, 'the index prints two h1s, so its outline has two tops');
-  assert.equal(
-    [...WORK.matchAll(/<li class="work-entry"/g)].length,
-    3,
-    'the index does not list every page in content/projects/',
-  );
-  assert.equal(
-    [...WORK.matchAll(/<details class="disclosure">/g)].length,
-    3,
-    'the index does not give every project a quick-look disclosure',
-  );
+  assert.ok(WORK.includes('<main id="main" class="ns-home ns-work">'), 'the index is not on the dark work floor');
+  assert.equal([...WORK.matchAll(/<a class="ns-bay" /g)].length, 3, 'the floor does not list every page in content/projects/');
+  assert.equal([...WORK.matchAll(/data-ns-bay /g)].length, 3, 'not every bay is one link to its project');
+  assert.equal([...WORK.matchAll(/<details class="disclosure">/g)].length, 3, 'the index does not give every project a quick-look disclosure');
   assert.ok(WORK.includes('<summary>Quick look</summary>'), 'a disclosure has no summary naming it');
   assert.ok(
     WORK.indexOf('/work/houndmind/') < WORK.indexOf('/work/roam/') &&
@@ -682,19 +676,20 @@ test('the Work index is a specimen ledger: one h1, numbered rows and a preview p
   );
   for (const slug of ['houndmind', 'roam', 'skyhook']) {
     assert.ok(WORK.includes(`href="/work/${slug}/"`), `the index prints no row linking /work/${slug}/`);
-    assert.ok(WORK.includes(`data-preview="${slug}"`), `the row for ${slug} does not swap the preview plate`);
-    assert.ok(WORK.includes(`data-preview-item="${slug}"`), `the preview plate has no item for ${slug}`);
+    assert.ok(WORK.includes(`data-slug="${slug}"`), `the bay for ${slug} carries no slug hook`);
   }
-  for (const piece of [
-    '<span class="work-num" aria-hidden="true">01</span>',
-    '<span class="work-entry-name">HoundMind</span>',
-    'class="status-stamp"',
-    '<span class="work-entry-version">1.0.0</span>',
-  ]) {
-    assert.ok(WORK.includes(piece), `a ledger row is missing ${piece}`);
+  for (const slug of ['houndmind', 'roam', 'skyhook']) {
+    assert.ok(WORK.includes(`<a class="ns-all-name" href="/work/${slug}/">`), `the fallback list does not link /work/${slug}/`);
   }
-  assert.equal([...WORK.matchAll(/class="status-stamp"/g)].length, 3, 'not every row carries a status stamp');
-  assert.ok(WORK.includes('data-accent="ochre"'), 'a row lost its fixed accent ink');
+  assert.ok(WORK.includes('<span class="ns-num" aria-hidden="true">01</span>'), 'a bay carries no number');
+  assert.ok(WORK.includes('<span class="ns-all-name">HoundMind</span>'), 'a bay carries no project name');
+  assert.equal([...WORK.matchAll(/class="status-stamp"/g)].length, 3, 'not every bay carries a status stamp');
+  assert.ok(WORK.includes('<p class="ns-all-meta">application / 1.0.0</p>'), 'the bay drops the type or version');
+  assert.ok(WORK.includes('<p class="ns-all-meta">cli / 0.1.0</p>'), 'a bay drops its version');
+  assert.equal([...WORK.matchAll(/class="ns-bay-slice"/g)].length, 3, 'not every bay carries a hero slice');
+  assert.ok(WORK.includes('<span class="ns-plate-initial">H</span>'), 'a pictureless bay has no typographic slice');
+  assert.ok(WORK.includes('data-accent="ochre"'), 'a bay lost its fixed accent ink');
+  assert.ok(!WORK.includes('data-preview'), 'the retired preview plate markup still prints');
   assert.equal([...WORK.matchAll(/role="group" aria-label="Filter projects"/g)].length, 1, 'the filter chips are not one named group');
   assert.equal([...WORK.matchAll(/class="filter-chip"/g)].length, 5, 'the index does not print the five filter chips');
   for (const label of ['All', 'Released', 'In development', 'Application', 'CLI']) {
@@ -703,6 +698,10 @@ test('the Work index is a specimen ledger: one h1, numbered rows and a preview p
   assert.match(WORK, /<button type="button" class="filter-chip" data-work-filter="all" aria-pressed="true">All<\/button>/);
   assert.match(WORK, /projects: <span data-work-count>3<\/span> of <span data-work-total>3<\/span>/);
   assert.ok(WORK.includes('data-work-controls'), 'the chips carry no ready hook');
+  assert.ok(WORK.includes('<details class="ns-all" data-ns-all>'), 'the floor prints no complete fallback list');
+  assert.ok(WORK.includes('<summary>All work <span>03 projects</span></summary>'), 'the fallback carries no truthful count');
+  assert.ok(WORK.includes('<p class="ns-all-summary">One sentence about houndmind.</p>'), 'the fallback drops a summary');
+  assert.ok(WORK.includes('<span class="ns-state" data-status="released">released</span>'), 'the fallback drops a status word');
   assert.ok(WORK.includes('<script type="module" src="/site.js"></script>'), 'the Work index does not load the shared shell script every page carries');
   assert.ok(WORK.includes('<title>Work - seven-lynx</title>'), 'the index title does not name the page and the site');
   assert.ok(
@@ -722,6 +721,9 @@ test('every link on the Work index is built under the base', () => {
       `${BASE}articles/`,
       `${BASE}about/`,
       `${BASE}contact/`,
+      `${BASE}work/houndmind/`,
+      `${BASE}work/roam/`,
+      `${BASE}work/skyhook/`,
       `${BASE}work/houndmind/`,
       `${BASE}work/roam/`,
       `${BASE}work/skyhook/`,

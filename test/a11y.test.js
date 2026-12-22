@@ -568,6 +568,10 @@ test('the Work index prints filter chips with aria-pressed and a live count', (t
   assert.match(work, /aria-pressed="false"/, 'no filter chip is unpressed');
   assert.match(work, /data-work-count>1<\/span>/, 'the live count does not start at the project count');
   assert.ok(work.includes('aria-live="polite"'), 'the count is not announced politely');
+  assert.ok(work.includes('<header class="ns-floor-head">'), 'the pills sit outside the floor header');
+  assert.equal([...work.matchAll(/data-ns-bay data-status="in-development" data-type="cli"/g)].length, 1, 'the bay does not carry the status and type hooks the filter reads');
+  assert.ok(work.includes('<span class="ns-bay-slice" aria-hidden="true">'), 'the bay hero slice is not kept out of the accessibility tree');
+  assert.ok(work.includes('<img class="ns-plate-img" src="/images/preview.png" alt=""'), 'the bay hero slice image is not decorative with an empty alt');
 });
 
 test('every page prints its content in the HTML, so no script is required to read it', (t) => {
@@ -580,6 +584,8 @@ test('every page prints its content in the HTML, so no script is required to rea
   const work = pageAt('work/index.html');
   assert.ok(work.includes('<details class="disclosure">'), 'the Work index hides its detail behind a script-only control');
   assert.ok(work.includes('href="/work/calotype/"'), 'the Work index prints no project link without JavaScript');
+  assert.ok(work.includes('<details class="ns-all" data-ns-all>'), 'the Work index prints no complete fallback list without JavaScript');
+  assert.ok(work.includes('<a class="ns-all-name" href="/work/calotype/">calotype</a>'), 'the Work fallback list prints no project link without JavaScript');
   const articles = pageAt('articles/index.html');
   assert.ok(articles.includes('data-url="/articles/one-step-one-commit/"'), 'the Articles index prints no card without JavaScript');
   assert.ok(articles.includes('type="search"'), 'the Articles index prints no search field');
