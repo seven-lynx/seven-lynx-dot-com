@@ -1213,6 +1213,62 @@ a.site-name:hover {
   gap: var(--space-4);
 }
 
+/* The project dossier hero: one full-width 16:9 proof frame, never taller than the viewport it is
+ * read in, with its caption under it. */
+.project-hero {
+  margin: 0;
+}
+
+.project-hero img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  height: auto;
+  object-fit: cover;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+
+.project-hero figcaption {
+  margin-top: var(--space-2);
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+/* The quick-facts strip: up to four compact columns on wide screens and two on narrow ones, fed by
+ * `version`, `stack` and `platforms`. */
+.quick-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-5);
+  margin: 0;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background-color: var(--color-surface);
+}
+
+.quick-facts dt {
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.quick-facts dd {
+  margin: var(--space-1) 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+@media (min-width: 40rem) {
+  .quick-facts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 .figure {
   margin: 0;
 }

@@ -583,14 +583,54 @@ export function renderImageFigure(page, { base = ROOT } = {}) {
     throw new RenderError('renderImageFigure: the page carries no `file`, and a refusal has to say where to fix it');
   }
   return imagesOf(page)
-    .map(({ path, alt }) =>
-      [
-        '<figure class="figure">',
-        `<img src="${escapeHtml(url(path, base))}" alt="${escapeHtml(alt)}" loading="lazy" decoding="async">`,
-        '</figure>',
-      ].join('\n'),
-    )
+    .map((picture) => figureOf(picture, base))
     .join('\n');
+}
+
+/** One picture as the figure the gallery prints, with its description on the `img`. */
+function figureOf(picture, base) {
+  return [
+    '<figure class="figure">',
+    `<img src="${escapeHtml(url(picture.path, base))}" alt="${escapeHtml(picture.alt)}" loading="lazy" decoding="async">`,
+    '</figure>',
+  ].join('\n');
+}
+
+/**
+ * The hero a project page opens its proof with: `images.1` as one full-width 16:9 frame. The `alt`
+ * text is the description a screen reader reads and the caption a sighted reader sees, because the
+ * front matter carries one description per picture rather than two fields for the same sentence.
+ */
+function renderProjectHero(picture, { base = ROOT } = {}) {
+  return [
+    '<figure class="project-hero">',
+    `<img src="${escapeHtml(url(picture.path, base))}" alt="${escapeHtml(picture.alt)}" width="1600" height="900" decoding="async">`,
+    `<figcaption>${escapeHtml(picture.alt)}</figcaption>`,
+    '</figure>',
+  ].join('\n');
+}
+
+/**
+ * The quick-facts strip: `version`, `stack` and `platforms` when the page carries them. A page with
+ * none of the three prints nothing, so its current masthead and prose stand unchanged.
+ */
+function renderQuickFacts(page) {
+  const facts = [];
+  const version = page.fields?.get('version');
+  if (typeof version === 'string' && version !== '') facts.push(['Version', version]);
+  for (const [key, label] of [
+    ['stack', 'Stack'],
+    ['platforms', 'Platforms'],
+  ]) {
+    const value = page.fields?.get(key);
+    if (Array.isArray(value) && value.length > 0) facts.push([label, value.join(', ')]);
+  }
+  if (facts.length === 0) return '';
+  return [
+    '<dl class="quick-facts">',
+    ...facts.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`),
+    '</dl>',
+  ].join('\n');
 }
 
 /**
@@ -1181,7 +1221,11 @@ export function renderProjectPage(project, { site, base = ROOT, projects = [], a
   const siteTitle = word(site, 'title', 'no page title can carry the site name');
 
   const { html: rendered } = renderBody(project, { base });
-  const figures = renderImageFigure(project, { base });
+  const pictures = imagesOf(project);
+  const [heroPicture, ...galleryPictures] = pictures;
+  const hero = heroPicture === undefined ? '' : renderProjectHero(heroPicture, { base });
+  const quickFacts = renderQuickFacts(project);
+  const figures = galleryPictures.map((picture) => figureOf(picture, base)).join('\n');
   const actions = linkActions(project, base);
   const article = [
     '<article class="project">',
@@ -1193,6 +1237,8 @@ export function renderProjectPage(project, { site, base = ROOT, projects = [], a
   ];
   if (actions.length > 0) article.push(`<p class="links">${actions.join('')}</p>`);
   article.push('</header>');
+  if (hero !== '') article.push(hero);
+  if (quickFacts !== '') article.push(quickFacts);
   if (figures !== '') article.push('<div class="gallery">', figures, '</div>');
   if (rendered !== '') article.push('<div class="body">', rendered, '</div>');
   article.push('</article>');

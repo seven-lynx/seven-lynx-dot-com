@@ -19,6 +19,10 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ## [Unreleased]
 
+### Added
+
+- render `images.1` as the full-width 16:9 project hero and a quick-facts strip from `version`, `stack` and `platforms` in `renderProjectPage`, with `.project-hero` and `.quick-facts` styles; a project with no image or new fields renders unchanged.
+
 ### Docs
 
 - add `docs/project-pages.md` with the project dossier contract - section order, `version`/`stack`/`platforms` fields, `images.1` hero, media sizes and the no-media fallback - and point `docs/authoring.md` at it.
