@@ -21,6 +21,7 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Docs
 
+- add the Sonarr, Radarr, and Prowlarr guides.
 - add the JavaScript, TypeScript, Python, Kotlin, Rust, and SQL/PostgreSQL practical guides plus the BrightScript, PowerShell, Raspberry Pi setup, Raspberry Pi robotics, Raspberry Pi OS, and SunFounder PiDog guides.
 - trim the "How to plan and design an app from the ground up" article to fit the 25 KB HTML performance budget: drop three asides and one closing sentence in `content/articles/plan-and-design-an-app.md`, and `dist/articles/plan-and-design-an-app/index.html` now builds to 25426 bytes instead of 26704, bringing `test/performance-budget.test.js`'s tracked-content test back to green and `npm test` to 273 passing.
 - add the article "How to plan and design an app from the ground up": `content/articles/plan-and-design-an-app.md` is the first article written through the guide workflow, from a brief and an evidence pack, and it opens on the one-page plan the method asks a reader to write.
