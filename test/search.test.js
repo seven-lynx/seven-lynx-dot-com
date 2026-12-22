@@ -494,8 +494,12 @@ test('the Work index prints no control, because six cards are a list and this st
   const html = renderWorkPage({ site: SITE, projects: WORK });
 
   assert.ok(
-    !/<form|<input|<select|<button|<script/i.test(html),
-    'the Work index grew a control or a script, and the step recorded the articles as the one listing that needs either',
+    !/<form|<input|<select|<button/i.test(html),
+    'the Work index grew a control, and the step recorded the articles as the one listing that needs one',
+  );
+  assert.ok(
+    html.includes('<script type="module" src="/site.js"></script>'),
+    'the Work index does not load the shared shell script every page carries',
   );
 });
 

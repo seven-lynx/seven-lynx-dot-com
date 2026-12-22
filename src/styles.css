@@ -685,6 +685,286 @@ a.site-name:hover {
   margin-top: var(--space-6);
 }
 
+/* The home editorial layout: a numbered work ledger beside a large preview panel, then an article
+ * strip whose note follows the active row. The first preview is printed visible and the script hides
+ * the rest until a row asks for it; without the script the first project's plate is the fallback. */
+.kicker {
+  margin: 0;
+  color: var(--color-accent);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-4);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.section-head h2 {
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+
+.section-meta {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.home-ledger,
+.article-strip {
+  margin-top: var(--space-10);
+}
+
+.ledger-grid {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.work-index {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-border);
+}
+
+.work-index > li {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.work-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-4) var(--space-2);
+  color: var(--color-text);
+  text-decoration: none;
+  border-left: 2px solid transparent;
+}
+
+.work-row[data-active] {
+  border-left-color: var(--color-accent);
+  background-color: var(--color-surface);
+}
+
+.work-num {
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.work-name {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: 1.05;
+}
+
+.work-summary {
+  grid-column: 2 / -1;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.work-meta {
+  grid-column: 2 / 3;
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+}
+
+.work-arrow {
+  grid-column: 3;
+  grid-row: 1;
+  color: var(--color-accent);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.preview-panel {
+  position: relative;
+  min-width: 0;
+}
+
+.preview-item {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-4);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+
+.preview-item[hidden] {
+  display: none;
+}
+
+.preview-image,
+.preview-plate {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  object-fit: cover;
+}
+
+.preview-plate {
+  --motif: var(--color-accent);
+  display: grid;
+  place-items: center;
+  background-color: var(--color-surface-raised);
+  background-image:
+    linear-gradient(var(--color-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-grid) 1px, transparent 1px);
+  background-size: 1.75rem 1.75rem;
+  border-left: 4px solid var(--motif);
+}
+
+.preview-plate[data-type="application"] {
+  --motif: var(--color-accent);
+}
+
+.preview-plate[data-type="library"] {
+  --motif: var(--color-accent-secondary);
+}
+
+.preview-plate[data-type="cli"] {
+  --motif: var(--color-text-muted);
+}
+
+.preview-plate[data-type="experiment"] {
+  --motif: var(--color-warning);
+}
+
+.preview-initial {
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--text-display);
+  line-height: 1;
+}
+
+.preview-caption {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.preview-kicker {
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.preview-name {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: 1.05;
+}
+
+.preview-summary {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.strip-grid {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.strip-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-border);
+}
+
+.strip-list > li {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.strip-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-2);
+  color: var(--color-text);
+  text-decoration: none;
+  border-left: 2px solid transparent;
+}
+
+.strip-row[data-active] {
+  border-left-color: var(--color-accent);
+  background-color: var(--color-surface);
+}
+
+.strip-date,
+.strip-time {
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.strip-name {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.strip-note {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  padding: var(--space-4);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+
+.strip-note-date {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+}
+
+.strip-note-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.strip-note-summary {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
 /* Section 8's search and section 14's empty state: a field, one group of radios, the count the
  * script rewrites, and the sentence a reader with no match meets. The controls are hidden until
  * `src/query.js` sets `data-ready` on the block, so a browser that never runs a script keeps the
@@ -1133,11 +1413,9 @@ a.site-name:hover {
 
 @media (min-width: 60rem) {
   .hero {
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-    grid-template-areas:
-      'copy signal'
-      'counts counts';
-    align-items: center;
+    grid-template-columns: minmax(0, 1.2fr) minmax(12rem, 0.4fr);
+    grid-template-areas: 'copy counts';
+    align-items: end;
     column-gap: var(--space-8);
     padding: var(--space-11) 0 var(--space-9);
   }
@@ -1152,6 +1430,31 @@ a.site-name:hover {
 
   .hero-counts {
     grid-area: counts;
+    flex-direction: column;
+    padding-top: 0;
+    padding-left: var(--space-5);
+    border-top: 0;
+    border-left: 1px solid var(--color-border);
+  }
+
+  .ledger-grid {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    align-items: start;
+  }
+
+  .preview-panel {
+    position: sticky;
+    top: var(--scroll-offset);
+  }
+
+  .strip-grid {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+    align-items: start;
+  }
+
+  .strip-note {
+    position: sticky;
+    top: var(--scroll-offset);
   }
 
   .featured-strip {

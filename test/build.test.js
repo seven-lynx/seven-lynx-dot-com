@@ -174,7 +174,7 @@ test('the tree becomes the home page, the Work index, the project pages, the Art
   );
 });
 
-test('the home page is written at the root, with the featured work and the articles it read', (t) => {
+test('the home page is written at the root, with the work ledger and the articles it read', (t) => {
   const root = site();
   t.after(() => rmSync(root, { recursive: true, force: true }));
 
@@ -192,11 +192,9 @@ test('the home page is written at the root, with the featured work and the artic
     'the home page has no hero, so the identity is only in the header',
   );
   assert.ok(html.includes('href="/work/calotype/"'), 'the featured project is not on the home page');
-  assert.ok(!html.includes('href="/work/roam/"'), 'a project the file does not feature is in the strip');
-  assert.ok(
-    html.includes('href="/articles/one-step-one-commit/"'),
-    'content/articles/ was read and its card did not reach the page, so the section is written and empty',
-  );
+  assert.ok(html.includes('href="/work/roam/"'), 'the ledger does not list every project in the work index');
+  assert.ok(html.includes('data-preview="calotype"'), 'the home work ledger carries no preview rows');
+  assert.ok(html.includes('href="/articles/one-step-one-commit/"'), 'the article strip did not reach the page');
 });
 
 test('the Work index is written beside the home page, and lists every page in content/projects/', (t) => {
@@ -535,7 +533,7 @@ test('a page the renderer refuses stops the build before anything is written', (
     () => buildSite({ contentRoot, outRoot }),
     {
       name: 'RenderError',
-      message: `${slash(join(contentRoot, 'projects', 'zed.md'))}: carries no \`summary:\`, and the card states no description`,
+      message: `${slash(join(contentRoot, 'projects', 'zed.md'))}: carries no \`summary:\`, and the ledger states no description`,
     },
     'a summary the page does not carry is a blank a reader sees, so the build stops here instead - the Work index renders every card before the pages, so the card is what refuses it',
   );
@@ -661,7 +659,7 @@ test('node src/build.js exits 1 and names the page it could not print', (t) => {
   assert.equal(thrown.status, 1, 'the command failed with a status a CI job would read as something else');
   assert.match(
     String(thrown.stderr),
-    /content\/projects\/roam\.md: carries no `title:`, and the card shows the name of the work/,
+    /content\/projects\/roam\.md: carries no `title:`, and the ledger shows the name of the work/,
     'the refusal does not name the file and the key, which is the whole reason to refuse',
   );
 });

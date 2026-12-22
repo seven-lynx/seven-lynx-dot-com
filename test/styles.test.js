@@ -386,8 +386,10 @@ test('the four status words and the four types are the hooks the sheet colours, 
   for (const word of types) {
     assert.ok(SHEET.includes(`[data-type="${word}"]`), `src/styles.css has no rule for the type \`${word}\`, so the placeholder says nothing about the work`);
   }
-  assert.equal([...SHEET.matchAll(/\[data-status=/g)].length, 4, 'the sheet colours a fifth status, and the set is four');
-  assert.equal([...SHEET.matchAll(/\[data-type=/g)].length, 4, 'the sheet colours a fifth type, and the set is four');
+  const statusWords = new Set([...SHEET.matchAll(/\[data-status="([^"]+)"\]/g)].map((match) => match[1]));
+  const typeWords = new Set([...SHEET.matchAll(/\[data-type="([^"]+)"\]/g)].map((match) => match[1]));
+  assert.deepEqual([...statusWords].sort(), [...statuses].sort(), 'the sheet colours a fifth status, and the set is four');
+  assert.deepEqual([...typeWords].sort(), [...types].sort(), 'the sheet colours a fifth type, and the set is four');
 });
 
 test('the build writes the sheet, and every page links it under the base', (t) => {

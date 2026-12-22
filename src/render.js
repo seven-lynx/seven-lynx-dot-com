@@ -62,7 +62,6 @@
 
 import { Marked } from 'marked';
 
-import { renderSignalMap } from './signal.js';
 
 /** A page this renderer cannot print. The message carries `file` and the key, because that is the fix. */
 export class RenderError extends Error {
@@ -375,12 +374,10 @@ const ACTIONS = [
 const CLOSING = { label: 'Get in touch', path: '/contact/' };
 
 /**
- * The hero, which is section 6's first part: the identity as the page's one `h1`, the pitch, the
- * two actions, the Signal Map beside them, and a bottom strip of counts derived from the same
- * `projects` and `articles` arrays the home page already holds. It prints no third link and no
- * picture, because the point of the block is that the work starts below it rather than after
- * something that has to finish first. A caller that passes neither array gets the empty map and
- * zero counts, which is the same shape the home page prints with a small library.
+ * The home masthead: the identity as the page's one `h1`, the pitch, the two actions section 6
+ * names, and the counts strip derived from the same arrays the home page already holds. It prints no
+ * Signal Map and no decorative SVG; the work ledger below it is the page's feature, and the masthead
+ * is type, paper and space.
  */
 export function renderHero({ site, base = ROOT, projects = [], articles = [] } = {}) {
   if (site?.file === undefined) {
@@ -399,18 +396,137 @@ export function renderHero({ site, base = ROOT, projects = [], articles = [] } =
   return [
     '<section class="hero" aria-labelledby="hero-title">',
     '<div class="hero-copy">',
+    '<p class="kicker">Field Manual / Vol. 01</p>',
     `<h1 id="hero-title">${escapeHtml(name)}</h1>`,
     `<p class="pitch">${escapeHtml(pitch)}</p>`,
     `<p class="actions">${actions.join('')}</p>`,
-    '</div>',
-    '<div class="hero-signal">',
-    renderSignalMap({ projects, articles }),
     '</div>',
     '<dl class="hero-counts">',
     `<div><dt>Projects</dt><dd>${projects.length}</dd></div>`,
     `<div><dt>Articles</dt><dd>${articles.length}</dd></div>`,
     `<div><dt>Topics</dt><dd>${topics.size}</dd></div>`,
     '</dl>',
+    '</section>',
+  ].join('\n');
+}
+
+/**
+ * The home work index: a numbered ledger of every project, each row a normal link, beside one large
+ * preview panel. The first project's preview is printed visible; the rest are hidden in the HTML and
+ * `src/site.js` swaps them on focus, pointer hover or arrow-key movement. The panel is decorative
+ * (`aria-hidden`), because every row already carries its title, type, status and summary, so a
+ * reader without the script loses nothing.
+ */
+export function renderWorkLedger({ projects = [], base = ROOT } = {}) {
+  const rows = projects
+    .map((project, index) => {
+      const slug = word(project, 'slug', 'the ledger links to the page by it');
+      const title = word(project, 'title', 'the ledger shows the name of the work');
+      const summary = word(project, 'summary', 'the ledger states no description');
+      const type = word(project, 'type', 'the ledger says what kind of work it is');
+      const status = word(project, 'status', 'the ledger says its status');
+      const number = String(index + 1).padStart(2, '0');
+      return [
+        '<li>',
+        `<a class="work-row" href="${escapeHtml(url(`/work/${slug}/`, base))}" data-preview="${escapeHtml(slug)}">`,
+        `<span class="work-num" aria-hidden="true">${number}</span>`,
+        `<span class="work-name">${escapeHtml(title)}</span>`,
+        `<span class="work-summary">${escapeHtml(summary)}</span>`,
+        `<span class="work-meta">${escapeHtml(type)} / ${escapeHtml(status)}</span>`,
+        '<span class="work-arrow" aria-hidden="true">-&gt;</span>',
+        '</a>',
+        '</li>',
+      ].join('\n');
+    })
+    .join('\n');
+  const items = projects
+    .map((project, index) => {
+      const slug = word(project, 'slug', 'the preview is keyed by the slug its file carries');
+      const title = word(project, 'title', 'the preview shows the name of the work');
+      const summary = word(project, 'summary', 'the preview states no description');
+      const type = word(project, 'type', 'the preview says what kind of work it is');
+      const status = word(project, 'status', 'the preview says its status');
+      const [picture] = imagesOf(project);
+      const number = String(index + 1).padStart(2, '0');
+      const media =
+        picture === undefined
+          ? `<div class="preview-plate" data-type="${escapeHtml(type)}"><span class="preview-initial">${escapeHtml(title.slice(0, 1).toUpperCase())}</span></div>`
+          : `<img class="preview-image" src="${escapeHtml(url(picture.path, base))}" alt="" width="1200" height="675" loading="lazy" decoding="async">`;
+      return [
+        `<figure class="preview-item" data-preview-item="${escapeHtml(slug)}" aria-hidden="true"${index === 0 ? '' : ' hidden'}>`,
+        media,
+        '<figcaption class="preview-caption">',
+        `<span class="preview-kicker">${number} / ${escapeHtml(type)} / ${escapeHtml(status)}</span>`,
+        `<span class="preview-name">${escapeHtml(title)}</span>`,
+        `<span class="preview-summary">${escapeHtml(summary)}</span>`,
+        '</figcaption>',
+        '</figure>',
+      ].join('\n');
+    })
+    .join('\n');
+  const count = String(projects.length).padStart(2, '0');
+  return [
+    '<section class="home-ledger" aria-labelledby="work-title">',
+    '<header class="section-head">',
+    '<h2 id="work-title">Work</h2>',
+    `<p class="section-meta">01-${count}</p>`,
+    '</header>',
+    '<div class="ledger-grid">',
+    `<ol class="work-index" data-work-index>${rows}</ol>`,
+    `<aside class="preview-panel" data-preview-panel aria-hidden="true">${items}</aside>`,
+    '</div>',
+    '</section>',
+  ].join('\n');
+}
+
+/**
+ * The home article strip: the selected articles as compact numbered rows with the focused one's
+ * note shown beside them. The first note is printed complete; `src/site.js` changes the active row
+ * and its note on focus or pointer hover. Every row is a normal link with its date, title and
+ * reading time, so the strip remains a readable list with no script.
+ */
+export function renderArticleStrip({ articles = [], base = ROOT } = {}) {
+  const selected = selectedArticles(articles);
+  if (selected.length === 0) return '';
+  const rows = selected
+    .map((article, index) => {
+      const slug = word(article, 'slug', 'the strip links to the article by it');
+      const title = word(article, 'title', 'the strip shows the name of the article');
+      const summary = word(article, 'summary', 'the strip states no description');
+      const published = word(article, 'published', 'the strip says when the article was published');
+      const minutes = word(article, 'reading_time', 'the strip says how long the article takes to read');
+      return [
+        '<li>',
+        `<a class="strip-row" href="${escapeHtml(url(`/articles/${slug}/`, base))}" data-article="${escapeHtml(slug)}" data-article-title="${escapeHtml(title)}" data-article-summary="${escapeHtml(summary)}" data-article-date="${escapeHtml(published)}" data-article-time="${escapeHtml(minutes)}"${index === 0 ? ' data-active' : ''}>`,
+        `<span class="strip-date">${escapeHtml(published)}</span>`,
+        `<span class="strip-name">${escapeHtml(title)}</span>`,
+        `<span class="strip-time">${escapeHtml(minutes)} min</span>`,
+        '</a>',
+        '</li>',
+      ].join('\n');
+    })
+    .join('\n');
+  const first = selected[0];
+  const firstSlug = word(first, 'slug', 'the strip links to the article by it');
+  void firstSlug;
+  const firstTitle = word(first, 'title', 'the strip shows the name of the article');
+  const firstSummary = word(first, 'summary', 'the strip states no description');
+  const firstPublished = word(first, 'published', 'the strip says when the article was published');
+  const firstMinutes = word(first, 'reading_time', 'the strip says how long the article takes to read');
+  return [
+    '<section class="article-strip" aria-labelledby="articles-title" data-article-strip>',
+    '<header class="section-head">',
+    '<h2 id="articles-title">Selected articles</h2>',
+    '<p class="section-meta">Reading</p>',
+    '</header>',
+    '<div class="strip-grid">',
+    `<ol class="strip-list">${rows}</ol>`,
+    '<aside class="strip-note" data-article-note aria-live="polite">',
+    `<p class="strip-note-date" data-article-note-date>${escapeHtml(firstPublished)} / ${escapeHtml(firstMinutes)} min</p>`,
+    `<p class="strip-note-title" data-article-note-title>${escapeHtml(firstTitle)}</p>`,
+    `<p class="strip-note-summary" data-article-note-summary>${escapeHtml(firstSummary)}</p>`,
+    '</aside>',
+    '</div>',
     '</section>',
   ].join('\n');
 }
@@ -592,7 +708,9 @@ export function renderHomePage({ site, projects = [], articles = [], about, base
       'renderHomePage: no page in content/projects/ carries `featured: "true"`, and section 6 shows one to three of them',
     );
   }
-  const selected = selectedArticles(articles);
+
+  const ledger = renderWorkLedger({ projects, base });
+  const strip = renderArticleStrip({ articles, base });
 
   const page = [
     ...renderHead({ title: siteTitle, description: pitch, base, path: '/', siteName: siteTitle, origin }),
@@ -600,19 +718,9 @@ export function renderHomePage({ site, projects = [], articles = [], about, base
     renderHeader({ site, base }),
     '<main id="main">',
     renderHero({ site, base, projects, articles }),
-    '<section class="featured" aria-labelledby="featured-title">',
-    '<h2 id="featured-title">Featured software</h2>',
-    `<ul class="featured-strip">${featured.map((project) => `<li>${renderProjectCard(project, { base })}</li>`).join('')}</ul>`,
-    '</section>',
+    ledger,
   ];
-  if (selected.length > 0) {
-    page.push(
-      '<section class="selected-articles" aria-labelledby="articles-title">',
-      '<h2 id="articles-title">Selected articles</h2>',
-      `<ul class="article-list">${selected.map((article) => `<li>${renderArticleCard(article, { base })}</li>`).join('')}</ul>`,
-      '</section>',
-    );
-  }
+  if (strip !== '') page.push(strip);
   page.push(
     renderAboutPreview({ about, base }),
     '<section class="closing">',
