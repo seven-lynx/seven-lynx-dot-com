@@ -4,6 +4,7 @@ slug: "roam"
 summary: "A web discovery platform: press one button, land on a real page, with no feed and no engagement engine."
 status: "in-development"
 type: "application"
+accent: "cobalt"
 featured: "false"
 tags: [browser-extension, android, web, discovery]
 links.repository: "https://github.com/seven-lynx/Roam"

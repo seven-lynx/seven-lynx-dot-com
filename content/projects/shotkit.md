@@ -4,6 +4,7 @@ slug: "shotkit"
 summary: "A cross-platform screenshot and recording CLI for agents and CI, returning one JSON manifest."
 status: "released"
 type: "cli"
+accent: "teal"
 featured: "false"
 tags: [cli, screenshot, recording, ci]
 links.repository: "https://github.com/seven-lynx/ShotKit"

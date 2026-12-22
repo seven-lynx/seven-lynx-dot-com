@@ -53,6 +53,7 @@ function tree() {
         ['summary', '"One sentence about calotype."'],
         ['status', '"in-development"'],
         ['type', '"cli"'],
+        ['accent', '"pine"'],
         ['featured', '"true"'],
         ['tags', '[cli, tooling]'],
         ['links.repository', '"https://github.com/seven-lynx/calotype"'],
@@ -358,6 +359,44 @@ test('every pair the sheet prints clears the ratio its size asks for', () => {
   }
 });
 
+const ACCENT_INKS = ['vermilion', 'pine', 'cobalt', 'plum', 'ochre', 'teal', 'moss', 'brick'];
+
+test('every project accent ink clears 4.5:1 on paper and surface', () => {
+  const colours = tokens();
+  for (const ink of ACCENT_INKS) {
+    const token = `--color-accent-${ink}`;
+    assert.ok(colours[token] !== undefined, `src/styles.css declares no \`${token}\``);
+    for (const under of ['--color-background', '--color-surface']) {
+      const measured = contrast(colours[token], colours[under]);
+      assert.ok(measured >= 4.5, `${ink} on ${under} measures ${measured.toFixed(2)}:1, and text needs 4.5:1`);
+    }
+  }
+});
+
+test('the status stamp shapes clear 3:1 on paper and surface', () => {
+  const colours = tokens();
+  for (const token of ['--color-success', '--color-warning']) {
+    for (const under of ['--color-background', '--color-surface']) {
+      const measured = contrast(colours[token], colours[under]);
+      assert.ok(measured >= 3, `${token} on ${under} measures ${measured.toFixed(2)}:1, and a shape needs 3:1`);
+    }
+  }
+});
+
+test('every project page and Work row carries a status stamp of shape and word', (t) => {
+  const found = built(t);
+  const work = found.find((entry) => entry.path === 'work/index.html')?.html ?? '';
+  const project = found.find((entry) => entry.path === 'work/calotype/index.html')?.html ?? '';
+  for (const [name, html] of [['Work index', work], ['project page', project]]) {
+    assert.ok(html.includes('class="status-stamp"'), `${name} prints no status stamp`);
+    assert.ok(html.includes('class="status-mark" aria-hidden="true"'), `${name} prints no stamp shape`);
+    assert.ok(html.includes('class="status" data-status="in-development">in-development</span>'), `${name} prints no status word beside the shape`);
+  }
+  assert.match(SHEET, /\.status-stamp\[data-status="released"\]\s+\.status-mark\s*\{[^}]*background-color/, 'the released seal is not a solid shape');
+  assert.match(SHEET, /\.status-stamp\[data-status="in-development"\]\s+\.status-mark\s*\{[^}]*border-style:\s*dashed/, 'the in-development ring is not dashed');
+  assert.ok(project.includes('data-accent="pine"'), 'the project page does not carry the accent ink from front matter');
+});
+
 test('the one boundary that carries a control is the token that clears the ratio', () => {
   const at = SHEET.indexOf('\n.search input {');
   assert.notEqual(at, -1, 'src/styles.css dresses no `.search input`, so the one control on the site is whatever the browser drew');
@@ -485,6 +524,39 @@ test('any motion the two client scripts start is gated on reduced motion', () =>
       );
     }
   }
+});
+
+test('the focus outline is the accent ink offset 2px, never a glow', () => {
+  const at = SHEET.indexOf(':focus-visible {');
+  assert.notEqual(at, -1, 'src/styles.css declares no :focus-visible rule');
+  const body = SHEET.slice(SHEET.indexOf('{', at) + 1, SHEET.indexOf('}', at));
+  assert.match(body, /outline:\s*2px solid var\(--color-accent\)/, 'focus is not a 2px accent outline');
+  assert.match(body, /outline-offset:\s*2px/, 'focus outline is not offset 2px');
+  assert.ok(!/box-shadow|text-shadow/.test(body), 'focus is drawn as a glow');
+  assert.ok(!/outline:\s*none/.test(SHEET), 'a rule removes the focus outline');
+});
+
+test('the preview plate cross-fades once over 180ms, and reduced motion removes it', () => {
+  const guard = motionBlocks().find(({ query }) => /no-preference/.test(query));
+  assert.notEqual(guard, undefined, 'src/styles.css has no no-preference motion block');
+  const moving = code(guard.body);
+  assert.match(moving, /\.preview-item:not\(\[hidden\]\)\s*\{[^}]*animation:\s*preview-fade 180ms/, 'the plate has no 180ms cross-fade');
+  assert.match(moving, /@keyframes preview-fade/, 'preview-fade has no keyframes');
+  assert.ok(!/\binfinite\b/.test(moving), 'a motion block loops forever');
+  const reduce = motionBlocks().find(({ query }) => /\breduce\b/.test(query));
+  assert.notEqual(reduce, undefined, 'src/styles.css has no reduced-motion block');
+  const stopped = code(reduce.body);
+  assert.match(stopped, /preview-item\s*\{[^}]*animation:\s*none/, 'reduced motion leaves the plate fade running');
+  assert.match(stopped, /preview-item\s*\{[^}]*transition:\s*none/, 'reduced motion leaves transitions on the plate');
+});
+
+test('the Work index prints filter chips with aria-pressed and a live count', (t) => {
+  const work = built(t).find((entry) => entry.path === 'work/index.html')?.html ?? '';
+  assert.equal([...work.matchAll(/class="filter-chip"/g)].length, 5, 'the Work index does not print five filter chips');
+  assert.match(work, /aria-pressed="true"/, 'no filter chip is pressed');
+  assert.match(work, /aria-pressed="false"/, 'no filter chip is unpressed');
+  assert.match(work, /data-work-count>1<\/span>/, 'the live count does not start at the project count');
+  assert.ok(work.includes('aria-live="polite"'), 'the count is not announced politely');
 });
 
 test('every page prints its content in the HTML, so no script is required to read it', (t) => {

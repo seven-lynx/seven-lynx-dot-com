@@ -502,13 +502,12 @@ test('the Articles index prints the field, the filter, the count, the empty stat
   );
 });
 
-test('the Work index prints no control, because six cards are a list and this step said so', () => {
+test('the Work index prints its filter chips and loads the shared shell script', () => {
   const html = renderWorkPage({ site: SITE, projects: WORK });
 
-  assert.ok(
-    !/<form|<input|<select|<button/i.test(html),
-    'the Work index grew a control, and the step recorded the articles as the one listing that needs one',
-  );
+  assert.equal([...html.matchAll(/class="filter-chip"/g)].length, 5, 'the Work index does not print its five filter chips');
+  assert.ok(html.includes('aria-pressed="true"'), 'no filter chip carries its pressed state');
+  assert.ok(html.includes('data-work-count'), 'the Work index prints no live count');
   assert.ok(
     html.includes('<script type="module" src="/site.js"></script>'),
     'the Work index does not load the shared shell script every page carries',

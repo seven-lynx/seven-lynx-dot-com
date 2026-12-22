@@ -4,6 +4,7 @@ slug: "skipparr"
 summary: "One Windows desktop window that bundles, wires and updates Radarr, Sonarr and Prowlarr."
 status: "in-development"
 type: "application"
+accent: "brick"
 featured: "false"
 tags: [windows, desktop, radarr, sonarr, prowlarr, self-hosted]
 links.repository: "https://github.com/seven-lynx/Skipparr"

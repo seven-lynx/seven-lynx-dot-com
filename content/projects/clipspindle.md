@@ -4,6 +4,7 @@ slug: "clipspindle"
 summary: "Local-first video production: a brief and a set of assets become a storyboard, a rough cut and an export."
 status: "in-development"
 type: "application"
+accent: "vermilion"
 featured: "false"
 tags: [nodejs, ffmpeg, storyboard, local-first]
 links.repository: "https://github.com/seven-lynx/clipspindle"

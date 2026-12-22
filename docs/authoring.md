@@ -39,6 +39,7 @@ images.1.alt: "The job list, with one clip being cut."
 | `version` | optional, the release these notes describe, printed in the quick-facts strip |
 | `stack` | optional inline list of the main tools, printed in the quick-facts strip |
 | `platforms` | optional inline list of operating systems, printed in the quick-facts strip |
+| `accent` | optional ink for the project's rule and masthead: vermilion, pine, cobalt, plum, ochre, teal, moss or brick |
 | `images.N.path` | optional, and a path from the site root - `images/preview.webp`, never a path beside the file |
 | `images.N.alt` | required beside every path: the description a screen reader reads |
 

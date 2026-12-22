@@ -4,6 +4,7 @@ slug: "houndmind"
 summary: "A unified AI control framework for the SunFounder PiDog, built for real hardware rather than simulation."
 status: "released"
 type: "application"
+accent: "ochre"
 featured: "true"
 tags: [pidog, raspberry-pi, hardware, ai]
 links.repository: "https://github.com/seven-lynx/HoundMind"

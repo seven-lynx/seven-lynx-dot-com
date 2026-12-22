@@ -4,6 +4,7 @@ slug: "videodyne"
 summary: "Your own media library, broadcast as live TV or watched on demand, with channels built from your own tags."
 status: "in-development"
 type: "application"
+accent: "moss"
 featured: "true"
 tags: [self-hosted, media, live-tv, on-demand, android-tv, windows, linux]
 links.repository: "https://github.com/seven-lynx/Videodyne"

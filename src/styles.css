@@ -1,28 +1,10 @@
-/* One sheet, in plain CSS with custom properties, with no framework and no utility class.
- * `src/build.js` copies it to `dist/styles.css`, and `renderHead` links it from every page through
- * `url()`, so `--base` moves the sheet with every other link in the document.
- *
- * Field Manual is the direction (docs/modern-surface.md): warm paper, ink, one vermilion accent and
- * one pine secondary; an editorial serif display voice with a readable sans body and a mono metadata
- * face; a 12-column grid at 72rem and a 40rem prose measure; real work plates rather than decorative
- * backgrounds. Every colour is a token, and a rule uses a token and never a hex value.
- *
- * Mobile first. The page is read at 320px before it is read on a desktop, so the layout here is one
- * column, the two min-width blocks at the foot add the editorial columns, and nothing about reaching a
- * link, a heading or a table depends on a width.
- *
- * Motion is a budget rather than an absence: stateful hover/focus feedback at 160-240ms and one
- * masthead reveal, with every transition, animation and keyframe inside the single
- * `@media (prefers-reduced-motion: no-preference)` block and a reduce override that disables
- * `@view-transition`. Base state is fully visible, so a browser that never animates loses nothing.
- */
+/* Field Manual: one plain-CSS sheet, every colour a token, mobile first, motion inside one
+ * reduced-motion guard. `src/build.js` copies it to `dist/styles.css`. */
 
 :root {
   color-scheme: light;
 
-  /* Field Manual's warm-paper palette: paper, ink, vermilion and pine, measured against WCAG AA by
-   * test/a11y.test.js. Surface and raised surface step from the page for bands and fields; border is
-   * decorative and border-strong is the boundary of a control. */
+  /* Field Manual palette, measured against WCAG AA by test/a11y.test.js. */
   --color-background: #f3eee3;
   --color-surface: #e8e0d1;
   --color-surface-raised: #efe7d7;
@@ -36,6 +18,15 @@
   --color-accent-strong: #8c2d15;
   --color-accent-secondary: #1f4d3a;
 
+  --color-accent-vermilion: #b23a1d;
+  --color-accent-pine: #1f4d3a;
+  --color-accent-cobalt: #1f3f8f;
+  --color-accent-plum: #5a2a52;
+  --color-accent-ochre: #7a4a00;
+  --color-accent-teal: #11575a;
+  --color-accent-moss: #3f5a1a;
+  --color-accent-brick: #8a2f1b;
+
   --color-success: #1f4d3a;
   --color-warning: #7a4a00;
   --color-on-accent: #fff9ee;
@@ -45,15 +36,12 @@
   --color-code-bg: #151713;
   --color-code-text: #ede7d8;
 
-  /* Semantic surface tokens: the editorial grid line and leader rules, the translucent sticky header
-   * panel with a solid --color-surface fallback, and a quiet selection wash - never a radial glow. */
+  /* Surface tokens: grid line, sticky header panel, quiet selection wash. */
   --color-grid: #d8cfbe;
   --color-panel: rgba(243, 238, 227, 0.94);
   --color-accent-glow: rgba(178, 58, 29, 0.12);
 
-  /* Three voices: Newsreader for display, Public Sans for reading, IBM Plex Mono for labels and code.
-   * The stacks name the intended faces and fall back to faces every machine already has; the tree
-   * ships no font file and stays inside the one-subset font budget. */
+  /* Three voices: Newsreader display, Public Sans body, IBM Plex Mono labels. */
   --font-display: 'Newsreader', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
   --font-body: 'Public Sans', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, 'Courier New', monospace;
@@ -94,8 +82,7 @@
   --width-prose: 40rem;
   --gutter: var(--space-5);
 
-  /* The sticky header's height plus a gap, one row at desktop and up to two wrapped rows at 320px,
-   * so a fragment jump lands below the header instead of under it. */
+  /* Sticky header height plus a gap for fragment jumps. */
   --scroll-offset: calc(var(--space-12) + var(--space-2));
 }
 
@@ -158,15 +145,13 @@ img {
   height: auto;
 }
 
-/* A visible focus ring on every interactive thing, and it is never removed: a keyboard reader who
- * cannot see where they are has no page. */
+/* A visible focus ring on every interactive thing; never removed. */
 :focus-visible {
   outline: 2px solid var(--color-accent);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 
-/* The way past the header: first in the body and first in the tab order, above the viewport until it
- * has focus rather than hidden with display: none. */
+/* Skip link: first in tab order, above the viewport until focused. */
 .skip-link {
   position: absolute;
   top: var(--space-2);
@@ -219,8 +204,7 @@ main {
   view-transition-name: site-header;
 }
 
-/* A translucent panel when the browser can blur what is behind it; without backdrop-filter the header
- * keeps the solid surface above, so it is never a see-through band over the work. */
+/* Translucent header when blur is supported, solid fallback above. */
 @supports (backdrop-filter: blur(12px)) {
   .site-header {
     background-color: var(--color-panel);
@@ -229,8 +213,7 @@ main {
   }
 }
 
-/* The condensed state site.js toggles on scroll: tighter padding and the current section label
- * appears in the middle column. The base header is complete without the script. */
+/* Condensed header state toggled on scroll. */
 .site-header[data-condensed] {
   padding-top: var(--space-3);
   padding-bottom: var(--space-3);
@@ -286,8 +269,7 @@ a.site-name:hover {
   color: var(--color-text);
 }
 
-/* The route a reader is on keeps a thin underline in the accent, so the active-route state is a
- * visible line and the aria-current mark is not only a colour or a screen reader's word. */
+/* Active route: a thin accent underline beside aria-current. */
 .primary-nav a[aria-current] {
   color: var(--color-text);
   text-decoration: underline;
@@ -320,8 +302,7 @@ a.site-name:hover {
   font-size: var(--text-md);
 }
 
-/* The home masthead before the ledger direction lands: one borderless two-column editorial block
- * with the copy beside the signal column and the count strip along its foot. */
+/* Home masthead: borderless editorial block with the count strip. */
 .hero {
   position: relative;
   display: grid;
@@ -432,8 +413,7 @@ a.site-name:hover {
   margin-bottom: 0;
 }
 
-/* Section bands below the masthead: one rhythm of spacing and one heading size, so the page reads
- * as a walk rather than as four arrangements of the same card. */
+/* Section bands share one rhythm and heading size. */
 .about-preview,
 .closing,
 .related {
@@ -496,9 +476,7 @@ a.site-name:hover {
   color: var(--color-accent);
 }
 
-/* A printed specimen plate: a real picture fills it when the page has one; without one, the grid
- * and the one-pixel rule are the plate, and the type decides the accent it is drawn in - the four
- * values section 11 states, and no fifth. */
+/* A printed specimen plate: the type decides its motif. */
 .card-preview {
   --motif: var(--color-accent);
   position: relative;
@@ -566,7 +544,7 @@ a.site-name:hover {
 }
 
 .status[data-status="in-development"] {
-  color: var(--color-accent-secondary);
+  color: var(--color-warning);
 }
 
 .status[data-status="experimental"] {
@@ -576,6 +554,60 @@ a.site-name:hover {
 .status[data-status="archived"] {
   color: var(--color-text-muted);
 }
+
+/* The status stamp: a shape beside the word, never colour alone. */
+.status-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.status-stamp .status {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+.status-mark {
+  display: inline-block;
+  width: 0.625rem;
+  height: 0.625rem;
+  flex: none;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+
+.status-stamp[data-status="released"] {
+  color: var(--color-success);
+}
+
+.status-stamp[data-status="released"] .status-mark {
+  background-color: currentColor;
+}
+
+.status-stamp[data-status="in-development"] {
+  color: var(--color-warning);
+}
+
+.status-stamp[data-status="in-development"] .status-mark {
+  border-style: dashed;
+}
+
+[data-accent="vermilion"] { --project-accent: var(--color-accent-vermilion); }
+[data-accent="pine"] { --project-accent: var(--color-accent-pine); }
+[data-accent="cobalt"] { --project-accent: var(--color-accent-cobalt); }
+[data-accent="plum"] { --project-accent: var(--color-accent-plum); }
+[data-accent="ochre"] { --project-accent: var(--color-accent-ochre); }
+[data-accent="teal"] { --project-accent: var(--color-accent-teal); }
+[data-accent="moss"] { --project-accent: var(--color-accent-moss); }
+[data-accent="brick"] { --project-accent: var(--color-accent-brick); }
 
 .summary {
   margin: 0;
@@ -644,9 +676,7 @@ a.site-name:hover {
   border-top: 1px solid var(--color-border);
 }
 
-/* The home editorial layout: a numbered work ledger beside a large preview panel, then an article
- * strip whose note follows the active row. The first preview is printed visible and the script hides
- * the rest until a row asks for it; without the script the first project's plate is the fallback. */
+/* Home editorial layout: numbered work ledger beside the preview panel, then the article strip. */
 .kicker {
   margin: 0;
   color: var(--color-accent);
@@ -773,6 +803,7 @@ a.site-name:hover {
   padding: var(--space-4);
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
+  border-left: 2px solid var(--project-accent, var(--color-accent));
   border-radius: var(--radius-card);
 }
 
@@ -936,48 +967,79 @@ a.site-name:hover {
   font-size: var(--text-sm);
 }
 
-/* The Work catalogue: numbered rows with a native disclosure for each project's quick facts. The
- * details element is the keyboard-accessible base state; the script only mirrors its open state
- * onto data-open for the sheet's accent rule. */
-.work-catalogue {
-  display: grid;
-  gap: 0;
-  margin: var(--space-6) 0 0;
-  padding: 0;
-  list-style: none;
-  border-top: 1px solid var(--color-border);
+/* The Work ledger: numbered specimen rows, filter chips and the preview plate. */
+.work-controls {
+  margin-top: var(--space-5);
+}
+
+.work-controls:not([data-ready]) {
+  display: none;
+}
+
+.work-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.filter-chip {
+  padding: var(--space-1) var(--space-3);
+  color: var(--color-text-muted);
+  background-color: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.filter-chip[aria-pressed="true"] {
+  color: var(--color-text);
+  border-color: var(--color-accent);
+  background-color: var(--color-surface);
 }
 
 .work-entry {
   display: grid;
   gap: var(--space-3);
-  padding: var(--space-5) 0;
+  padding: var(--space-4) 0 var(--space-4) var(--space-3);
   border-bottom: 1px solid var(--color-border);
+  border-left: 2px solid var(--project-accent, var(--color-accent));
 }
 
-.work-entry-head {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+.work-entry-row {
+  display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-2) var(--space-4);
-}
-
-.work-entry-head h2 {
-  font-size: var(--text-xl);
-  font-weight: 600;
-}
-
-.work-entry-head h2 a {
   color: var(--color-text);
   text-decoration: none;
 }
 
-.work-entry-head h2 a:hover {
+.work-entry-name {
+  flex: 1;
+  min-width: 8rem;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: 1.05;
+}
+
+.work-entry-row:hover .work-entry-name,
+.work-entry-row:focus-visible .work-entry-name {
   color: var(--color-accent);
 }
 
-.work-entry-head .meta {
-  grid-column: 2;
+.work-entry-version {
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.work-entry-row .work-arrow {
+  margin-left: auto;
 }
 
 .disclosure {
@@ -1031,9 +1093,7 @@ a.site-name:hover {
   display: inline-flex;
 }
 
-/* Article reading state: a 2px progress rule appears only once the script marks it ready, and the
- * contents rail becomes a sticky sidebar beside the prose on a wide screen. The rail's active link
- * is set by the script and remains a normal fragment link without it. */
+/* Article reading state: progress rule and sticky contents rail. */
 .reading-progress {
   display: none;
   position: fixed;
@@ -1065,10 +1125,7 @@ a.site-name:hover {
   text-decoration-thickness: 1px;
 }
 
-/* Section 8's search and section 14's empty state: a field, one group of radios, the count the
- * script rewrites, and the sentence a reader with no match meets. The controls are hidden until
- * `src/query.js` sets `data-ready` on the block, so a browser that never runs a script keeps the
- * whole list and nobody is handed a field that does nothing. */
+/* Search and filters stay hidden until the script marks them ready. */
 .search-controls {
   display: grid;
   gap: var(--space-4);
@@ -1217,11 +1274,13 @@ a.site-name:hover {
 .project-hero { margin: 0; }
 .project-hero img { display: block; width: 100%; aspect-ratio: 16 / 9; height: auto; object-fit: cover; border: 1px solid var(--color-border); border-radius: var(--radius-card); }
 .project-hero figcaption { margin-top: var(--space-2); color: var(--color-text-muted); font-family: var(--font-mono); font-size: var(--text-xs); }
-.quick-facts, .contents-rail, .figure-frame, .recording-frame, .metric-strip, .code-panel { border: 1px solid var(--color-border); border-radius: var(--radius-card); }
-.quick-facts, .contents-rail, .figure-frame, .recording-frame, .metric-strip { background-color: var(--color-surface); }
-.quick-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3) var(--space-5); margin: 0; padding: var(--space-4) var(--space-5); }
-.quick-facts dt, .contents-rail-title, .metric-strip dt { color: var(--color-text-muted); font-family: var(--font-mono); font-size: var(--text-xs); letter-spacing: 0.06em; text-transform: uppercase; }
-.quick-facts dd { margin: var(--space-1) 0 0; font-family: var(--font-mono); font-size: var(--text-sm); }
+.quick-facts, .status-strip, .contents-rail, .figure-frame, .recording-frame, .metric-strip, .code-panel { border: 1px solid var(--color-border); border-radius: var(--radius-card); }
+.quick-facts, .status-strip, .contents-rail, .figure-frame, .recording-frame, .metric-strip { background-color: var(--color-surface); }
+.quick-facts, .status-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3) var(--space-5); margin: 0; padding: var(--space-4) var(--space-5); }
+.quick-facts dt, .status-strip dt, .contents-rail-title, .metric-strip dt { color: var(--color-text-muted); font-family: var(--font-mono); font-size: var(--text-xs); letter-spacing: 0.06em; text-transform: uppercase; }
+.quick-facts dd, .status-strip dd { margin: var(--space-1) 0 0; font-family: var(--font-mono); font-size: var(--text-sm); }
+.dossier-rule { display: block; width: 2.5rem; height: 2px; margin-bottom: var(--space-3); background-color: var(--project-accent, var(--color-accent)); }
+.dossier-stamp { margin: 0 0 var(--space-2); }
 .project-layout { display: grid; gap: var(--space-5); }
 .contents-rail { padding: var(--space-4) var(--space-5); font-size: var(--text-sm); }
 .contents-rail-title { margin: 0 0 var(--space-2); }
@@ -1239,7 +1298,7 @@ a.site-name:hover {
 .metric-strip dd { margin: var(--space-1) 0 0; font-family: var(--font-mono); font-size: var(--text-lg); }
 
 @media (min-width: 40rem) {
-  .quick-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .quick-facts, .status-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .media-row { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .metric-strip { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); }
 }
@@ -1318,8 +1377,7 @@ a.site-name:hover {
   color: var(--color-accent);
 }
 
-/* The prose column: a narrower measure for long-form writing, with code and tables scrolling
- * inside it rather than widening the page at 320px. */
+/* Prose column with scrolling code and tables. */
 .body {
   max-width: var(--width-prose);
   line-height: 1.7;
@@ -1431,8 +1489,7 @@ a.site-name:hover {
   border-radius: var(--radius-card);
 }
 
-/* The single motion guard: stateful hover/focus feedback and one masthead reveal, one-shot and
- * finite. A reader who asked for less motion gets the base state below and none of this. */
+/* The single motion guard: one-shot hover/focus feedback and masthead reveal. */
 @media (prefers-reduced-motion: no-preference) {
   a,
   a.site-name,
@@ -1466,6 +1523,28 @@ a.site-name:hover {
       color 180ms ease,
       background-color 180ms ease,
       border-color 180ms ease;
+  }
+
+  .filter-chip,
+  .work-entry-name {
+    transition:
+      color 180ms ease,
+      background-color 180ms ease,
+      border-color 180ms ease;
+  }
+
+  .preview-item:not([hidden]) {
+    animation: preview-fade 180ms ease-out both;
+  }
+
+  @keyframes preview-fade {
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
   }
 
   .work-arrow {
@@ -1549,10 +1628,14 @@ a.site-name:hover {
   .not-found h1 {
     animation: none;
   }
+
+  .preview-item {
+    animation: none;
+    transition: none;
+  }
 }
 
-/* The editorial columns. Above the unset layout a strip is one column, which is what a 320px screen
- * reads; these add the side-by-side layout as the room arrives. */
+/* Editorial columns arrive as room allows. */
 @media (min-width: 40rem) {
   :root {
     --gutter: var(--space-6);
@@ -1655,8 +1738,7 @@ a.site-name:hover {
   }
 }
 
-/* The narrowest screen the page is designed for: the links and the site name wrap as one group and
- * the cards lose an inner step rather than shrinking their text. */
+/* Narrowest screen: wrap links and tighten cards. */
 @media (max-width: 30rem) {
   .site-header {
     grid-template-columns: minmax(0, 1fr) auto;
