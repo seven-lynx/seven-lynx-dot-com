@@ -29,6 +29,7 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Docs
 
+- add the XREAL One Pro, Docker Compose, and ComfyUI guides.
 - add the Raspberry Pi 3, Raspberry Pi 4, and Raspberry Pi 5 overclocking guides.
 - add `docs/project-pages.md` with the project dossier contract - section order, `version`/`stack`/`platforms` fields, `images.1` hero, media sizes and the no-media fallback - and point `docs/authoring.md` at it.
 
