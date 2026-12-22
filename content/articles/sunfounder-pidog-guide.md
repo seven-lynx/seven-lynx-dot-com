@@ -11,23 +11,33 @@ table_of_contents: "true"
 
 ## Overview
 
-The SunFounder PiDog is a programmable four-legged robot kit built around a Raspberry Pi. It is aimed at makers and developers, plus engineers and educators, and at advanced technology learners aged 16 and above, according to the vendor documentation. The kit is not a toy that walks out of the box. It ships unassembled, the Pi and microSD card are not included, and you have to assemble it, install the software, and calibrate every servo before the first walk works properly.
+The SunFounder PiDog is a programmable four-legged robot kit built around a Raspberry Pi. It is aimed at makers and developers, plus engineers and educators, and at advanced technology learners aged 16 and above, according to the vendor documentation. The kit is not a toy that walks out of the box.
 
-The parts list is substantial. The kit includes an aluminum alloy frame, twelve metal gear servo motors, a Robot HAT expansion board, a camera module, an ultrasonic distance sensor, a sound direction sensor, a six-degree-of-freedom IMU, dual touch sensors, and a programmable RGB light board. A servo is a small motor with position feedback, which is what lets the Pi command a leg or the head to a specific angle. The IMU is an inertial measurement unit, the chip that reports acceleration and rotation.
+It ships unassembled, the Pi and microSD card are not included, and you have to assemble it, install the software, and calibrate every servo before the first walk works properly. "Some assembly required" is doing a lot of heavy lifting on this box.
 
-The build loop has three gates, and each one must pass before the next. First you assemble the frame and zero the servos. Then you install `robot-hat`, `vilib`, and the `pidog` package, and run the mandatory calibration. Only after that do the vendor examples make sense as a sequence: wake up, test a preset action, then branch into the project ladder. Skipping the calibration step is the fastest way to make a servo fight the frame.
+The parts list is substantial. The kit includes an aluminum alloy frame, twelve metal gear servo motors, a Robot HAT expansion board, a camera module, an ultrasonic distance sensor, a sound direction sensor, a six-degree-of-freedom IMU, dual touch sensors, and a programmable RGB light board.
+
+A servo is a small motor with position feedback, which is what lets the Pi command a leg or the head to a specific angle. The IMU is an inertial measurement unit, the chip that reports acceleration and rotation. Twelve servos, one IMU, and a camera walk into a frame; the frame does not come out the same.
+
+The build loop has three gates, and each one must pass before the next. First you assemble the frame and zero the servos. Then you install `robot-hat`, `vilib`, and the `pidog` package, and run the mandatory calibration.
+
+Only after that do the vendor examples make sense as a sequence: wake up, test a preset action, then branch into the project ladder. Skipping the calibration step is the fastest way to make a servo fight the frame. A servo fighting the frame is a small motor losing an argument with aluminum, and the aluminum always wins.
 
 PiDog comes in two versions. V2 is compatible with Raspberry Pi 3, 4, and 5, plus the Zero 2W. The earlier Standard or V1 kit is compatible with Pi 3B+, Pi 4B, and Zero 2W, and it is not compatible with Pi 5. V2 improves the Robot HAT and servo driver circuits and provides better power support for the Pi 5. If you are buying new for a Pi 5, choose V2.
 
 A Raspberry Pi 4 works with either version of the PiDog robot kit.
 
-One operating system rule applies to both versions. Install 64-bit Raspberry Pi OS. The vendor docs call for the 64-bit build, and the 32-bit build fails the install with an error about `piper-tts==1.3.0` having no matching distribution. That error is a useful clue: if piper-tts cannot be found, check the OS architecture before debugging pip. The current daily Lite arm64 image directory on 2026-12-22 was `raspios_lite_arm64-2026-12-22`.
+One operating system rule applies to both versions. Install 64-bit Raspberry Pi OS. The vendor docs call for the 64-bit build, and the 32-bit build fails the install with an error about `piper-tts==1.3.0` having no matching distribution. That error is a useful clue: if piper-tts cannot be found, check the OS architecture before debugging pip. The pending package is effectively a neon sign pointing at your architecture.
+
+The current daily Lite arm64 image directory on 2026-12-22 was `raspios_lite_arm64-2026-12-22`.
 
 This article follows the SunFounder PiDog documentation as accessed on 2026-12-22, along with the vendor repositories and PyPI metadata for `robot-hat` 3.3.4. SunFounder's pages carry no visible last-updated date, so re-check the vendor pages before publication. No PiDog hardware was attached while writing, and none of the commands or snippets here were run on a real dog [?].
 
 ## Choose the version and prepare the Pi
 
-The version check is the first purchase decision. V2 lists Pi 3, Pi 4, Pi 5, and Zero 2W support. V1 lists Pi 3B+, Pi 4B, and Zero 2W, and explicitly excludes Pi 5. The V2 improvements are in the Robot HAT and servo driver circuits, with better power support for Pi 5. A Pi 5 build with a V1 kit is the one combination to avoid.
+The version check is the first purchase decision. V2 lists Pi 3, Pi 4, Pi 5, and Zero 2W support. V1 lists Pi 3B+, Pi 4B, and Zero 2W, and explicitly excludes Pi 5. The V2 improvements are in the Robot HAT and servo driver circuits, with better power support for Pi 5.
+
+A Pi 5 build with a V1 kit is the one combination to avoid. Buying the wrong version is the kind of mistake that arrives as a parts box and a slow realization.
 
 Age guidance matters too. The vendor says the kit is not intended for children under 14 and recommends 16 and older. The assembly involves small parts, metal brackets, twelve servos, and a fair amount of patience with screws. A younger builder can help, but the person reading the instructions and powering the HAT should be old enough to follow the wiring and handling rules.
 
@@ -45,7 +55,7 @@ The printed instructions take priority over the videos. The vendor says the asse
 
 Zero each servo before it is fixed to the frame. Zeroing means commanding the servo to its 0-degree position so the horn aligns with the frame before the leg is assembled around it. The vendor procedure is to install Raspberry Pi OS, install the required modules, run a script that sets all PWM pins to 0 degrees, and then plug in the servo wire to zero the servo. PWM stands for pulse-width modulation, the timed on-off signal that tells a servo where to sit.
 
-If you fix a servo at an arbitrary angle and then command 0 degrees, the leg tries to travel to a position that may not exist and fights the frame.
+If you fix a servo at an arbitrary angle and then command 0 degrees, the leg tries to travel to a position that may not exist and fights the frame. That is a servo, an aluminum bracket, and a current spike having a three-way argument, and you will hear all three.
 
 The zeroing method differs between versions. On V1, go to `~/pidog/examples` and run:
 
@@ -104,7 +114,7 @@ cd ~/robot-hat
 sudo bash i2samp.sh
 ```
 
-Answer `y` three times when prompted, then reboot. If there is no sound afterward, the vendor says to run `i2samp.sh` again. For direct `aplay` use, enable the speaker with `robot_hat enable_speaker`. Running any PiDog example enables the speaker automatically when it starts.
+Answer `y` three times when prompted, then reboot. If there is no sound afterward, the vendor says to run `i2samp.sh` again. For direct `aplay` use, enable the speaker with `robot_hat enable_speaker`. Running any PiDog example enables the speaker automatically when it starts. Three y answers and a reboot is the quietest install step in the entire guide, which is suspicious.
 
 The 32-bit OS failure shows up around this point. Installing the Python audio dependency `piper-tts==1.3.0` fails on a 32-bit system because the package publishes only 64-bit wheels. The fix is to reinstall 64-bit Raspberry Pi OS. Do that before spending time on the examples, because the Python install will not finish cleanly otherwise.
 
@@ -121,7 +131,7 @@ With the 90-degree ruler, position the ruler as shown, press `1`, and adjust wit
 
 If the deviation is too large to adjust, go back to the servo-adjust step, set that servo to 0, and reassemble. The calibration screen is not a substitute for a horn mounted at the wrong angle. When the calibration passes, record the servo angles or export the configuration file so you do not repeat the work after a reinstall.
 
-The pass test is a walk or posture example. Run a known motion and watch for smooth movement, no twitching, and no leg straining against its bracket. If a joint buzzes at rest or a leg lags then stop and check the servo zero and the calibration numbers before running a longer behavior.
+The pass test is a walk or posture example. Run a known motion and watch for smooth movement, no twitching, and no leg straining against its bracket. If a joint buzzes at rest or a leg lags then stop and check the servo zero and the calibration numbers before running a longer behavior. A buzzing servo is a small motor filing a complaint; listen to it before it escalates to smoke.
 
 ## Your first PiDog program
 
@@ -133,7 +143,9 @@ from pidog import Pidog
 my_dog = Pidog()
 ```
 
-The default servo groups are worth knowing. PiDog has 12 servos: eight leg servos on pins `2, 3, 7, 8, 0, 1, 10, 11`, three head servos on pins `4, 6, 5` for yaw and roll, plus one tail servo on pin `9`. Those pins and the initial angles can be overridden in the constructor. Yaw turns left and right. Pitch tilts up and down, and roll leans sideways.
+The default servo groups are worth knowing. PiDog has 12 servos: eight leg servos on pins `2, 3, 7, 8, 0, 1, 10, 11`, three head servos on pins `4, 6, 5` for yaw and roll, plus one tail servo on pin `9`.
+
+Those pins and the initial angles can be overridden in the constructor. Yaw turns left and right. Pitch tilts up and down, and roll leans sideways. Twelve servos and three words of rotation; the dog has more opinions than a steering committee.
 
 Run the first vendor example:
 
@@ -144,7 +156,7 @@ sudo python3 1_wake_up.py
 
 The wake-up script makes PiDog stretch, twist, sit, wag its tail, and pant. The source shows the flavor: it sets the RGB strip mode, calls `do_action('stretch', speed=50)`, moves the head, waits with `wait_all_done`, twists the body, sits, wags the tail and pants, then calls `my_dog.close()` in a `finally` block. The FAQ gives the shorter description: wake up, sit down, and wag the tail.
 
-Always wrap motion code in `try` and `finally`, and close the dog in the `finally` block. The vendor wake-up example does this. A graceful `close()` lies the dog down and releases the servo threads. A killed process leaves the last PWM values on the servos, which can hold a leg against its stop and heat the servo.
+Always wrap motion code in `try` and `finally`, and close the dog in the `finally` block. The vendor wake-up example does this. A graceful `close()` lies the dog down and releases the servo threads. A killed process leaves the last PWM values on the servos, which can hold a leg against its stop and heat the servo. A dead process is not a safe stop; it is an unattended motor with a pulse.
 
 ```python
 from pidog import Pidog
@@ -192,7 +204,7 @@ The FAQ points at `2_function_demonstration.py` for a quick tour of actions and 
 
 The ultrasonic sensor reads distance with `Pidog.ultrasonic.read_distance()`. The docs say it detects an object in front between 2 and 400 centimeters and returns a floating-point number. Their example rounds to two decimals and prints `Distance: <n> cm` every 0.5 seconds. A missing or out-of-range value should count as "not clear" for forward motion, and the article's rule for any robot applies here: an invalid reading must not authorize movement.
 
-The dual touch sensor returns a short code from `Pidog.dual_touch.read()`. `"LS"` means a left-to-right swipe, `"RS"` a right-to-left swipe, `"L"` the left side touched, `"R"` the right side touched, and `"N"` no touch. The FAQ adds the intended uses: the front touch is an alert, and the back touch is enjoyment. Those are behavior conventions in the vendor examples, not safety interlocks.
+The dual touch sensor returns a short code from `Pidog.dual_touch.read()`. `"LS"` means a left-to-right swipe, `"RS"` a right-to-left swipe, `"L"` the left side touched, `"R"` the right side touched, and `"N"` no touch. The FAQ adds the intended uses: the front touch is an alert, and the back touch is enjoyment. Those are behavior conventions in the vendor examples, not safety interlocks. A pat on the back is not a stop button, no matter how the dog reacts.
 
 The six-degree-of-freedom IMU has a three-axis accelerometer and a three-axis gyroscope. Read acceleration with `ax, ay, az = my_dog.accData` and angular velocity with `gx, gy, gz = my_dog.gyroData`. With PiDog flat, the x-axis acceleration is close to gravity at `-16384`, while y and z are near 0 and the gyro values sit near 0 at rest. The vendor lesson computes body pitch with `math.atan2(ay, ax)/math.pi*180%360-180` and feeds it into `head_move(..., pitch_comp=-body_pitch)` to keep the head level.
 
@@ -206,7 +218,9 @@ The docs describe them as hands-on Python projects covering robotic motion contr
 
 The fundamentals track underneath the projects is a better map for a beginner. Its table of contents covers initialization, leg movement, head movement, tail movement, stopping actions, preset actions, speaking, reading distance, RGB light, IMU, sound direction, and dual touch. Work through those lessons in that order before attempting the patrol or face-tracking examples. The individual project pages beyond the toctree were not read for this article, so their exact behaviors are not described here [?].
 
-The AI features are configurable rather than built in. PiDog supports text-to-speech through Espeak, Pico2Wave, Piper, and OpenAI; speech-to-text through Vosk offline; and large language models through Ollama locally or OpenAI online. The product overview also lists configurable local and online LLMs and OpenClaw agent integration. The same overview says AI applications require additional software and model or service configuration. Do not expect the kit to answer a question before you have configured a model and its service.
+The AI features are configurable rather than built in. PiDog supports text-to-speech through Espeak, Pico2Wave, Piper, and OpenAI; speech-to-text through Vosk offline; and large language models through Ollama locally or OpenAI online. The product overview also lists configurable local and online LLMs and OpenClaw agent integration.
+
+The same overview says AI applications require additional software and model or service configuration. Do not expect the kit to answer a question before you have configured a model and its service. A robot dog that has not been given a model does not have an opinion; it has a speaker and a hopeful expression.
 
 Power and heat deserve a short checklist. The vendor recommends a 5-volt, 3-amp USB-C supply and says to keep the cable connected during long programming or debugging sessions. The Robot HAT V5 accepts 6.0 to 8.4 volts on its three-pin power input and powers the Pi and HAT together.
 
@@ -218,7 +232,7 @@ One safety rule is specific to this hardware. A Raspberry Pi reboot stops the ho
 
 When a behavior misbehaves, go back to the gates in order. Check the 64-bit OS and the branch pins. Confirm every servo was zeroed before assembly and the calibration pass is still good. Then check the code: the `try`/`finally`, the waits, and the sensor validity checks. Debug the behavior logic last.
 
-The dog is a readable state machine once the hardware is right, and most first-week failures are a servo at the wrong zero or a missing wait.
+The dog is a readable state machine once the hardware is right, and most first-week failures are a servo at the wrong zero or a missing wait. Hardware first, code second, behavior third; the order is boring and it works.
 
 ## Further reading
 

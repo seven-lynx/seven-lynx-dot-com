@@ -13,13 +13,13 @@ table_of_contents: "true"
 
 Planning an app is mostly writing, and the writing is short. Before I open an editor I want a handful of decisions on one page: who this is for, what it will not do, what data it keeps, how the parts talk, how I will know it works, and the smallest slice that proves the riskiest part. That page is the plan. A stack choice can wait; swapping a framework is cheaper than swapping a user, and I have done both.
 
-This article is for a developer with an idea and an empty repository. You can write code, and you have never had to justify a design to anyone but yourself. The method is the same at a company; only the number of people who can veto it changes.
+This article is for a developer with an idea and an empty repository. You can write code, and you have never had to justify a design to anyone but yourself. The method is the same at a company; only the number of people who can veto it changes, from one person with a hunch to a conference room with opinions about buttons.
 
 If a term is new, good. I define each one where it first appears, starting now. A **vertical slice** is one thin path through every layer of the app (screen, API, storage) instead of one finished layer. A **walking skeleton** is the thinnest version of that path wired with real parts, so the whole system stands up before any part gets fat.
 
 I did not invent the order below; it falls out of three sources I trust. ISO/IEC/IEEE 29148 (2018) treats requirements as a life-cycle process with defined attributes. Michael Nygard's (2011) architecture decision records (ADRs) run one or two pages each, which is the whole point of a record. Jeff Patton's story map puts the user's path first. Read together, they say one thing: decide a little, write it down, and build the thinnest thing that tests it.
 
-Each decision constrains the next, which is why the order matters. A user you name narrows the features. A non-goal removes a table from the data model before anyone argues about its columns. A risk decides which interface you build first. Skip ahead to the stack and you will pick tools for a product you have not described yet.
+Each decision constrains the next, which is why the order matters. A user you name narrows the features. A non-goal removes a table from the data model before anyone argues about its columns. A risk decides which interface you build first. Skip ahead to the stack and you will pick tools for a product you have not described yet, which is how a grocery list ends up needing a Kubernetes cluster.
 
 ```
 idea
@@ -46,23 +46,25 @@ first vertical slice
 demo -> re-plan
 ```
 
-When I say design in this article, I mean the written shape of the thing: the data, the interfaces and the decisions worth recording. Not the visual design, and not the stack. Those are real jobs too, and both come after you know what the app is for.
+When I say design in this article, I mean the written shape of the thing: the data, the interfaces and the decisions worth recording. Not the visual design, and not the stack. Those are real jobs too, and both come after you know what the app is for. Picking a font before you know the user is like buying curtains for a house you have not decided to build.
 
 I will carry one small example through the whole piece: a reading-list app where you save links and get a weekly digest. The example is illustrative; its people and numbers are invented to make the method concrete. It is small enough to hold in your head and real enough to hide a nasty unknown, which is exactly what a plan is for.
 
 ## Start with one user and one problem
 
-Write the user as a sentence, not a category. I borrow the tool from the Working Backwards **PR/FAQ**: a short document that pretends the product has already launched, with a one-page press release and a FAQ that answers the awkward questions. The press release carries a headline, a subheading naming the customer and the benefit, a problem paragraph, a solution paragraph and a made-up customer quote. The template asks for that one-sentence subheading on purpose; a benefit with no customer is a slogan.
+Write the user as a sentence, not a category, because categories do not answer their email. I borrow the tool from the Working Backwards **PR/FAQ**: a short document that pretends the product has already launched, with a one-page press release and a FAQ that answers the awkward questions.
 
-The FAQ is where you answer the questions that decide the idea: the potential market, what building it will take, the risks, and the conditions under which it succeeds or fails. In practice it reads like a page of honest doubts. A question you cannot answer is a research task, not a failure.
+The press release carries a headline, a subheading naming the customer and the benefit, a problem paragraph, a solution paragraph and a made-up customer quote. The template asks for that one-sentence subheading on purpose; a benefit with no customer is a slogan.
 
-Then write the problem paragraph from the customer's side of the screen. "I save links all week and never open them again" beats "we need a link manager" because it is the thing that hurts. Write the customer's complaint, not the builder's requirement.
+The FAQ is where you answer the questions that decide the idea: the potential market, what building it will take, the risks, and the conditions under which it succeeds or fails. In practice the FAQ reads like a page of honest doubts, which is the most useful thing a page can be. A question you cannot answer is a research task, not a failure.
+
+Then write the problem paragraph from the customer's side of the screen. "I save links all week and never open them again" beats "we need a link manager" because it is the thing that hurts. Write the customer's complaint, not the builder's requirement. The second version is the one that gets a feature built; the first is the one that gets used.
 
 My cheap test is behavioral: would this person actually change what they do to use the solution? If not, the plan is a wish with headings. For the reading-list app I wrote: "People who save links all week want a short weekly digest so that saved links become read links." I write a job in the shape "user wants X so that Y"; that framing is mine, not a quoted standard.
 
 A **user story**, because the term shows up everywhere below, is a short note describing something a user wants. The classic form is "As a <role>, I want <feature> so that <benefit>." Keep stories on the story map (defined in a few sections) so the user's path stays visible.
 
-Keep the user singular for as long as you can. A second user is a second plan, and the first one is not finished yet.
+Keep the user singular for as long as you can. A second user is a second plan, and the first one is not finished yet. This is how a weekend project becomes a haunted house with two front doors and no exit sign.
 
 ## Make every requirement testable
 
@@ -82,7 +84,7 @@ For the reading-list app, one story was "save a link". The confirmation was thre
 
 ## Write the non-goals, fix the time
 
-Time is the one input you actually control, so fix it and let scope move. Shape Up (2019) calls that budget an **appetite**, the time you are willing to spend decided in advance, and its shaping chapter says: "Lastly, shaped work indicates what not to do. It tells the team where to stop." Non-goals are the fence, not an apology for a small release.
+Time is the one input you actually control, so fix it and let scope move. Scope is a gas; it expands to fill whatever container you hand it and then asks for a bigger container. Shape Up (2019) calls that budget an **appetite**, the time you are willing to spend decided in advance, and its shaping chapter says: "Lastly, shaped work indicates what not to do. It tells the team where to stop." Non-goals are the fence, not an apology for a small release.
 
 An estimate and an appetite are different questions. An estimate asks how long this will take; that is a prediction. An appetite asks how long we are willing to give it; that is a budget. The first is usually wrong, and the second is always honored.
 
@@ -98,7 +100,7 @@ Two more slices made the weekend honest. Slice two added the weekly job that tur
 
 ## Pick the smallest set of design artifacts
 
-Choose an artifact by the question it answers, and stop when the question is answered. A binder of templates answers none of them faster.
+Choose an artifact by the question it answers, and stop when the question is answered. A binder of templates answers none of them faster. The binder itself is a paperweight with a table of contents.
 
 I treat the set as a menu. A weekend app usually gets by with a PR/FAQ and one ADR. A system with a payment provider needs the context diagram too, because the boundary is where money and mistakes live. The four I use most, with the question each one settles:
 
@@ -135,7 +137,7 @@ Revisit if the digest grows past one query per user.
 
 ## Decide only what is expensive to reverse
 
-Architecture is a series of decisions made over time, and pretending otherwise produces a big design up front with a smaller name. Nygard says it plainly: "Not all decisions will be made at once, nor will all of them be done when the project begins." Record only the decisions he calls architecturally significant, judged by his terms: structure, non-functional characteristics, dependencies, interfaces, construction techniques. Let the rest wait for evidence.
+Architecture is a series of decisions made over time, and pretending otherwise produces a big design up front with a smaller name. You have met that document; it is the one nobody reads until the project is on fire. Nygard says it plainly: "Not all decisions will be made at once, nor will all of them be done when the project begins." Record only the decisions he calls architecturally significant, judged by his terms: structure, non-functional characteristics, dependencies, interfaces, construction techniques. Let the rest wait for evidence.
 
 My sorting rule is reversibility. A two-way door is a decision you can undo cheaply, like a log line or a helper function name. A one-way door is expensive to undo, like the database engine or the public URL shape.
 
@@ -159,7 +161,9 @@ The reading-list ADR list was two lines long: Postgres, because the digest query
 
 ## Find the rabbit holes before you build
 
-A **rabbit hole** is the part you will be debugging at 2 a.m. while the rest of the app is fine. Shape Up makes "Address risks and rabbit holes" one of its four shaping steps, and the pitch is expected to name the problem, the constraints, the proposed solution, the rabbit holes and the limitations. That list is short on purpose. Shaping names the hole and decides it is worth the appetite; it does not solve it.
+A **rabbit hole** is the part you will be debugging at 2 a.m. while the rest of the app is fine. It is the one feature that turns a weekend project into a true-crime documentary.
+
+Shape Up makes "Address risks and rabbit holes" one of its four shaping steps, and the pitch is expected to name the problem, the constraints, the proposed solution, the rabbit holes and the limitations. That list is short on purpose. Shaping names the hole and decides it is worth the appetite; it does not solve it.
 
 For each unknown, write four fields: the assumption, what breaks if it is wrong, the cheapest test, and a timebox. A **timebox** is a fixed maximum, not a target, so the test stops when the clock does. Then rank by how much damage a wrong guess does, how likely it is, and how cheap it is to learn, and put the worst one in the first slice. That ranking is my own heuristic.
 

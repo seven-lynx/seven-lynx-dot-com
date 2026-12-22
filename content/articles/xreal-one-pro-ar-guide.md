@@ -11,25 +11,27 @@ table_of_contents: "true"
 
 ## Overview
 
-The XREAL One Pro is a pair of AR glasses, which is to say a display you wear on your face while you can still see the room around you. AR stands for augmented reality: the glasses put a picture in front of your eyes instead of replacing the room. The One Pro does not run your apps by itself. It shows an image that something else, usually a phone or a computer, sends it over a cable.
+The XREAL One Pro is a pair of AR glasses, which is to say a display you wear on your face while you can still see the room around you. AR stands for augmented reality: the glasses put a picture in front of your eyes instead of replacing the room, which is the difference between a television and a paper bag. The One Pro does not run your apps by itself. It shows an image that something else, usually a phone or a computer, sends it over a cable.
 
 Inside the glasses is the X1 chip, which XREAL describes as the chip behind its spatial display features. The One Pro accepts video through USB-C DisplayPort, a video output standard carried on the same connector your phone uses to charge. That sets the tone for everything else here. XREAL sells a family of these displays, and the software story splits into three paths with very different requirements.
 
 Path A treats the glasses as a plain monitor. Path B builds a Unity app with the XREAL SDK and runs it on a Beam Pro or a supported Samsung phone. Path C is the AURA, a standalone Android XR device with its own compute puck. Most readers should start with Path A, because it needs no code at all. Readers who want custom software need Path B or the AURA developer route, and those two have separate limits.
 
-I checked the official product pages, the SDK compatibility table, and the Unity setup guide on 2026-12-22. No XREAL hardware, Android phone, or Unity install is present on this machine, so nothing below was tested on a device. Where a fact is not published, I mark the gap `[?]`. The glasses are very good at being a screen. They are not a general-purpose computer, and no length of cable changes that.
+I checked the official product pages, the SDK compatibility table, and the Unity setup guide on 2026-12-22. No XREAL hardware, Android phone, or Unity install is present on this machine, so nothing below was tested on a device. Where a fact is not published, I mark the gap `[?]`. The glasses are very good at being a screen. They are not a general-purpose computer, and no length of cable changes that, a fact I confirmed with my hopes.
 
 ## What the glasses actually do
 
-The One Pro's hardware list is specific. XREAL rates it at a 57-degree field of view, which is the angle of the picture you see, with a 3 ms motion-to-photon latency. That second figure is how long it takes for a head movement to appear as an updated image. The display is a 0.55-inch Sony Micro-OLED panel running at 120 Hz. It refreshes 120 times each second.
+The One Pro's hardware list is specific. XREAL rates it at a 57-degree field of view, which is the angle of the picture you see, with a 3 ms motion-to-photon latency. That second figure is how long it takes for a head movement to appear as an updated image, and 3 ms is fast enough that your brain stops filing complaints. The display is a 0.55-inch Sony Micro-OLED panel running at 120 Hz. It refreshes 120 times each second, which is a postage stamp with a work ethic.
 
 XREAL also lists delta E below 3, a color-accuracy figure where lower is closer to the target color, and Sound by Bose for audio. Wearability gets two numbers as well. The One Pro comes in two IPD sizes, where IPD is the distance between your pupils: one covers 57 to 66 mm, the other 66 to 75 mm.
 
-The compatibility footnote on the product page is the one to remember: "The device must have a USB-C DP port and support DP output." The page lists iPhone, Android, PC, Mac, iPad, Switch, Switch 2, ROG Ally, PS5, and drones as sources. If your device cannot output DisplayPort over USB-C, the glasses have nothing to show.
+The compatibility footnote on the product page is the one to remember: "The device must have a USB-C DP port and support DP output." The page lists iPhone, Android, PC, Mac, iPad, Switch, Switch 2, ROG Ally, PS5, and drones as sources. If your device cannot output DisplayPort over USB-C, the glasses have nothing to show. They are a billboard with a cable, and the billboard does not negotiate.
 
 Tracking is where buyers get surprised. The One Pro page lists "0 DoF Follow" and "Native 3 DoF Anchor." Degrees of freedom, or DoF, is a count of how many ways the glasses track your head. Three degrees track rotation only, so the picture stays fixed relative to your head. Six degrees add position, so the picture can stay fixed in the room while you move.
 
-On the One Series, 6DoF anchoring comes from the XREAL Eye, a 12 MP camera module that XREAL sells separately. The Eye page says "6 DoF Spatial Anchoring - Exclusive only to XREAL One Series" and that any device with DP output works with the glasses instantly, with no extra hardware or apps. That last claim applies to plain display use. The 6DoF feature still runs through the app stack and firmware described later.
+On the One Series, 6DoF anchoring comes from the XREAL Eye, a 12 MP camera module that XREAL sells separately. The Eye page says "6 DoF Spatial Anchoring - Exclusive only to XREAL One Series" and that any device with DP output works with the glasses instantly, with no extra hardware or apps. That last claim applies to plain display use.
+
+The 6DoF feature still runs through the app stack and firmware described later, which is like a car advertising a cup holder and a rocket; the cup holder is the part that works without extra hardware.
 
 The rest of the family fills different niches. The XREAL 1 Pro+ advertises 60 fps glasses-side 2D-to-3D conversion with no extra software or accessories, plus 1200 nits peak brightness, a 57-degree field of view, the X1 chip, and 3 ms motion-to-photon latency. It gets 6DoF spatial anchoring and gesture interaction only with the XREAL Eye, which is sold separately.
 
@@ -37,7 +39,7 @@ The XREAL 1S lists a virtual screen up to 500 inches, 1200P resolution, 700 nits
 
 The AURA is a different class of object. XREAL calls it a spatial computing platform powered by Android XR, with a split-compute design that puts the computer in a puck rather than on your face. It lists a 70-degree field of view and a Sony Micro-OLED panel at 1920 x 1200 per eye. Other numbers are up to 1050 nits, up to 120 Hz, 95 g for the glasses, 265 g for the compute puck, and a 4,455 mAh battery.
 
-Configurations are 12 GB of memory with 256 GB of storage or 16 GB with 512 GB. The launch offer at the time of access ran from $1,099 or $1,299. Input comes from your hands and your voice, plus a touchpad, and the USB 3.1 port supports full ADB. The AURA is not a pair of glasses you plug into a phone; it is a small computer that happens to be worn on the head.
+Configurations are 12 GB of memory with 256 GB of storage or 16 GB with 512 GB. The launch offer at the time of access ran from $1,099 or $1,299. Input comes from your hands and your voice, plus a touchpad, and the USB 3.1 port supports full ADB. The AURA is not a pair of glasses you plug into a phone; it is a small computer that happens to be worn on the head, which is either the future or a very expensive hat.
 
 Between the glasses and the phone sits the XREAL Beam Pro, an Android handheld launched from $199 for the 128 GB model. It has a Snapdragon processor, a 6.5-inch LCD touch screen, and a microSD slot up to 1 TB. It also has two USB-C ports. It brings Google Play apps, a spatial UI up to 90 Hz, and 3DoF or 6DoF spatial modes. For the SDK path below, it is one of the two supported host devices.
 
@@ -51,7 +53,7 @@ Path B is the XREAL SDK for Unity. Unity is the editor you use to assemble the a
 
 Supported hosts are narrow. The getting-started guide says "Beam Pro or a supported Android Phone. Currently, only the Samsung S24, and subsequent flagship series are supported." The compatibility page lists the Galaxy S24 (SM-S9210, Android 14, Snapdragon 8 Gen 3) and the Galaxy S25 (SM-S931U, Android 15, Snapdragon 8 Elite). It also notes that starting with NRSDK 2.3.0 XREAL reduced phone support to Samsung flagships beyond the Beam Pro. SDK 3.1.0 was tested on the Beam Pro and the Samsung S25.
 
-Path B also has an app dependency. SDK 3.0.0's notes say "Users must install the ControlGlasses app on their Android device to run AR applications," and that "Nebula will no longer be maintained." The same notes list compatible pairings such as MyGlasses 1.11.0 with ControlGlasses 3.1.0, and MyGlasses 1.7.0 with ControlGlasses 1.1.0. Budget for the phone, the glasses, and the extra app before you budget for the project.
+Path B also has an app dependency. SDK 3.0.0's notes say "Users must install the ControlGlasses app on their Android device to run AR applications," and that "Nebula will no longer be maintained." The same notes list compatible pairings such as MyGlasses 1.11.0 with ControlGlasses 3.1.0, and MyGlasses 1.7.0 with ControlGlasses 1.1.0. Budget for the phone, the glasses, and the extra app before you budget for the project, because the project is the cheapest part.
 
 Path C is the AURA. It runs Android XR, has Google Play and Gemini, and exposes ADB over its USB-C port. ADB is the Android Debug Bridge, the command-line tool that installs apps on a device and pulls its logs. That sounds like an ordinary developer target, and that is where the documented trail stops. The XREAL SDK pages fetched on 2026-12-22 describe Beam Pro and Samsung phones as host devices, not the AURA.
 
@@ -63,7 +65,7 @@ Here is the short version of the three paths. Path A is a display with no SDK. P
 
 The current Unity package is XREAL SDK for Unity 3.1.0, published on 2025-11-25 according to the developer download page. Two version quirks matter before you install anything. First, the 3.1.9 Preview is the Android 16 compatibility update, and its page says to install both preview packages. Those are the SDK for Unity and ControlGlasses 3.1.2 Preview, when developing on a compatible Android phone.
 
-The 3.1.9 page header still prints "Version: 3.1.0" above the preview notes, so quote the title rather than the header. Second, 3.0.0 was the architectural break from NRSDK to Unity's XR Plugin system. Old tutorials may not apply.
+The 3.1.9 page header still prints "Version: 3.1.0" above the preview notes, so quote the title rather than the header. Second, 3.0.0 was the architectural break from NRSDK to Unity's XR Plugin system. Old tutorials may not apply, which is the internet's way of saying they will definitely not apply.
 
 The prerequisite checklist from the getting-started guide is long but concrete. You need a Beam Pro or a supported Samsung flagship, the XREAL glasses, and adb. ADB, the Android Debug Bridge, installs apps on a device and pulls its logs; the guide strongly recommends the wireless form.
 
@@ -81,7 +83,7 @@ A ready-to-use template repo is linked from the getting-started page at https://
 
 ## What the SDK can do on each pair
 
-The official compatibility table is the most useful page XREAL publishes, because it separates what the hardware can show from what the SDK exposes. The One Series row is labeled "XREAL One Series (with RGB Camera)," meaning the glasses plus the XREAL Eye. On that combination, head tracking is 6DoF.
+The official compatibility table is the most useful page XREAL publishes, because it separates what the hardware can show from what the SDK exposes. It is also a page of "No" entries wearing a trench coat. The One Series row is labeled "XREAL One Series (with RGB Camera)," meaning the glasses plus the XREAL Eye. On that combination, head tracking is 6DoF.
 
 Everything else in the One Series row is marked No: plane tracking, image tracking, hand tracking, depth mesh, and spatial anchor. First-person view is listed as "Application & Reality" and the controller is 3DoF. The Air and Air 2 and Air 2 Pro list 3DoF head tracking, no plane or image or hand tracking, and controller 3DoF. The Air 2 Ultra lists 6DoF head tracking plus plane, image, hand, depth mesh, and spatial anchor support.
 
@@ -101,7 +103,7 @@ Put the firmware update before your first 6DoF test. That ordering is my inferen
 
 The documented device combinations are worth keeping beside the build. MyGlasses 1.11.0 pairs with ControlGlasses 3.1.0, and MyGlasses 1.7.0 pairs with ControlGlasses 1.1.0. Setups on Android 12 and below use target API 31 with SDK 3.0.0.
 
-If your phone is not a Galaxy S24 or S25, the compatibility page says phone support narrowed to Samsung flagships from NRSDK 2.3.0 onward. The Beam Pro remains the other supported host. A Pixel or an older Samsung is not a supported path in the docs I read.
+If your phone is not a Galaxy S24 or S25, the compatibility page says phone support narrowed to Samsung flagships from NRSDK 2.3.0 onward. The Beam Pro remains the other supported host. A Pixel or an older Samsung is not a supported path in the docs I read, which is a sad sentence for anyone holding a Pixel.
 
 Android 16 introduced a launch failure that the current preview fixes. The 3.1.9 Preview notes describe an "Android 16 compatibility update" and give exact settings. On Samsung, go to Settings > Connected devices > Samsung DeX > Connected display and set it to Mirrored.
 
@@ -109,7 +111,7 @@ Then, in Unity's XREAL Settings, disable Support Multi Resume; rebuild and insta
 
 The 3.1.0 release also added Automatic Log Capture, which saves Logcat logs when the app launches. Logcat is Android's system log stream, and having the app collect it at startup removes one manual step from a bug report. The same release fixed a crash when GetTrackingType was called before XREALLoader started, plus a wrong exit after a glasses-exit notification. It also fixed an image-tracking build failure when the system user name was not in English.
 
-If you are upgrading from an older tutorial, check two names. Nebula, the old companion app, will no longer be maintained. NRSDK, the old SDK, has been replaced by the Unity XR Plugin-based XREAL SDK. A guide that still tells you to install Nebula or import an NRSDK package is describing a different software generation.
+If you are upgrading from an older tutorial, check two names. Nebula, the old companion app, will no longer be maintained. NRSDK, the old SDK, has been replaced by the Unity XR Plugin-based XREAL SDK. A guide that still tells you to install Nebula or import an NRSDK package is describing a different software generation, which is a polite way of saying it is a museum piece.
 
 ## A first build, end to end
 
@@ -123,7 +125,7 @@ That is the documented path. Here is what it does not cover. No XREAL hardware, 
 
 The template repository linked from the guide was not inspected. The AURA developer path remains `[?]`, as does XREAL Eye support on the 1S. There is no SDK path documented for iPhone or iPad; those devices work only as DisplayPort sources in Path A.
 
-One naming note closes the loop. Searches for an "XREAL One Plus" return plenty of results, but the xreal.com sitemap and product pages contain no One Plus model. The product described here is the XREAL One Pro.
+One naming note closes the loop. Searches for an "XREAL One Plus" return plenty of results, but the xreal.com sitemap and product pages contain no One Plus model. The product described here is the XREAL One Pro, which is the one with a page and a price instead of a rumor and a search result.
 
 If you have a supported Samsung phone and a pair of the glasses, the smallest next step is a firmware update, a fresh Unity project, and one tracking-mode check on the device before you write any app logic. If you do not, start with Path A and a USB-C DisplayPort source; it will tell you quickly whether the display suits your eyes and your desk.
 
