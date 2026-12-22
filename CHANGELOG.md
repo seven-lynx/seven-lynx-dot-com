@@ -21,6 +21,7 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Added
 
+- rebuild the Work index as a numbered specimen ledger: status stamps, versions, accent rules, a preview plate wired by `src/site.js`, and All / Released / In development / Application / CLI filter chips with a live count and `aria-pressed` state.
 - add the status stamp helper (solid pine seal for released, dashed ochre ring for in-development, word beside the shape) and the eight accent inks with contrast measured in test/a11y.test.js; each project page carries one fixed accent in front matter.
 - write the full Skyhook dossier: hero and quick facts from front matter, the seven-section contract, captioned walkthrough stills and clip, a real `src/core/seed.js` excerpt, a metric strip with commands and date, limits and try-it commands.
 - add the Skipparr and ShotKit project pages with dossier front matter, captures, code excerpts and measured facts, and list both in the Work index.

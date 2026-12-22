@@ -21,7 +21,9 @@ import {
   wireHeader,
   wireReadingProgress,
   wireSite,
+  wireWorkFilter,
   wireWorkIndex,
+  workFilterMatches,
 } from '../src/site.js';
 
 function page(fields, body = '') {
@@ -71,9 +73,13 @@ function fakeRow(dataset = {}) {
   const handlers = new Map();
   return {
     dataset: { ...dataset },
+    attrs: {},
     hidden: false,
     focused: null,
     handlers,
+    setAttribute(name, value) {
+      this.attrs[name] = value;
+    },
     addEventListener(type, handler) {
       handlers.set(type, handler);
     },
@@ -144,6 +150,50 @@ test('arrow keys move focus through the work index without scrolling and wrap at
   rows[2].fire('keydown', { key: 'Home', preventDefault() {} });
   assert.equal(items[0].hidden, false, 'Home did not jump to the first row');
   assert.equal(arrowStep(0, 3, 'Tab'), -1, 'a non-navigation key was claimed');
+});
+
+test('the Work filter chips set visible rows, count and pressed state', () => {
+  const buttons = [
+    fakeRow({ workFilter: 'all' }),
+    fakeRow({ workFilter: 'released' }),
+    fakeRow({ workFilter: 'in-development' }),
+    fakeRow({ workFilter: 'application' }),
+    fakeRow({ workFilter: 'cli' }),
+  ];
+  const rows = [
+    fakeRow({ preview: 'a', workRow: '', status: 'released', type: 'application' }),
+    fakeRow({ preview: 'b', workRow: '', status: 'in-development', type: 'cli' }),
+    fakeRow({ preview: 'c', workRow: '', status: 'released', type: 'cli' }),
+  ];
+  const items = [fakeRow({ previewItem: 'a' }), fakeRow({ previewItem: 'b' }), fakeRow({ previewItem: 'c' })];
+  const count = { textContent: '' };
+  const controls = { dataset: {} };
+  const document = {
+    querySelectorAll: (selector) =>
+      selector === '[data-work-filter]' ? buttons : selector === '[data-work-row]' ? rows : selector === '[data-preview-item]' ? items : [],
+    querySelector: (selector) =>
+      selector === '[data-work-controls]' ? controls : selector === '[data-work-count]' ? count : null,
+  };
+  const wired = wireWorkFilter({ document });
+  assert.equal(controls.dataset.ready, '', 'the controls are not marked ready');
+  assert.deepEqual(rows.map((row) => row.hidden), [false, false, false], 'All hid a row');
+  assert.equal(count.textContent, '3', 'All printed the wrong count');
+  assert.equal(buttons[0].attrs['aria-pressed'], 'true', 'All is not pressed');
+  buttons[1].fire('click');
+  assert.deepEqual(rows.map((row) => row.hidden), [false, true, false], 'Released kept the wrong rows');
+  assert.equal(count.textContent, '2', 'Released printed the wrong count');
+  assert.equal(buttons[1].attrs['aria-pressed'], 'true', 'Released is not pressed');
+  assert.equal(buttons[0].attrs['aria-pressed'], 'false', 'All stayed pressed after Released');
+  assert.equal(items[0].hidden, false, 'the first released preview is not visible');
+  buttons[4].fire('click');
+  assert.deepEqual(rows.map((row) => row.hidden), [true, false, false], 'CLI kept the wrong rows');
+  assert.equal(count.textContent, '2', 'CLI printed the wrong count');
+  assert.equal(items[1].hidden, false, 'the preview did not fall back to the first visible row');
+  assert.equal(items[0].hidden, true, 'the filtered-out preview stayed visible');
+  assert.equal(wired.rows.length, 3, 'wireWorkFilter did not return the rows it wired');
+  assert.equal(workFilterMatches({ dataset: { status: 'released' } }, 'all'), true, 'all did not match');
+  assert.equal(workFilterMatches({ dataset: { status: 'released' } }, 'released'), true, 'status did not match');
+  assert.equal(workFilterMatches({ dataset: { status: 'released' } }, 'cli'), false, 'an unrelated chip matched');
 });
 
 test('the article strip note changes with the focused or hovered row', () => {

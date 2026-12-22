@@ -1,28 +1,13 @@
-// The shared shell and reading layer: every page loads this module, and it adds state to markup the
-// renderer already printed whole. Nothing here owns a word of content: a browser that never runs this
-// file keeps every link, heading, list and article, and the controls that depend on it stay hidden
-// until the script marks its block ready.
-//
-// The module takes the document and a window-like object as arguments rather than reaching for the
-// globals, so `test/interactions.test.js` can drive the same code over a small fake document in
-// Node. The browser entry at the foot is the one place the globals are read.
+// Shared shell and reading layer: additive state over markup the renderer printed whole.
 
-/** Scroll distance, in CSS pixels, at which the sticky header takes its condensed state. */
 export const CONDENSED_AT = 24;
 
-/**
- * The header state for one scroll position, as a pure decision: `true` once the page has moved past
- * the top, `false` at rest. The renderer prints the full header, so false is the no-JS base state.
- */
+/** Whether a scroll position has passed the header threshold. */
 export function isCondensed(top) {
   return Number(top ?? 0) > CONDENSED_AT;
 }
 
-/**
- * Wire the sticky header: it condenses at the top edge and reveals the section label the header
- * already carries. No animation API is started here - the stylesheet transitions padding inside the
- * reduced-motion guard, so a reader who asked for less motion still gets the state without movement.
- */
+/** Wire the sticky header condensed state. */
 export function wireHeader({ document, win } = {}) {
   if (typeof document?.querySelector !== 'function') return null;
   const header = document.querySelector('.site-header');
@@ -44,11 +29,7 @@ export function wireHeader({ document, win } = {}) {
   return update;
 }
 
-/**
- * Which row an arrow key asks for, as a pure index decision. Left/Right and Up/Down move one row and
- * wrap at the ends; Home and End jump to the first and last row. Any other key returns -1 so the
- * browser keeps its own behaviour.
- */
+/** The row an arrow key asks for, wrapping at the ends; -1 for other keys. */
 export function arrowStep(current, length, key) {
   if (!Number.isInteger(length) || length <= 0) return -1;
   const at = Number.isInteger(current) && current >= 0 && current < length ? current : 0;
@@ -59,11 +40,59 @@ export function arrowStep(current, length, key) {
   return -1;
 }
 
-/**
- * Show one project's preview in the home ledger: only the item whose `data-preview-item` matches
- * the slug stays visible, and only its row carries `data-active`. It returns the slug it showed, so a
- * test can read the answer rather than inspect a DOM.
- */
+/** Whether a Work row survives a filter chip. */
+export function workFilterMatches(row, filter) {
+  if (filter === undefined || filter === null || filter === '' || filter === 'all') return true;
+  const data = row?.dataset ?? {};
+  return data.status === filter || data.type === filter;
+}
+
+/** Wire the Work index filter chips, live count and preview fallback. */
+export function wireWorkFilter({ document } = {}) {
+  if (typeof document?.querySelectorAll !== 'function') return null;
+  const buttons = [...document.querySelectorAll('[data-work-filter]')];
+  const rows = [...document.querySelectorAll('[data-work-row]')];
+  if (buttons.length === 0 || rows.length === 0) return null;
+  const find = (selector) => (typeof document.querySelector === 'function' ? document.querySelector(selector) : null);
+  const controls = find('[data-work-controls]');
+  const count = find('[data-work-count]');
+  const items = [...document.querySelectorAll('[data-preview-item]')];
+  if (controls?.dataset !== undefined) controls.dataset.ready = '';
+  const setFilter = (filter) => {
+    let visible = 0;
+    let first = '';
+    for (const row of rows) {
+      const show = workFilterMatches(row, filter);
+      row.hidden = !show;
+      const holder = typeof row.closest === 'function' ? row.closest('li') : null;
+      if (holder !== null && holder !== undefined) holder.hidden = !show;
+      if (show) {
+        visible += 1;
+        if (first === '') first = row.dataset?.preview ?? '';
+      }
+    }
+    for (const button of buttons) {
+      const on = (button.dataset?.workFilter ?? '') === filter;
+      if (typeof button.setAttribute === 'function') button.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (button.dataset !== undefined) {
+        if (on) button.dataset.active = '';
+        else delete button.dataset.active;
+      }
+    }
+    if (count !== null && count !== undefined) count.textContent = String(visible);
+    if (items.length > 0) showPreview(rows, items, first);
+    return visible;
+  };
+  for (const button of buttons) {
+    if (typeof button.addEventListener === 'function') {
+      button.addEventListener('click', () => setFilter(button.dataset?.workFilter ?? 'all'));
+    }
+  }
+  setFilter('all');
+  return { buttons, rows, setFilter };
+}
+
+/** Show one project preview and mark its row active. */
 export function showPreview(rows = [], items = [], slug = '') {
   for (const item of items) {
     if (item.dataset !== undefined) item.hidden = item.dataset.previewItem !== slug;
@@ -77,11 +106,7 @@ export function showPreview(rows = [], items = [], slug = '') {
   return slug;
 }
 
-/**
- * Wire the home work index: focus or pointer entry on a row shows its preview, and the arrow keys
- * move focus to the next or previous row without scrolling the page. Every row is an ordinary link,
- * so pointer-only use is not required and a browser with no script keeps the complete ledger.
- */
+/** Wire the work index preview, focus and arrow-key movement. */
 export function wireWorkIndex({ document } = {}) {
   if (typeof document?.querySelectorAll !== 'function') return null;
   const rows = [...document.querySelectorAll('[data-preview]')];
@@ -107,11 +132,7 @@ export function wireWorkIndex({ document } = {}) {
   return { rows, items, show };
 }
 
-/**
- * Show one article's state in the home strip: the matching row carries `data-active` and the note
- * beside the list copies that row's date, title and summary into the text the reader sees. It returns
- * the slug it showed.
- */
+/** Show one article row and update the strip note. */
 export function showArticle(rows = [], note = null, slug = '') {
   const chosen = rows.find((row) => row.dataset?.article === slug) ?? rows[0];
   if (chosen === undefined) return '';
@@ -135,11 +156,7 @@ export function showArticle(rows = [], note = null, slug = '') {
   return picked;
 }
 
-/**
- * Wire the home article strip: focus or pointer entry on a row changes the active row and the note
- * beside it. The rows remain normal article links with their own words, so no script keeps the strip
- * readable.
- */
+/** Wire the article strip focus and pointer state. */
 export function wireArticleStrip({ document } = {}) {
   if (typeof document?.querySelectorAll !== 'function') return null;
   const rows = [...document.querySelectorAll('[data-article]')];
@@ -158,22 +175,14 @@ export function wireArticleStrip({ document } = {}) {
   return { rows, note, show };
 }
 
-/**
- * The reading-progress ratio for one scroll position, as a pure number clamped between 0 and 1. A
- * page no taller than its viewport has no distance to travel and reads as 0 rather than dividing by
- * zero.
- */
+/** The reading-progress ratio, clamped between 0 and 1. */
 export function readingProgress(scrolled = 0, total = 0, view = 0) {
   const distance = Number(total) - Number(view);
   if (!Number.isFinite(distance) || distance <= 0) return 0;
   return Math.min(1, Math.max(0, Number(scrolled) / distance));
 }
 
-/**
- * Wire the 2px article progress rule: the element stays hidden until this function marks it ready,
- * then a scroll or resize writes the ratio into `--reading-progress` for the sheet's scaleX. It is
- * decorative and aria-hidden, so a reader without the script loses nothing.
- */
+/** Wire the 2px article progress rule. */
 export function wireReadingProgress({ document, win } = {}) {
   if (typeof document?.querySelector !== 'function') return null;
   const bar = document.querySelector('[data-reading-progress]');
@@ -196,11 +205,7 @@ export function wireReadingProgress({ document, win } = {}) {
   return update;
 }
 
-/**
- * Wire the article contents rail: the link whose section has passed the reading line (120px down
- * from the viewport top) is the active one, and the rest drop their mark. The links remain normal
- * fragment links, so a browser with no script still jumps to every section.
- */
+/** Wire the article contents rail active link. */
 export function wireContents({ document, win } = {}) {
   if (typeof document?.querySelector !== 'function') return null;
   const toc = document.querySelector('.toc');
@@ -251,11 +256,7 @@ export function wireContents({ document, win } = {}) {
   return { links, update };
 }
 
-/**
- * Mirror the native `<details>` open state onto `data-open` so the sheet can mark an open work
- * row's quick look. The element already opens with Enter/Space and needs no script; this only adds
- * the visual hook and does not hide or reveal any words itself.
- */
+/** Mirror native details open state onto data-open. */
 export function wireDisclosure({ document } = {}) {
   if (typeof document?.querySelectorAll !== 'function') return null;
   const items = [...document.querySelectorAll('details.disclosure')];
@@ -272,11 +273,7 @@ export function wireDisclosure({ document } = {}) {
   return items;
 }
 
-/**
- * The page-level wiring every route shares. Each piece is additive and each returns nothing a page
- * depends on to be readable: the header condense state, the home work-index preview, the home
- * article strip, the article progress rule and contents rail, and the work quick-look mirror.
- */
+/** Wire every route's additive pieces. */
 export function wireSite({ document, win } = {}) {
   return {
     header: wireHeader({ document, win }),
@@ -285,6 +282,7 @@ export function wireSite({ document, win } = {}) {
     progress: wireReadingProgress({ document, win }),
     contents: wireContents({ document, win }),
     disclosure: wireDisclosure({ document }),
+    filter: wireWorkFilter({ document }),
   };
 }
 

@@ -434,6 +434,39 @@ export function renderHero({ site, base = ROOT, projects = [], articles = [] } =
  * (`aria-hidden`), because every row already carries its title, type, status and summary, so a
  * reader without the script loses nothing.
  */
+/**
+ * The preview plate items for a ledger: one figure per project, the first visible and the rest hidden
+ * until `src/site.js` swaps them. Decorative, because every row carries its own words.
+ */
+function renderPreviewItems(projects, base) {
+  return projects
+    .map((project, index) => {
+      const slug = word(project, 'slug', 'the preview is keyed by the slug its file carries');
+      const title = word(project, 'title', 'the preview shows the name of the work');
+      const summary = word(project, 'summary', 'the preview states no description');
+      const type = word(project, 'type', 'the preview says what kind of work it is');
+      const status = word(project, 'status', 'the preview says its status');
+      const accent = projectAccent(project);
+      const [picture] = imagesOf(project);
+      const number = String(index + 1).padStart(2, '0');
+      const media =
+        picture === undefined
+          ? `<div class="preview-plate" data-type="${escapeHtml(type)}"><span class="preview-initial">${escapeHtml(title.slice(0, 1).toUpperCase())}</span></div>`
+          : `<img class="preview-image" src="${escapeHtml(url(picture.path, base))}" alt="" width="1200" height="675" loading="lazy" decoding="async">`;
+      return [
+        `<figure class="preview-item" data-preview-item="${escapeHtml(slug)}" aria-hidden="true"${accent === '' ? '' : ` data-accent="${escapeHtml(accent)}"`}${index === 0 ? '' : ' hidden'}>`,
+        media,
+        '<figcaption class="preview-caption">',
+        `<span class="preview-kicker">${number} / ${escapeHtml(type)} / ${escapeHtml(status)}</span>`,
+        `<span class="preview-name">${escapeHtml(title)}</span>`,
+        `<span class="preview-summary">${escapeHtml(summary)}</span>`,
+        '</figcaption>',
+        '</figure>',
+      ].join('\n');
+    })
+    .join('\n');
+}
+
 export function renderWorkLedger({ projects = [], base = ROOT } = {}) {
   const rows = projects
     .map((project, index) => {
@@ -456,31 +489,7 @@ export function renderWorkLedger({ projects = [], base = ROOT } = {}) {
       ].join('\n');
     })
     .join('\n');
-  const items = projects
-    .map((project, index) => {
-      const slug = word(project, 'slug', 'the preview is keyed by the slug its file carries');
-      const title = word(project, 'title', 'the preview shows the name of the work');
-      const summary = word(project, 'summary', 'the preview states no description');
-      const type = word(project, 'type', 'the preview says what kind of work it is');
-      const status = word(project, 'status', 'the preview says its status');
-      const [picture] = imagesOf(project);
-      const number = String(index + 1).padStart(2, '0');
-      const media =
-        picture === undefined
-          ? `<div class="preview-plate" data-type="${escapeHtml(type)}"><span class="preview-initial">${escapeHtml(title.slice(0, 1).toUpperCase())}</span></div>`
-          : `<img class="preview-image" src="${escapeHtml(url(picture.path, base))}" alt="" width="1200" height="675" loading="lazy" decoding="async">`;
-      return [
-        `<figure class="preview-item" data-preview-item="${escapeHtml(slug)}" aria-hidden="true"${index === 0 ? '' : ' hidden'}>`,
-        media,
-        '<figcaption class="preview-caption">',
-        `<span class="preview-kicker">${number} / ${escapeHtml(type)} / ${escapeHtml(status)}</span>`,
-        `<span class="preview-name">${escapeHtml(title)}</span>`,
-        `<span class="preview-summary">${escapeHtml(summary)}</span>`,
-        '</figcaption>',
-        '</figure>',
-      ].join('\n');
-    })
-    .join('\n');
+  const items = renderPreviewItems(projects, base);
   const count = String(projects.length).padStart(2, '0');
   return [
     '<section class="home-ledger" aria-labelledby="work-title">',
@@ -1413,20 +1422,22 @@ export function renderWorkPage({ site, projects = [], base = ROOT, origin = '' }
     .map((project, index) => {
       const slug = word(project, 'slug', 'the Work index links to the page by it');
       const title = word(project, 'title', 'the Work index shows the name of the work');
-      const summary = word(project, 'summary', 'the Work index states no description');
       const status = word(project, 'status', 'a card and its page print that word');
       const type = word(project, 'type', 'the Work index filters by it');
       const tags = list(project, 'tags', 'the Work index lists the tags the work is found by');
+      const accent = projectAccent(project);
+      const version = project.fields?.get('version');
       const actions = linkActions(project, base);
       const number = String(index + 1).padStart(2, '0');
       return [
-        '<li class="work-entry">',
-        '<div class="work-entry-head">',
+        `<li class="work-entry"${accent === '' ? '' : ` data-accent="${escapeHtml(accent)}"`}>`,
+        `<a class="work-entry-row" href="${escapeHtml(url(`/work/${slug}/`, base))}" data-preview="${escapeHtml(slug)}" data-work-row data-status="${escapeHtml(status)}" data-type="${escapeHtml(type)}">`,
         `<span class="work-num" aria-hidden="true">${number}</span>`,
-        `<h2><a href="${escapeHtml(url(`/work/${slug}/`, base))}">${escapeHtml(title)}</a></h2>`,
-        `<p class="meta">${renderStatusStamp(status)} <span class="type">${escapeHtml(type)}</span></p>`,
-        '</div>',
-        `<p class="summary">${escapeHtml(summary)}</p>`,
+        `<span class="work-entry-name">${escapeHtml(title)}</span>`,
+        renderStatusStamp(status),
+        ...(typeof version === 'string' && version !== '' ? [`<span class="work-entry-version">${escapeHtml(version)}</span>`] : []),
+        '<span class="work-arrow" aria-hidden="true">-&gt;</span>',
+        '</a>',
         '<details class="disclosure">',
         '<summary>Quick look</summary>',
         '<dl class="facts">',
@@ -1440,6 +1451,19 @@ export function renderWorkPage({ site, projects = [], base = ROOT, origin = '' }
       ].join('\n');
     })
     .join('\n');
+  const filters = [
+    ['all', 'All'],
+    ['released', 'Released'],
+    ['in-development', 'In development'],
+    ['application', 'Application'],
+    ['cli', 'CLI'],
+  ];
+  const chips = filters
+    .map(
+      ([value, label], at) =>
+        `<button type="button" class="filter-chip" data-work-filter="${value}" aria-pressed="${at === 0 ? 'true' : 'false'}">${label}</button>`,
+    )
+    .join('\n');
 
   return [
     ...renderHead({ title: `${WORK.label} - ${siteTitle}`, description: pitch, base, path: '/work/', siteName: siteTitle, origin }),
@@ -1447,7 +1471,16 @@ export function renderWorkPage({ site, projects = [], base = ROOT, origin = '' }
     renderHeader({ site, base, current: '/work/' }),
     '<main id="main">',
     `<h1>${escapeHtml(WORK.label)}</h1>`,
-    `<ol class="work-catalogue">${entries}</ol>`,
+    '<div class="work-controls" data-work-controls>',
+    '<div class="work-filters" role="group" aria-label="Filter projects">',
+    chips,
+    '</div>',
+    '</div>',
+    `<p class="result-count" aria-live="polite">projects: <span data-work-count>${projects.length}</span> of <span data-work-total>${projects.length}</span></p>`,
+    '<div class="ledger-grid">',
+    `<ol class="work-index" data-work-index>${entries}</ol>`,
+    `<aside class="preview-panel" data-preview-panel aria-hidden="true">${renderPreviewItems(projects, base)}</aside>`,
+    '</div>',
     '</main>',
     renderFooter({ site }),
     '</body>',

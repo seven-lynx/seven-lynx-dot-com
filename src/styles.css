@@ -207,8 +207,7 @@ main {
   view-transition-name: site-header;
 }
 
-/* A translucent panel when the browser can blur what is behind it; without backdrop-filter the header
- * keeps the solid surface above, so it is never a see-through band over the work. */
+/* Translucent header when blur is supported, solid fallback above. */
 @supports (backdrop-filter: blur(12px)) {
   .site-header {
     background-color: var(--color-panel);
@@ -217,8 +216,7 @@ main {
   }
 }
 
-/* The condensed state site.js toggles on scroll: tighter padding and the current section label
- * appears in the middle column. The base header is complete without the script. */
+/* Condensed header state toggled on scroll. */
 .site-header[data-condensed] {
   padding-top: var(--space-3);
   padding-bottom: var(--space-3);
@@ -274,8 +272,7 @@ a.site-name:hover {
   color: var(--color-text);
 }
 
-/* The route a reader is on keeps a thin underline in the accent, so the active-route state is a
- * visible line and the aria-current mark is not only a colour or a screen reader's word. */
+/* Active route: a thin accent underline beside aria-current. */
 .primary-nav a[aria-current] {
   color: var(--color-text);
   text-decoration: underline;
@@ -308,8 +305,7 @@ a.site-name:hover {
   font-size: var(--text-md);
 }
 
-/* The home masthead before the ledger direction lands: one borderless two-column editorial block
- * with the copy beside the signal column and the count strip along its foot. */
+/* Home masthead: borderless editorial block with the count strip. */
 .hero {
   position: relative;
   display: grid;
@@ -811,6 +807,7 @@ a.site-name:hover {
   padding: var(--space-4);
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
+  border-left: 2px solid var(--project-accent, var(--color-accent));
   border-radius: var(--radius-card);
 }
 
@@ -974,46 +971,79 @@ a.site-name:hover {
   font-size: var(--text-sm);
 }
 
-/* The Work catalogue: numbered rows with a native quick-look disclosure. */
-.work-catalogue {
-  display: grid;
-  gap: 0;
-  margin: var(--space-6) 0 0;
-  padding: 0;
-  list-style: none;
-  border-top: 1px solid var(--color-border);
+/* The Work ledger: numbered specimen rows, filter chips and the preview plate. */
+.work-controls {
+  margin-top: var(--space-5);
+}
+
+.work-controls:not([data-ready]) {
+  display: none;
+}
+
+.work-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.filter-chip {
+  padding: var(--space-1) var(--space-3);
+  color: var(--color-text-muted);
+  background-color: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.filter-chip[aria-pressed="true"] {
+  color: var(--color-text);
+  border-color: var(--color-accent);
+  background-color: var(--color-surface);
 }
 
 .work-entry {
   display: grid;
   gap: var(--space-3);
-  padding: var(--space-5) 0;
+  padding: var(--space-4) 0 var(--space-4) var(--space-3);
   border-bottom: 1px solid var(--color-border);
+  border-left: 2px solid var(--project-accent, var(--color-accent));
 }
 
-.work-entry-head {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+.work-entry-row {
+  display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-2) var(--space-4);
-}
-
-.work-entry-head h2 {
-  font-size: var(--text-xl);
-  font-weight: 600;
-}
-
-.work-entry-head h2 a {
   color: var(--color-text);
   text-decoration: none;
 }
 
-.work-entry-head h2 a:hover {
+.work-entry-name {
+  flex: 1;
+  min-width: 8rem;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: 1.05;
+}
+
+.work-entry-row:hover .work-entry-name,
+.work-entry-row:focus-visible .work-entry-name {
   color: var(--color-accent);
 }
 
-.work-entry-head .meta {
-  grid-column: 2;
+.work-entry-version {
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.work-entry-row .work-arrow {
+  margin-left: auto;
 }
 
 .disclosure {
@@ -1462,8 +1492,7 @@ a.site-name:hover {
   border-radius: var(--radius-card);
 }
 
-/* The single motion guard: stateful hover/focus feedback and one masthead reveal, one-shot and
- * finite. A reader who asked for less motion gets the base state below and none of this. */
+/* The single motion guard: one-shot hover/focus feedback and masthead reveal. */
 @media (prefers-reduced-motion: no-preference) {
   a,
   a.site-name,

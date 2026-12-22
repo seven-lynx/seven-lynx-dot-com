@@ -331,13 +331,17 @@ const HOUNDMIND = projectPage('houndmind', {
   title: '"HoundMind"',
   status: '"released"',
   type: '"application"',
+  accent: '"ochre"',
+  version: '"1.0.0"',
   featured: '"true"',
 });
-const ROAM = projectPage('roam');
+const ROAM = projectPage('roam', { accent: '"cobalt"', version: '"0.1.0"' });
 const SKYHOOK = projectPage('skyhook', {
   title: '"Skyhook"',
   status: '"released"',
   type: '"application"',
+  accent: '"plum"',
+  version: '"0.6.1"',
   featured: '"true"',
 });
 
@@ -650,7 +654,7 @@ function pageRefusal(render, page) {
 const WORK = renderWorkPage({ site: SITE, projects: [HOUNDMIND, ROAM, SKYHOOK] });
 const WORK_SERVED = renderWorkPage({ site: SITE, projects: [HOUNDMIND, ROAM, SKYHOOK], base: BASE });
 
-test('the Work index is section 7s listing: one h1, then every page in the order the build read them', () => {
+test('the Work index is a specimen ledger: one h1, numbered rows and a preview plate', () => {
   const work = PRIMARY.find(({ path }) => path === '/work/');
   assert.ok(
     WORK.includes(`<h1>${work.label}</h1>`),
@@ -658,7 +662,7 @@ test('the Work index is section 7s listing: one h1, then every page in the order
   );
   assert.equal([...WORK.matchAll(/<h1\b/g)].length, 1, 'the index prints two h1s, so its outline has two tops');
   assert.equal(
-    [...WORK.matchAll(/<li class="work-entry">/g)].length,
+    [...WORK.matchAll(/<li class="work-entry"/g)].length,
     3,
     'the index does not list every page in content/projects/',
   );
@@ -674,20 +678,29 @@ test('the Work index is section 7s listing: one h1, then every page in the order
     'the index re-sorted the work, so its order is not the one the build read',
   );
   for (const slug of ['houndmind', 'roam', 'skyhook']) {
-    assert.ok(WORK.includes(`href="/work/${slug}/"`), `the index prints no card linking /work/${slug}/`);
+    assert.ok(WORK.includes(`href="/work/${slug}/"`), `the index prints no row linking /work/${slug}/`);
+    assert.ok(WORK.includes(`data-preview="${slug}"`), `the row for ${slug} does not swap the preview plate`);
+    assert.ok(WORK.includes(`data-preview-item="${slug}"`), `the preview plate has no item for ${slug}`);
   }
-  assert.ok(
-    WORK.indexOf('<h1>') < WORK.indexOf('<h2>') && !WORK.includes('<h3>'),
-    'a catalogue heading sits two levels under the h1, so the outline skips a level',
-  );
-  assert.ok(
-    !/<form|<input|<select|<button/i.test(WORK),
-    'the index prints a control, and the filters are 03-discovery/02s to write',
-  );
-  assert.ok(
-    WORK.includes('<script type="module" src="/site.js"></script>'),
-    'the Work index does not load the shared shell script every page carries',
-  );
+  for (const piece of [
+    '<span class="work-num" aria-hidden="true">01</span>',
+    '<span class="work-entry-name">HoundMind</span>',
+    'class="status-stamp"',
+    '<span class="work-entry-version">1.0.0</span>',
+  ]) {
+    assert.ok(WORK.includes(piece), `a ledger row is missing ${piece}`);
+  }
+  assert.equal([...WORK.matchAll(/class="status-stamp"/g)].length, 3, 'not every row carries a status stamp');
+  assert.ok(WORK.includes('data-accent="ochre"'), 'a row lost its fixed accent ink');
+  assert.equal([...WORK.matchAll(/role="group" aria-label="Filter projects"/g)].length, 1, 'the filter chips are not one named group');
+  assert.equal([...WORK.matchAll(/class="filter-chip"/g)].length, 5, 'the index does not print the five filter chips');
+  for (const label of ['All', 'Released', 'In development', 'Application', 'CLI']) {
+    assert.ok(WORK.includes(`>${label}</button>`), `the index prints no ${label} filter chip`);
+  }
+  assert.match(WORK, /<button type="button" class="filter-chip" data-work-filter="all" aria-pressed="true">All<\/button>/);
+  assert.match(WORK, /projects: <span data-work-count>3<\/span> of <span data-work-total>3<\/span>/);
+  assert.ok(WORK.includes('data-work-controls'), 'the chips carry no ready hook');
+  assert.ok(WORK.includes('<script type="module" src="/site.js"></script>'), 'the Work index does not load the shared shell script every page carries');
   assert.ok(WORK.includes('<title>Work - seven-lynx</title>'), 'the index title does not name the page and the site');
   assert.ok(
     WORK.includes('<meta name="description" content="Software and articles, presented equally well.">'),
