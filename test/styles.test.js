@@ -524,6 +524,23 @@ test('the Night Shift bench is a scoped mobile-first grid with three columns at 
   assert.ok(!SHEET.includes('.hero'), 'the retired hero rules remain in the sheet');
 });
 
+test('the Night Shift home rows and readout cannot overlap or overflow at desktop', () => {
+  const row = ruleBody('.ns-row');
+  assert.match(row, /grid-template-columns:\s*2rem minmax\(0,\s*1fr\)/, 'the bench row still squeezes the name beside the state column');
+  assert.doesNotMatch(row, /minmax\(0, 1fr\) auto/, 'the bench row leaves the state in a third auto column that can overlap the name');
+  const name = ruleBody('.ns-name');
+  assert.match(name, /grid-column:\s*2/, 'the project name is not in the flexible second column');
+  assert.match(name, /overflow-wrap:\s*anywhere/, 'a long project name can still spill into the state text');
+  assert.match(ruleBody('.ns-state'), /grid-column:\s*2/, 'the state text is not below the name');
+  assert.match(ruleBody('.ns-version'), /grid-column:\s*2/, 'the version is not below the name');
+  const title = ruleBody('.ns-readout-title');
+  assert.match(title, /font-size:\s*clamp\(2rem,\s*3vw,\s*3rem\)/, 'the readout title is still too wide for its column');
+  assert.match(title, /overflow-wrap:\s*anywhere/, 'a long readout title can still clip at the right edge');
+  assert.match(ruleBody('.ns-readout-list dd'), /overflow-wrap:\s*anywhere/, 'readout values can still spill out of the right column');
+  const desktop = SHEET.slice(SHEET.indexOf('@media (min-width: 60rem)'));
+  assert.match(desktop, /\.ns-bench\s*\{[^}]*minmax\(14rem, 18rem\)/, 'the desktop readout column is too narrow for its content');
+});
+
 test('the one-shot reveal and hover transforms stay inside the motion budget', () => {
   const guard = motionBlocks().find(({ query }) => /no-preference/.test(query));
   assert.notEqual(guard, undefined, 'src/styles.css has no motion guard to read the budget from');
@@ -701,6 +718,14 @@ test('the Work floor is a scoped dark hall with numbered bays, chips, lift and d
     /\.ns-bay \.status-stamp\[data-status="in-development"\]\s*\{[^}]*var\(--ns-amber\)/,
     'the in-development stamp does not take amber on stage',
   );
+});
+
+test('the Work floor count line stays one left-aligned line instead of four spaced flex items', () => {
+  const eyebrow = SHEET.indexOf('.ns-eyebrow {');
+  const count = SHEET.indexOf('.ns-count {');
+  assert.ok(eyebrow !== -1, 'src/styles.css has no .ns-eyebrow rule to read');
+  assert.ok(count > eyebrow, 'the .ns-count rule must follow .ns-eyebrow so it wins on equal specificity');
+  assert.match(ruleBody('.ns-count'), /display:\s*block/, 'the count line is still flex and spreads projects, count, of and total across the floor');
 });
 
 test('the Work floor lift lives inside the motion guard and the breakpoints lay out the bays', () => {

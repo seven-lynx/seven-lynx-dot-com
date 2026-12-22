@@ -1700,7 +1700,7 @@ export function renderWorkPage({ site, projects = [], base = ROOT, origin = '' }
     '<div class="work-controls ns-chips" role="group" aria-label="Filter projects" data-work-controls>',
     chips,
     '</div>',
-    `<p class="ns-eyebrow" aria-live="polite">projects: <span data-work-count>${projects.length}</span> of <span data-work-total>${projects.length}</span></p>`,
+    `<p class="ns-eyebrow ns-count" aria-live="polite">projects: <span data-work-count>${projects.length}</span> of <span data-work-total>${projects.length}</span></p>`,
     '</header>',
     `<ol class="ns-list ns-bays" data-work-index>${bays}</ol>`,
     '</div>',

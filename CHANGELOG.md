@@ -76,6 +76,8 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Fixed
 
+- keep the Work floor project count on one left-aligned line at desktop and phone widths: the live count paragraph carries `.ns-count` (`display: block`) so `projects: 8 of 8` no longer spreads across four spaced flex items, with the pages markup assertion and a styles test holding the rule after `.ns-eyebrow`; headless Chrome check of `dist/work/` at 1440x900 and 390x844 reads zero horizontal overflow, zero overlaps and zero clipped text.
+- keep the Night Shift home index and specimen readout inside the viewport: the bench row stacks state and version under each project name, the readout title scales to its column with wrapping, the desktop readout column widens to 18rem, and a new styles test holds the layout against the old overlap.
 - keep the Articles index under the 500 KB page budget with 26 articles: `src/search.js` `entry` now stores `text` as lowercase unique tokens joined by one space (`searchText`), the token set `src/query.js` matches, cutting `dist/search-index.json` from 515,598 bytes of verbatim prose to 167,145 bytes and the Articles index's page assets from 602,436 bytes to 253,983; `plainText` still returns the body's prose for tests, `docs/user-guide.md` and `README.md` state the token shape, `test/search.test.js` proves repeated words, case and punctuation collapse to one token, and `npm test` reads 294 passing.
 
 ## [0.1.0] - 2026-12-20
