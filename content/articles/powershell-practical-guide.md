@@ -11,9 +11,9 @@ table_of_contents: "true"
 
 ## Overview
 
-PowerShell is "a cross-platform task automation solution" made of three pieces: a command-line shell; a scripting language; a configuration management framework (S1). It runs on Windows and on Linux and macOS. What separates it from the text shells most people learn first is the data model. "Unlike most shells that only accept and return text, PowerShell accepts and returns .NET objects" (S1). A .NET object is a structured value with named properties and methods, produced by the .NET runtime that PowerShell is built on.
+PowerShell is "a cross-platform task automation solution" and it is three things wearing one trench coat: a command-line shell; a scripting language; a configuration management framework (S1). It runs on Windows and on Linux and macOS. What separates it from the text shells most people learn first is the data model. "Unlike most shells that only accept and return text, PowerShell accepts and returns .NET objects" (S1). A .NET object is a structured value with named properties and methods, produced by the .NET runtime that PowerShell is built on.
 
-That one difference changes how you write automation. You do not cut fields out of a line of text with a regex and hope a filename never contains a space. You ask for the property you want and pipe the object to the next command.
+That one difference changes how you write automation. You do not cut fields out of a line of text with a regex and hope a filename never contains a space. You ask for the property you want and pipe the object to the next command. I have parsed enough column-aligned output to know that hope is not a data type.
 
 "All inputs and outputs are .NET objects. No need to parse text output to extract information from output" (S1). Built-in support exists for CSV and JSON and XML through `ConvertFrom-Csv`, `ConvertFrom-Json` and `ConvertTo-Xml` (S1), so the object survives the trip to and from files.
 
@@ -21,7 +21,7 @@ To follow along you need a Windows machine with PowerShell 5.1, which is what th
 
 You do not need a background in .NET to use the pipeline. The word object sounds abstract until a command prints properties by name; the examples below use objects you already recognize, such as the operating system and a list of numbers.
 
-On this writing machine, Windows 11 Pro reports OS version 10.0.26300 and `PSVersion 5.1.26100.10248` with `PSEdition Desktop` (S11). `pwsh` is not installed, and the CurrentUser execution policy is `RemoteSigned` (S11). Those details matter because Windows ships one PowerShell and expects you to install the other. By the end of this article you should be able to read and write a small script, pipe objects through it, schedule it, and check it with a static analyzer and a test file.
+On this writing machine, Windows 11 Pro reports OS version 10.0.26300 and `PSVersion 5.1.26100.10248` with `PSEdition Desktop` (S11). `pwsh` is not installed, and the CurrentUser execution policy is `RemoteSigned` (S11). Those details matter because Windows ships one PowerShell and expects you to install the other, which is like a restaurant handing you a fork and pointing at the hardware store. By the end of this article you should be able to read and write a small script, pipe objects through it, schedule it, and check it with a static analyzer and a test file.
 
 PowerShell runs commands interactively and runs saved scripts the same way. A script is a text file of commands; when a pipeline is worth typing a second time, saving it as a `.ps1` file and giving it parameters is the next step. The rest of this guide follows that path from a one-line pipeline to a tested script.
 
@@ -35,7 +35,7 @@ Run `$PSVersionTable` first when a script behaves differently on two machines. T
 
 Both lines share the same cmdlet names and object model, but they have separate version numbers. A script that relies on 7-only behavior will fail on 5.1; this machine had no `pwsh` binary, so those checks were not run locally [?].
 
-Version labels move quickly and the Microsoft lifecycle page lags the release feed. The Support Lifecycle page updated 2026-09-09 lists PowerShell 7.5.11 as current Stable, PowerShell 7.6.6 as current LTS, PowerShell 7.4.20 as previous LTS supported until 10-Nov-2026, and 7.7-preview.3 as preview (S2).
+Version labels move like a raccoon that found the espresso machine, and the Microsoft lifecycle page is still reading the menu. The Support Lifecycle page updated 2026-09-09 lists PowerShell 7.5.11 as current Stable, PowerShell 7.6.6 as current LTS, PowerShell 7.4.20 as previous LTS supported until 10-Nov-2026, and 7.7-preview.3 as preview (S2).
 
 The GitHub releases feed accessed 2026-12-22 lists v7.7.1 and v7.6.11, both published 2026-12-08, plus v7.7.0 published 2026-11-10 (S3). I read the mismatch as the docs page trailing the release feed, so treat 7.6 as the LTS line and 7.7 as the newest stable line, then check the lifecycle page before you pin a patch version [?]. When a script pins a version, record the date you checked both pages.
 
@@ -54,7 +54,7 @@ ExecPolicy=RemoteSigned
 
 The captured output collects the version and edition, the OS name and the execution policy in five lines (S11).
 
-Execution policy is a safety setting with a misleading name. Microsoft's doc says the execution policy "isn't a security boundary" and calls it "defense in depth" (S4). It also notes that a user can bypass a policy by typing the script contents at the command line when they cannot run a script (S4).
+Execution policy is the most confidently misunderstood safety setting in Windows. Microsoft's doc says the execution policy "isn't a security boundary" and calls it "defense in depth" (S4). It also notes that a user can bypass a policy by typing the script contents at the command line when they cannot run a script (S4). Picture a bike helmet bolted to a lamppost: it is there to make a point about care, and it will not stop a truck.
 
 Scopes are local computer, current user, and a particular session; the session policy lives only in memory (S4). Values include `AllSigned`, `Bypass` and `RemoteSigned`. Enforcement happens only on Windows; on other systems the policy is `Unrestricted` and cannot be changed, and behavior matches `Bypass` because Windows Security Zones do not exist there (S4).
 
@@ -74,9 +74,11 @@ The Linux and macOS story is different. There the policy defaults to `Unrestrict
 
 ## Objects and the pipeline
 
-A cmdlet is one named command, written verb-noun, such as `Get-CimInstance`. It produces objects, and the pipeline passes those objects to the next command instead of converting them to text. The canonical example on Windows starts with `Get-CimInstance Win32_OperatingSystem`. The docs say `Get-CimInstance` "gets the CIM instances of a class from a CIM server"; it is available only on Windows and uses local WMI when no `ComputerName` or `CimSession` is given (S7).
+A cmdlet is one named command, written verb-noun, such as `Get-CimInstance`. Think of it as a sentence with a verb so the shell knows what you want done and a noun so it knows what to do it to. It produces objects, and the pipeline passes those objects to the next command instead of converting them to text.
 
-CIM is the query interface; WMI answers it locally. `Get-CimInstance` comes from the `CimCmdlets` module, version 1.0.0.0 on this machine (S11). Running `Get-Command Get-CimInstance | Select-Object Name,Version,Source` printed a name of `Get-CimInstance`, a version of `1.0.0.0` and a source of `CimCmdlets` (S11). That check saves debugging the wrong module.
+The canonical example on Windows starts with `Get-CimInstance Win32_OperatingSystem`. The docs say `Get-CimInstance` "gets the CIM instances of a class from a CIM server"; it is available only on Windows and uses local WMI when no `ComputerName` or `CimSession` is given (S7).
+
+CIM is the query interface; WMI answers it locally, which is two acronyms for one chore and very much the Windows way of saying good morning. `Get-CimInstance` comes from the `CimCmdlets` module, version 1.0.0.0 on this machine, and that is the module that answers the call (S11). Running `Get-Command Get-CimInstance | Select-Object Name,Version,Source` printed a name of `Get-CimInstance`, a version of `1.0.0.0` and a source of `CimCmdlets` (S11). That check saves you from debugging the wrong module, which is a hobby nobody needs.
 
 ```text
 Name    : Get-CimInstance
@@ -90,7 +92,7 @@ Get-CimInstance Win32_OperatingSystem | Select-Object Caption,Version,OSArchitec
 
 That command printed `Caption : Microsoft Windows 11 Pro`, `Version : 10.0.26300` and `OSArchitecture : 64-bit` on this machine (S11). The command names describe the work: `Get-CimInstance` returns the object, `Select-Object` picks properties, and `Format-List` prints each property on its own line for a human. Swap `Format-List` for `Format-Table` when you want columns. Pipe the object to `Get-Member` when you do not know which properties exist; it shows the type and members instead of guessing.
 
-`Get-Member` is the inspection half of the pipeline. Send any object to it and it prints the type with its properties and methods, so you can learn the field names before you put them in `Select-Object`.
+`Get-Member` is the inspection half of the pipeline. Send any object to it and it prints the type with its properties and methods, so you can learn the field names before you put them in `Select-Object`. It is the difference between reading the label on a jar and licking the jar to find out what is inside.
 
 Print the same object for a machine. `ConvertTo-Json` turns the object into JSON, the text format that most automation tools accept. On this machine, a five-item list of objects produced `[{"N":1,"Square":1},{"N":2,"Square":4},{"N":3,"Square":9},{"N":4,"Square":16},{"N":5,"Square":25}]` with `-Compress` (S11). The command built each item with `ForEach-Object` and `[pscustomobject]`.
 
@@ -109,7 +111,7 @@ Common parameters are a small contract: a command that accepts `-ErrorAction` ha
 
 ## Write a reusable function
 
-A function turns a pipeline into a named command you can call again. Microsoft's PowerShell 101 guidance says to use "a Pascal case name with an approved verb and a singular noun" and to run `Get-Verb` for the approved list (S8). It also says to avoid "aliases and positional parameters" in reused code, format for readability and not hardcode values (S8). That is a compact style guide: `Get-Square` is better than `gs` or `squares`.
+A function turns a pipeline into a named command you can call again. Microsoft's PowerShell 101 guidance says to use "a Pascal case name with an approved verb and a singular noun" and to run `Get-Verb` for the approved list (S8). It also says to avoid "aliases and positional parameters" in reused code, format for readability and not hardcode values (S8). That is a compact style guide: `Get-Square` beats `gs` or `squares`. Every variable called squares you have ever pasted into a terminal should be embarrassed.
 
 Functions can be added to a script module placed in a `$env:PSModulePath` location and then called without locating the saved file (S8). A script module is one or more `.psm1` files that export functions; the module path is the list of directories PowerShell searches. `PowerShellGet` ships with PowerShell 5.0 and higher (S8), so you can install modules without a separate download. For a single-machine script, a `.ps1` file works; move the function into a module once other scripts need it.
 
@@ -153,7 +155,7 @@ Exports stay objects all the way down.
 
 The scheduled task stores the definition; the XML export is the copy you can diff between machines.
 
-Scheduled tasks are where an object pipeline turns into something Windows runs without you. `Register-ScheduledTask` "Registers a scheduled task definition on a local computer" (S6). Its parameter sets accept `-Action`; `-Trigger`; `-Principal`; `-User`; `-Password`; `-TaskName`; `-TaskPath`; `-Description`; `-Settings`; `-RunLevel`; `-Force` (S6). The cmdlet comes from the `ScheduledTasks` module that ships with Windows. On this machine, `New-ScheduledTask`, `Get-ScheduledTask`, `Enable-ScheduledTask`, `Disable-ScheduledTask` and `Export-ScheduledTask` are available (S11).
+Scheduled tasks are where an object pipeline turns into something Windows runs without you, like a Roomba that only knows one route. `Register-ScheduledTask` "Registers a scheduled task definition on a local computer" (S6). Its parameter sets accept `-Action`; `-Trigger`; `-Principal`; `-User`; `-Password`; `-TaskName`; `-TaskPath`; `-Description`; `-Settings`; `-RunLevel`; `-Force` (S6). The cmdlet comes from the `ScheduledTasks` module that ships with Windows. On this machine, `New-ScheduledTask`, `Get-ScheduledTask`, `Enable-ScheduledTask`, `Disable-ScheduledTask` and `Export-ScheduledTask` are available (S11).
 
 A task definition has three parts: an action, a trigger and a principal. The cmdlet can also take a name and a description, plus settings and a run level. The local module check means you can create a task, inspect it, toggle it and export it without opening the graphical Task Scheduler (S11). The `-Force` parameter is listed for re-registering a task with the same name; check its help before you rely on it [?].
 
@@ -171,7 +173,7 @@ A single-line `Register-ScheduledTask` call hides which object each parameter be
 
 ## Check the script before it runs
 
-Static analysis checks source without running it. "PSScriptAnalyzer is a static code checker for PowerShell modules and scripts. PSScriptAnalyzer checks the quality of PowerShell code by running a set of rules" (S5). Those rules are PowerShell best practices (S5).
+Static analysis checks source without running it, which is the only kind of coworker who will read your code before it sets anything on fire. "PSScriptAnalyzer is a static code checker for PowerShell modules and scripts. PSScriptAnalyzer checks the quality of PowerShell code by running a set of rules" (S5). Those rules are PowerShell best practices (S5).
 
 Built-in rules flag uninitialized variables, use of the `PSCredential` type and use of `Invoke-Expression`, among others; you can include or exclude rules, and the tool can fix formatting (S5). It requires Windows PowerShell 5.1 or greater, or PowerShell 7.2.11 or greater on Windows as well as macOS and Linux (S5). Run the analyzer before the tests.
 

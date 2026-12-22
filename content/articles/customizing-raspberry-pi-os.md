@@ -17,7 +17,7 @@ The last layer is the image itself: editing boot files on the FAT partition or b
 
 Think of the layers as a ladder you climb down only when needed. If a setting can be chosen in Imager, choosing it there saves a reboot and a keyboard. If it must change after the card has been in use, `raspi-config` and Control Centre are the right tools.
 
-A boot-file edit is for flags those tools do not expose. `pi-gen` is for repeatability across many cards. Write down the layer where each change lives, because a change made in the wrong layer is the one that disappears at the next rebuild.
+A boot-file edit is for flags those tools do not expose. `pi-gen` is for repeatability across many cards. Write down the layer where each change lives, because a change made in the wrong layer is the one that disappears at the next rebuild. A setting that lives only in your memory is not a setting; it is a rumor with good intentions.
 
 The current release matters here. Raspberry Pi OS is based on Debian Linux and supports over 69,000 Debian packages, according to the official introduction. It follows a staggered Debian release cycle of roughly two years, and the latest version is based on Debian Trixie. Bookworm was the previous release. Three editions ship for the desktop and Lite lines: the standard desktop image, the Full image that adds browsers and extra applications, and Lite with a command line only.
 
@@ -29,13 +29,13 @@ This article uses the official documentation at master commit 691dd272, dated 20
 
 Raspberry Pi Imager writes the operating system to the card. Once you choose the storage device, a Customisation tab appears if the selected OS supports it. The tab covers the settings that are annoying to type on a fresh system: hostname and locale, the user account, Wi-Fi credentials, SSH access, secure boot signing, and Raspberry Pi Connect. The locale part is the capital city or region, which sets the default locale and keyboard layout.
 
-Preconfiguration only works when the image you pick supports it. The tab shows up after the storage selection, so a card written with an older or special-purpose image may have no customisation options at all. In that case, write the card, boot it, and use the first-boot wizard or `raspi-config` instead. Check for the tab before assuming your settings will be applied.
+Preconfiguration only works when the image you pick supports it. The tab shows up after the storage selection, so a card written with an older or special-purpose image may have no customisation options at all. In that case, write the card, boot it, and use the first-boot wizard or `raspi-config` instead. Check for the tab before assuming your settings will be applied. A missing tab is the Imager telling you, politely, that this image has other plans.
 
 The hostname has a small rule set. It may contain only letters and numbers, with hyphens allowed as separators. Raspberry Pi OS broadcasts that name with mDNS, which stands for multicast DNS, so another device on the same network can reach the Pi at `<hostname>.local` without knowing its address. That is useful on a headless Pi, where you have no monitor to read an address from.
 
 The username must be lowercase. It allows letters and numbers, plus the `_` and `-` symbols. That username becomes the account you use for `sudo` and remote login. The desktop image signs in automatically by default, so the password is mostly protecting the terminal and the network services rather than a lock screen.
 
-Imager remembers customization settings and offers them again next time. If you test several cards, that is convenient and slightly dangerous: a reused hostname on the same network can collide with the Pi already running. Clear the saved customisation from the app options when you move to a different project. Otherwise the last robot's setup follows you.
+Imager remembers customization settings and offers them again next time. If you test several cards, that is convenient and slightly dangerous: a reused hostname on the same network can collide with the Pi already running. Clear the saved customisation from the app options when you move to a different project. Otherwise the last robot's setup follows you. A Raspberry Pi named robot-3 that suddenly answers for robot-2 is how a quiet afternoon turns into a networking mystery.
 
 If you skip Imager customization, the first boot runs a configuration wizard. It asks for the country and language, then the time zone. It also asks for the Wi-Fi network and default browser, plus whether to install software updates. The wizard assumes a display. A headless setup bypasses it and boots to the network, which is why Imager preconfiguration exists.
 
@@ -49,7 +49,7 @@ Open the text tool with:
 sudo raspi-config
 ```
 
-`raspi-config` is a TUI, a text user interface drawn in the terminal. You move with the arrow keys and select with Enter or Return. Typing a letter jumps to the item that starts with that letter, and `<Finish>` exits. That keyboard model is old and reliable, and it works over SSH when the network is already up.
+`raspi-config` is a TUI, a text user interface drawn in the terminal. You move with the arrow keys and select with Enter or Return. Typing a letter jumps to the item that starts with that letter, and `<Finish>` exits. That keyboard model is old and reliable, and it works over SSH when the network is already up. It is the rare interface that has not been redesigned into a puzzle.
 
 On the Trixie desktop, the graphical settings live in an application called Control Centre. Open it from the Raspberry Pi icon in the top-left corner of the taskbar, then Preferences, then Control Centre. Bookworm's desktop used a different application called Raspberry Pi Configuration, so instructions written for Bookworm may name the wrong window. The renaming is one of the easier ways to tell which release you are reading about.
 
@@ -61,7 +61,7 @@ The desktop setting path is worth writing down because the old Bookworm path is 
 
 ## Edit config.txt and cmdline.txt at the boot partition
 
-A Raspberry Pi has no BIOS. The firmware reads a file called `config.txt` instead, and the GPU reads that file before the Arm CPU and Linux initialize. Raspberry Pi OS looks for `config.txt` on the boot partition, which lives at `/boot/firmware/` in the running system. That path is different from older tutorials that mention `/boot/config.txt`, so check the directory before editing.
+A Raspberry Pi has no BIOS. The firmware reads a file called `config.txt` instead, and the GPU reads that file before the Arm CPU and Linux initialize. Raspberry Pi OS looks for `config.txt` on the boot partition, which lives at `/boot/firmware/` in the running system. That path is different from older tutorials that mention `/boot/config.txt`, so check the directory before editing. Old tutorials are not wrong about everything; they are just wrong about where the file lives now and stubbornly confident about it.
 
 Changes to `config.txt` only take effect after a reboot. You can inspect some active settings with:
 
@@ -71,7 +71,7 @@ vcgencmd get_config str
 vcgencmd get_config <setting>
 ```
 
-The value is not always retrievable, which is one reason to keep the file readable. The format is a single `property=value` statement on each line, where the value is an integer or a string. A line beginning with `#` is a comment. There is a 98-character line length limit, so long comments wrap or get cut by the parser.
+The value is not always retrievable, which is one reason to keep the file readable. The format is a single `property=value` statement on each line, where the value is an integer or a string. A line beginning with `#` is a comment. There is a 98-character line length limit, so long comments wrap or get cut by the parser. The parser is not being cruel; it simply stops reading after 98 characters and gets on with booting.
 
 The official examples include:
 
@@ -84,9 +84,9 @@ dtoverlay=vc4-kms-v3d
 
 A device tree parameter or overlay is a way to tell the kernel about hardware that is attached or enabled, and these lines are the normal shape of that instruction. The `gpio` directive is another example. `gpio=12=op,dh` sets GPIO12 to output and drives it high at boot, while `gpio=0-27=a2` selects alternate function 2 on a range of pins for DPI24. GPIO means general-purpose input/output. These `gpio` settings apply in order and respect conditional filters, so a rule later in the file can override an earlier one.
 
-I would copy the original file before the first edit, so a bad line cannot take away the known-good version. Then change one property at a time and reboot. When the Pi fails to boot, the last line you added is the first suspect.
+I would copy the original file before the first edit, so a bad line cannot take away the known-good version. Then change one property at a time and reboot. When the Pi fails to boot, the last line you added is the first suspect. It is almost always the last line you added, which is why the copy is worth thirty seconds.
 
-The boot order also explains why a broken line is easy to recover from another computer. On a Pi that will not boot, mount the card on another machine and open `/boot/firmware/config.txt` in a plain text editor. Remove the last line you added and try again. That is faster than guessing at a kernel message, and it is why one change per reboot is the rule I follow.
+The boot order also explains why a broken line is easy to recover from another computer, provided you have another computer and a card reader handy. On a Pi that will not boot, mount the card on another machine and open `/boot/firmware/config.txt` in a plain text editor. Remove the last line you added and try again. That is faster than guessing at a kernel message, and it is why one change per reboot is the rule I follow.
 
 The kernel command line lives in `/boot/firmware/cmdline.txt`. Every parameter in that file must stay on one line. The docs warn that the kernel ignores anything after the first line, so wrapping the file in an editor breaks it silently. Standard entries include `console`, `root`, `rootfstype`, and `quiet`. Additional entries include `splash` and `plymouth.ignore-serial-consoles`, which relate to the graphical boot splash.
 
@@ -96,7 +96,7 @@ You can view the live kernel line with:
 cat /proc/cmdline
 ```
 
-The live line may differ from the file because the firmware edits it before launching the kernel. That is expected. Compare the file with `cat /proc/cmdline` when a parameter appears to be ignored, and remember that the file must remain a single line.
+The live line may differ from the file because the firmware edits it before launching the kernel. That is expected. Compare the file with `cat /proc/cmdline` when a parameter appears to be ignored, and remember that the file must remain a single line. An editor that soft-wraps the display is fine; an editor that inserts a newline is not.
 
 ## Turn interfaces on the command line
 
@@ -109,7 +109,9 @@ sudo reboot
 
 The file's presence tells the boot sequence to enable the server. That trick is useful when a card is in another machine or when you cannot reach the desktop. Delete the file or disable SSH through the normal configuration path when you want the service off again.
 
-For a headless Pi, enabling SSH in Imager before the first boot is usually the difference between a working setup and a card you have to pull and rewrite. The boot-partition `ssh` file is the recovery path when you forgot that step. It needs a working network first, so the Wi-Fi or Ethernet configuration has to be in place already. Change the default password before exposing the Pi to a shared network, even when the desktop auto-login makes the password feel optional.
+For a headless Pi, enabling SSH in Imager before the first boot is usually the difference between a working setup and a card you have to pull and rewrite. The boot-partition `ssh` file is the recovery path when you forgot that step. It needs a working network first, so the Wi-Fi or Ethernet configuration has to be in place already.
+
+Change the default password before exposing the Pi to a shared network, even when the desktop auto-login makes the password feel optional. A default password on a shared network is an invitation with a hostname.
 
 I2C, SPI, and UART are the common hardware communication buses. I2C is a two-wire bus for chips and sensors, SPI is a faster four-wire bus for displays and analog-to-digital converters, and UART is a serial port. The official interfaces page says enabling I2C turns on the interface and loads the I2C kernel module at boot. The same page covers SPI and one-wire. It also covers VNC and Raspberry Pi Connect, plus the serial port.
 
@@ -130,7 +132,7 @@ and then:
 sudo systemctl disable hciuart
 ```
 
-The parameter stops the kernel's Bluetooth support from loading, and disabling `hciuart` stops the user-space helper. A reboot makes the change clean.
+The parameter stops the kernel's Bluetooth support from loading, and disabling `hciuart` stops the user-space helper. A reboot makes the change clean. Two small changes for one silent radio is a fair trade.
 
 [?] The exact non-interactive commands for every interface were not quoted in the source pack. I have seen scripts that use `raspi-config nonint do_i2c 0` and similar subcommands, but verify the syntax against the `raspi-config` version on your card before putting it in an unattended setup. The interactive path through the menu is the documented one here.
 
@@ -138,7 +140,7 @@ The parameter stops the kernel's Bluetooth support from loading, and disabling `
 
 Trixie changed the desktop settings window. The controls now live in Control Centre, and the appearance options are grouped into tabs. Open Control Centre from the Raspberry Pi menu by choosing Preferences. The Defaults tab in that window holds the style choice.
 
-Trixie offers three desktop styles. Taskbar is the default. Taskbar/Dock combines the top bar with a dock, and Dock uses the dock arrangement. These are layout presets rather than themes, so pick the shape you want before you spend time matching colors.
+Trixie offers three desktop styles. Taskbar is the default. Taskbar/Dock combines the top bar with a dock, and Dock uses the dock arrangement. These are layout presets rather than themes, so pick the shape you want before you spend time matching colors. Choosing a theme before a layout is decorating a room before you know where the walls are.
 
 The Desktop tab controls the desktop itself. It includes Active Desktop, Layout, Picture, Colour, Text Colour, Desktop Folder, Show Home Folder, Show Wastebasket, and Show Mounted Disks. The Theme tab controls the Font, Highlight Colour, Highlight Text Colour, Mouse Cursor, and Light/Dark Theme. Change the theme before the wallpaper. The wallpaper is the least important setting and the easiest one to waste an afternoon on.
 
@@ -146,7 +148,7 @@ The Desktop tab is also where the desktop icons are tamed. Turning off Show Moun
 
 The Taskbar and Dock tabs share a similar set of controls. Size sets the bar's thickness, and Position chooses Top or Bottom. Colour and Text Colour set the palette, while Autohide hides the bar until you hover over it. Exclusive prevents maximized windows from covering the bar or dock, which is helpful when a window wants all your pixels. Autohide returns the space to the window without hiding the controls entirely.
 
-The Widgets tab adds widgets to the Taskbar or Dock. You can reorder them, remove them, and configure each widget that offers its own settings. Some widgets have no configuration options. Keep the widget set small on a Pi that also runs a camera or a robot service, because every visible widget is a small process or a small bit of rendering work.
+The Widgets tab adds widgets to the Taskbar or Dock. You can reorder them, remove them, and configure each widget that offers its own settings. Some widgets have no configuration options. Keep the widget set small on a Pi that also runs a camera or a robot service, because every visible widget is a small process or a small bit of rendering work. A desktop full of widgets on a robot Pi is a beautiful way to lose frames.
 
 The restyle is the easiest layer to change again. Nothing in the desktop style needs a custom image, and none of it should be baked into a `pi-gen` stage unless every card in the fleet must look identical. That is a rule worth applying to the whole article: change appearance on the device and keep image-level changes for things that must be true before first boot.
 
@@ -179,7 +181,7 @@ systemctl status robot-check.service
 
 [?] The exact `systemctl enable --now` and `status` syntax was not verified against a local man page while this was written. Check it on the card before scripting it. `WatchdogSec=` is worth knowing as well. systemd expects a service to send `WATCHDOG=1` regularly, and a missed interval fails the unit and sends SIGABRT. That is a useful safety net for a long-running robot check, though it is a restart mechanism rather than a safe stop.
 
-Keep the unit under `/etc/systemd/system/`, which is where local administrator units live. A project update can then replace the robot code without touching the boot service file. Reload systemd after editing the unit, and read `systemctl status` after starting it. If the service fails, the status output is the first place to look.
+Keep the unit under `/etc/systemd/system/`, which is where local administrator units live. A project update can then replace the robot code without touching the boot service file. Reload systemd after editing the unit, and read `systemctl status` after starting it. If the service fails, the status output is the first place to look. The status output is not decoration; it is the first witness statement, and it is usually more honest than your memory of what you typed.
 
 Updates go through APT, the Debian package manager. The official guidance is to run these regularly:
 
@@ -188,7 +190,7 @@ sudo apt update
 sudo apt full-upgrade
 ```
 
-This path updates software, the kernel, and stable firmware. Check free space first with `df -h`, and clean downloaded package files if the card is nearly full. The updater needs room before it can remove old packages.
+This path updates software, the kernel, and stable firmware. Check free space first with `df -h`, and clean downloaded package files if the card is nearly full. The updater needs room before it can remove old packages. A full card is a small drama that turns into a large one at the worst possible moment.
 
 `rpi-update` is a different tool. It installs experimental or pre-release kernel and firmware, and on the Pi 4 and Pi 5 it also updates the EEPROM, the small flash chip that stores the bootloader. The docs reserve it for developers and testers, or for a situation where a Raspberry Pi engineer asks for it. Keep it out of a normal customization script.
 
@@ -208,7 +210,7 @@ Setting `STAGE_LIST` replaces the numeric stage order with the list you give, fo
 
 The config file can also be passed on the command line, and `build-docker.sh` is the Docker path. Recent tags on 2026-12-22 confirm active builds for `raspios-trixie-arm64`, `raspios-trixie-armhf`, and `raspios-bookworm-armhf`. The latest daily Lite arm64 download directory on that day was `raspios_lite_arm64-2026-12-22`.
 
-Use `pi-gen` for a fleet or a classroom, where every card must ship with the same packages and a stage you can audit. Do not start there for one Pi. Build one card with Imager, configure it with `raspi-config` and Control Centre, and write down the changes that actually mattered. Only those notes belong in a custom stage.
+Use `pi-gen` for a fleet or a classroom, where every card must ship with the same packages and a stage you can audit. Do not start there for one Pi. Build one card with Imager, configure it with `raspi-config` and Control Centre, and write down the changes that actually mattered. Only those notes belong in a custom stage. Building an image pipeline before you have configured one card is like printing a thousand menus before you know what the kitchen can cook.
 
 ## Further reading
 
