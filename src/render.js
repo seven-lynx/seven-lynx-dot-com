@@ -611,6 +611,21 @@ function renderProjectHero(picture, { base = ROOT } = {}) {
 }
 
 /**
+ * The sticky contents rail a project page prints beside its body: one link per `##` section, built
+ * from the same heading ids `renderBody` added. A page with no `##` section prints nothing.
+ */
+function renderProjectContentsRail(sections = []) {
+  if (sections.length === 0) return '';
+  const items = sections.map(({ id, label }) => `<li><a href="#${escapeHtml(id)}">${label}</a></li>`);
+  return [
+    '<nav class="contents-rail" aria-label="Contents">',
+    '<p class="contents-rail-title">Contents</p>',
+    `<ol>${items.join('')}</ol>`,
+    '</nav>',
+  ].join('\n');
+}
+
+/**
  * The quick-facts strip: `version`, `stack` and `platforms` when the page carries them. A page with
  * none of the three prints nothing, so its current masthead and prose stand unchanged.
  */
@@ -1220,10 +1235,11 @@ export function renderProjectPage(project, { site, base = ROOT, projects = [], a
   const tags = list(project, 'tags', 'the page lists the tags it is found by');
   const siteTitle = word(site, 'title', 'no page title can carry the site name');
 
-  const { html: rendered } = renderBody(project, { base });
+  const { html: rendered, sections } = renderBody(project, { base });
   const pictures = imagesOf(project);
   const [heroPicture, ...galleryPictures] = pictures;
   const hero = heroPicture === undefined ? '' : renderProjectHero(heroPicture, { base });
+  const rail = renderProjectContentsRail(sections);
   const quickFacts = renderQuickFacts(project);
   const figures = galleryPictures.map((picture) => figureOf(picture, base)).join('\n');
   const actions = linkActions(project, base);
@@ -1240,7 +1256,11 @@ export function renderProjectPage(project, { site, base = ROOT, projects = [], a
   if (hero !== '') article.push(hero);
   if (quickFacts !== '') article.push(quickFacts);
   if (figures !== '') article.push('<div class="gallery">', figures, '</div>');
-  if (rendered !== '') article.push('<div class="body">', rendered, '</div>');
+  if (rail !== '') {
+    article.push('<div class="project-layout">', rail, '<div class="body">', rendered, '</div>', '</div>');
+  } else if (rendered !== '') {
+    article.push('<div class="body">', rendered, '</div>');
+  }
   article.push('</article>');
 
   const related = renderRelatedContent(project, { kind: 'work', projects, articles, base });

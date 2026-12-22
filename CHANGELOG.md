@@ -21,6 +21,7 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Added
 
+- print a sticky contents rail on project pages from the `##` heading ids, collapsing above the body below 64rem, and style `.contents-rail`, `.media-row`, `.figure-frame`, `.code-panel`, `.metric-strip` and `.recording-frame`.
 - render `images.1` as the full-width 16:9 project hero and a quick-facts strip from `version`, `stack` and `platforms` in `renderProjectPage`, with `.project-hero` and `.quick-facts` styles; a project with no image or new fields renders unchanged.
 
 ### Docs

@@ -229,12 +229,12 @@ test('url() joins the base and the path, and leaves a link that is not this site
 test('every link on the page is built under the base, and there are no others', () => {
   assert.deepEqual(
     links(SERVED),
-    [`${BASE}styles.css`, '#main', `${BASE}`, `${BASE}work/`, `${BASE}articles/`, `${BASE}about/`, `${BASE}contact/`],
+    [`${BASE}styles.css`, '#main', `${BASE}`, `${BASE}work/`, `${BASE}articles/`, `${BASE}about/`, `${BASE}contact/`, '#overview'],
     'a link on the page is not built under the base, so it is a path that breaks on the first deploy',
   );
   assert.deepEqual(
     links(PAGE),
-    ['/styles.css', '#main', '/', '/work/', '/articles/', '/about/', '/contact/'],
+    ['/styles.css', '#main', '/', '/work/', '/articles/', '/about/', '/contact/', '#overview'],
     'at the root the sheet, the skip link and the same five links are written from `/`, and nothing else is printed',
   );
 });

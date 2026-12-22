@@ -16,7 +16,7 @@ const SITE = {
   ),
 };
 
-function projectPage(slug, fields = {}) {
+function projectPage(slug, fields = {}, body = `## Overview\n\nWhat ${slug} is.\n`) {
   const file = `content/projects/${slug}.md`;
   const lines = [
     '---',
@@ -30,10 +30,7 @@ function projectPage(slug, fields = {}) {
     ...Object.entries(fields).map(([key, value]) => `${key}: ${value}`),
     '---',
     '',
-    '## Overview',
-    '',
-    `What ${slug} is.`,
-    '',
+    body,
   ];
   return { file, ...parseFrontMatter(lines.join('\n'), { file }) };
 }
@@ -94,5 +91,32 @@ test('the hero src is built by url() under the base the site is served from', ()
   assert.ok(
     html.includes(`src="${base}images/dossier/hero.webp"`),
     'the hero src is not built by url(), so it breaks on the first deploy',
+  );
+});
+
+test('the contents rail links every h2 id the body derived', () => {
+  const page = projectPage(
+    'railed',
+    {},
+    '## Overview\n\nWhat it is.\n\n## Walkthrough\n\nHow it runs.\n',
+  );
+  const html = renderProjectPage(page, { site: SITE });
+  assert.ok(
+    html.includes('<nav class="contents-rail" aria-label="Contents">'),
+    'the project page prints no contents rail',
+  );
+  for (const id of ['overview', 'walkthrough']) {
+    assert.ok(
+      html.includes(`<h2 id="${id}">`),
+      `the body does not print the heading id \`${id}\``,
+    );
+    assert.ok(
+      html.includes(`<li><a href="#${id}">`),
+      `the contents rail links no heading with id \`${id}\``,
+    );
+  }
+  assert.ok(
+    !renderProjectPage(projectPage('empty', {}, ''), { site: SITE }).includes('contents-rail'),
+    'a project page with no h2 section printed an empty contents rail',
   );
 });

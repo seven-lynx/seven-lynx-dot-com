@@ -168,6 +168,7 @@ test('the page prints the shell, and every link in it is built under the base', 
       `${base}about/`,
       `${base}contact/`,
       'https://github.com/seven-lynx/calotype',
+      '#overview',
     ],
     'a link on the page is not the one url() builds under the base, so it is a path that breaks on the first deploy - the first is the stylesheet, the next is the skip link and the fragments on it, and the last is the page\'s own `links.repository`, which url() leaves alone because it is not this site\'s',
   );
