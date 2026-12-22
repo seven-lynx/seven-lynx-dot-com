@@ -4,6 +4,7 @@ slug: "calotype"
 summary: "Batch render local image models from prompt templates, one edition at a time, reproducible from the log."
 status: "in-development"
 type: "cli"
+accent: "pine"
 featured: "false"
 tags: [cli, image-generation, prompt-templates, local-first]
 links.repository: "https://github.com/seven-lynx/calotype"

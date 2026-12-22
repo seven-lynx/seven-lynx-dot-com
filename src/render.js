@@ -359,6 +359,23 @@ export function renderStatusBadge(status) {
   return `<span class="status" data-status="${escapeHtml(status)}">${escapeHtml(status)}</span>`;
 }
 
+/** The eight fixed accent inks a project may name in front matter. */
+export const PROJECT_ACCENTS = ['vermilion', 'pine', 'cobalt', 'plum', 'ochre', 'teal', 'moss', 'brick'];
+
+/** The accent ink a project carries, or empty when the page names none the palette knows. */
+export function projectAccent(project) {
+  const accent = project?.fields?.get('accent');
+  return typeof accent === 'string' && PROJECT_ACCENTS.includes(accent) ? accent : '';
+}
+
+/**
+ * One status word as a printed stamp: a shape and the word beside it, never colour alone. The same
+ * word and `data-status` hook the badge prints, so a stamp cannot disagree with the page it names.
+ */
+export function renderStatusStamp(status) {
+  return `<span class="status-stamp" data-status="${escapeHtml(status)}"><span class="status-mark" aria-hidden="true"></span><span class="status" data-status="${escapeHtml(status)}">${escapeHtml(status)}</span></span>`;
+}
+
 /** The tags as one list, in the order the file wrote them, because that order is a choice a person made. */
 export function renderTagList(tags) {
   return `<ul class="tags">${tags.map((tag) => `<li>${escapeHtml(tag)}</li>`).join('')}</ul>`;
@@ -555,6 +572,7 @@ export function renderProjectCard(project, { base = ROOT, heading = 3 } = {}) {
   const summary = word(project, 'summary', 'the card states no description');
   const status = word(project, 'status', 'a card and its page print that word');
   const type = word(project, 'type', 'the preview slot is dressed by it');
+  const accent = projectAccent(project);
   const tags = list(project, 'tags', 'the card lists the tags the work is found by');
   const [picture] = imagesOf(project);
   const preview =
@@ -562,11 +580,11 @@ export function renderProjectCard(project, { base = ROOT, heading = 3 } = {}) {
       ? `<div class="card-preview" data-type="${escapeHtml(type)}" aria-hidden="true"></div>`
       : `<div class="card-preview" data-type="${escapeHtml(type)}" aria-hidden="true"><img src="${escapeHtml(url(picture.path, base))}" alt="" width="1200" height="675" loading="lazy" decoding="async"></div>`;
   return [
-    '<article class="project-card">',
+    `<article class="project-card"${accent === '' ? '' : ` data-accent="${escapeHtml(accent)}"`}>`,
     preview,
     `<h${heading}><a href="${escapeHtml(url(`/work/${slug}/`, base))}">${escapeHtml(title)}</a></h${heading}>`,
     `<p class="summary">${escapeHtml(summary)}</p>`,
-    `<p class="meta">${renderStatusBadge(status)} <span class="type">${escapeHtml(type)}</span></p>`,
+    `<p class="meta">${renderStatusStamp(status)} <span class="type">${escapeHtml(type)}</span></p>`,
     renderTagList(tags),
     '</article>',
   ].join('\n');
@@ -1232,6 +1250,7 @@ export function renderProjectPage(project, { site, base = ROOT, projects = [], a
   const summary = word(project, 'summary', 'the page states no description');
   const status = word(project, 'status', 'a card and its page print that word');
   const type = word(project, 'type', 'the Work index filters by it');
+  const accent = projectAccent(project);
   const tags = list(project, 'tags', 'the page lists the tags it is found by');
   const siteTitle = word(site, 'title', 'no page title can carry the site name');
 
@@ -1244,11 +1263,11 @@ export function renderProjectPage(project, { site, base = ROOT, projects = [], a
   const figures = galleryPictures.map((picture) => figureOf(picture, base)).join('\n');
   const actions = linkActions(project, base);
   const article = [
-    '<article class="project">',
+    `<article class="project"${accent === '' ? '' : ` data-accent="${escapeHtml(accent)}"`}>`,
     '<header>',
     `<h1>${escapeHtml(title)}</h1>`,
     `<p class="summary">${escapeHtml(summary)}</p>`,
-    `<p class="meta">${renderStatusBadge(status)} <span class="type">${escapeHtml(type)}</span></p>`,
+    `<p class="meta">${renderStatusStamp(status)} <span class="type">${escapeHtml(type)}</span></p>`,
     renderTagList(tags),
   ];
   if (actions.length > 0) article.push(`<p class="links">${actions.join('')}</p>`);
@@ -1405,7 +1424,7 @@ export function renderWorkPage({ site, projects = [], base = ROOT, origin = '' }
         '<div class="work-entry-head">',
         `<span class="work-num" aria-hidden="true">${number}</span>`,
         `<h2><a href="${escapeHtml(url(`/work/${slug}/`, base))}">${escapeHtml(title)}</a></h2>`,
-        `<p class="meta">${renderStatusBadge(status)} <span class="type">${escapeHtml(type)}</span></p>`,
+        `<p class="meta">${renderStatusStamp(status)} <span class="type">${escapeHtml(type)}</span></p>`,
         '</div>',
         `<p class="summary">${escapeHtml(summary)}</p>`,
         '<details class="disclosure">',

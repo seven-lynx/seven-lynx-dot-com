@@ -53,6 +53,7 @@ function tree() {
         ['summary', '"One sentence about calotype."'],
         ['status', '"in-development"'],
         ['type', '"cli"'],
+        ['accent', '"pine"'],
         ['featured', '"true"'],
         ['tags', '[cli, tooling]'],
         ['links.repository', '"https://github.com/seven-lynx/calotype"'],
@@ -356,6 +357,44 @@ test('every pair the sheet prints clears the ratio its size asks for', () => {
       `${what} measures ${measured.toFixed(2)}:1 and the least is ${least}:1, so a reader with ordinary sight has to work for it`,
     );
   }
+});
+
+const ACCENT_INKS = ['vermilion', 'pine', 'cobalt', 'plum', 'ochre', 'teal', 'moss', 'brick'];
+
+test('every project accent ink clears 4.5:1 on paper and surface', () => {
+  const colours = tokens();
+  for (const ink of ACCENT_INKS) {
+    const token = `--color-accent-${ink}`;
+    assert.ok(colours[token] !== undefined, `src/styles.css declares no \`${token}\``);
+    for (const under of ['--color-background', '--color-surface']) {
+      const measured = contrast(colours[token], colours[under]);
+      assert.ok(measured >= 4.5, `${ink} on ${under} measures ${measured.toFixed(2)}:1, and text needs 4.5:1`);
+    }
+  }
+});
+
+test('the status stamp shapes clear 3:1 on paper and surface', () => {
+  const colours = tokens();
+  for (const token of ['--color-success', '--color-warning']) {
+    for (const under of ['--color-background', '--color-surface']) {
+      const measured = contrast(colours[token], colours[under]);
+      assert.ok(measured >= 3, `${token} on ${under} measures ${measured.toFixed(2)}:1, and a shape needs 3:1`);
+    }
+  }
+});
+
+test('every project page and Work row carries a status stamp of shape and word', (t) => {
+  const found = built(t);
+  const work = found.find((entry) => entry.path === 'work/index.html')?.html ?? '';
+  const project = found.find((entry) => entry.path === 'work/calotype/index.html')?.html ?? '';
+  for (const [name, html] of [['Work index', work], ['project page', project]]) {
+    assert.ok(html.includes('class="status-stamp"'), `${name} prints no status stamp`);
+    assert.ok(html.includes('class="status-mark" aria-hidden="true"'), `${name} prints no stamp shape`);
+    assert.ok(html.includes('class="status" data-status="in-development">in-development</span>'), `${name} prints no status word beside the shape`);
+  }
+  assert.match(SHEET, /\.status-stamp\[data-status="released"\]\s+\.status-mark\s*\{[^}]*background-color/, 'the released seal is not a solid shape');
+  assert.match(SHEET, /\.status-stamp\[data-status="in-development"\]\s+\.status-mark\s*\{[^}]*border-style:\s*dashed/, 'the in-development ring is not dashed');
+  assert.ok(project.includes('data-accent="pine"'), 'the project page does not carry the accent ink from front matter');
 });
 
 test('the one boundary that carries a control is the token that clears the ratio', () => {

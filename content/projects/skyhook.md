@@ -4,6 +4,7 @@ slug: "skyhook"
 summary: "A self-hosted content seeder that discovers, enriches and curates URLs with no cloud required."
 status: "released"
 type: "application"
+accent: "plum"
 featured: "true"
 tags: [self-hosted, url-discovery, llm, database]
 links.repository: "https://github.com/seven-lynx/skyhook"
