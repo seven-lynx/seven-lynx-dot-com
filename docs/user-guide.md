@@ -140,7 +140,7 @@ dist/  (derived, gitignored)
   409600 bytes (400 KiB) (src/build.js IMAGE_POLICY/VIDEO_POLICY;
   src/render.js IMAGE_TYPES/VIDEO_TYPES).
 - Search index: `dist/search-index.json`, one
-  `{ kind, title, url, summary, tags, text }` entry per project and article,
+  `{ kind, title, url, summary, tags, text }` entry per article,
   generated from the pages already read (src/search.js).
 - State on disk: `content/` is authored; `dist/` is derived and gitignored;
   `.rundown/` is the local step record, also gitignored (.gitignore).
@@ -261,10 +261,11 @@ from src/query.js), `dist/search-index.json`
 also `dist/sitemap.xml`, `dist/feed.xml` (Atom 1.0, newest first), and
 `dist/robots.txt` (`User-agent: *`, `Allow: /`, `Sitemap: <abs>`).
 
-Search index entry shape (src/search.js entry): `kind` is `work` or `articles`;
-`url` is built by `url()` so a result and its card are one address; `text` is
-the body's words with markup gone, code blocks and raw HTML excluded
-(src/search.js plainText).
+Search index entry shape (src/search.js entry): `kind` is `articles`, because
+the Articles index is the one page that loads the script, so the work stays out
+of the index; `url` is built by `url()` so a result and its card are one
+address; `text` is the body's words with markup gone, code blocks and raw HTML
+excluded (src/search.js plainText).
 
 ## 8. Typical workflows and recipes
 
@@ -357,9 +358,10 @@ test suite (`node --test`) is the regression record for every message.
   and video set are closed (src/build.js:70-83); a series must be numbered 1..N
   with no gap or duplicate (src/render.js renderSeries); at least one project
   must carry `featured: "true"` (src/render.js renderHomePage).
-- Client search caveat: the one script (`src/query.js`) only hides cards that do
-  not match; a browser that never runs it keeps the whole list (src/query.js:1-12).
-  No ranking, no history, no server.
+- Client search caveat: the one script (`src/query.js`) hides cards that do not
+  match and orders the kept cards by field weight with a title boost; a browser
+  that never runs it keeps the whole list (src/query.js:1-12). No history, no
+  server.
 - `docs/plan.md` is out of scope for this guide and its contents are not
   verified here.
 - Version caveat: `0.1.0` is released in CHANGELOG but no git tag exists and

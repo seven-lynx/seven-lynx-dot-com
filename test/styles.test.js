@@ -471,6 +471,34 @@ test('the header is sticky with a translucent panel and a solid fallback', () =>
   assert.match(supports, /backdrop-filter:\s*blur\(/, 'the translucent header does not blur what is behind it');
 });
 
+test('the sticky header gives anchor jumps a scroll offset that clears its own height', () => {
+  const html = ruleBody('html');
+  assert.match(
+    html,
+    /scroll-padding-top:\s*var\(--scroll-offset\)/,
+    'the page declares no scroll-padding-top for the sticky header, so an anchor jump can land under it',
+  );
+  const root = rootBlock();
+  const rem = (name) => Number(new RegExp(`--${name}:\\s*([\\d.]+)rem`).exec(root)?.[1]);
+  assert.match(
+    root,
+    /--scroll-offset:\s*calc\(var\(--space-12\)\s*\+\s*var\(--space-2\)\)/,
+    'the narrow-width scroll offset is not the wrapped header height plus a gap',
+  );
+  const tablet = SHEET.slice(SHEET.indexOf('@media (min-width: 40rem)'));
+  assert.match(
+    tablet,
+    /--scroll-offset:\s*calc\(var\(--space-9\)\s*\+\s*var\(--space-4\)\)/,
+    'the tablet scroll offset is not the one-row header height plus a gap',
+  );
+  const offset = rem('space-9') + rem('space-4');
+  const header = 2 * rem('space-5') + rem('text-lg') * 1.1 + 0.0625;
+  assert.ok(
+    offset > header,
+    `the tablet scroll offset is ${offset}rem and the sticky header is about ${header.toFixed(2)}rem tall, so an anchor still lands under it`,
+  );
+});
+
 test('the active route is marked with a thin underline', () => {
   const rule = ruleBody('.primary-nav a[aria-current]');
   assert.match(rule, /text-decoration:\s*underline/, 'the active route has no underline');
@@ -523,6 +551,38 @@ test('the one-shot reveals and hover transforms stay inside the motion budget', 
   assert.ok(!/\binfinite\b/.test(body), 'an animation repeats forever, and the motion budget is one-shot');
   assert.match(body, /\.project-card:hover,\s*\.project-card:focus-within/, 'focus-within does not mirror hover on a project card');
   assert.match(body, /\.article-card:hover,\s*\.article-card:focus-within/, 'focus-within does not mirror hover on an article card');
+});
+
+test('reduced motion turns the decorative one-shots off and leaves every content state', () => {
+  const blocks = motionBlocks();
+  const reduce = blocks.find(({ query }) => /\breduce\b/.test(query));
+  assert.notEqual(reduce, undefined, 'src/styles.css has no `prefers-reduced-motion: reduce` block');
+  const stopped = code(reduce.body);
+  assert.match(
+    stopped,
+    /\.hero h1,\s*\.signal-link,\s*\.hero::before\s*\{[^}]*animation:\s*none/,
+    'reduced motion leaves the hero reveal, Signal Map draw or hero sweep running',
+  );
+  for (const selector of ['.hero h1', '.signal-link']) {
+    const rule = ruleBody(selector);
+    assert.ok(
+      !/opacity:\s*0\s*[;}]/.test(rule),
+      `${selector} is hidden at rest, so a reader who asked for less motion loses content`,
+    );
+  }
+  const guard = blocks.find(({ query }) => /no-preference/.test(query));
+  assert.notEqual(guard, undefined, 'src/styles.css has no `prefers-reduced-motion: no-preference` guard');
+  const moving = code(guard.body);
+  assert.match(
+    moving,
+    /\.signal-link\s*\{[^}]*animation:\s*signal-link-draw 900ms/,
+    'the 900ms Signal Map link draw left the no-preference guard',
+  );
+  assert.match(
+    moving,
+    /\.hero::before\s*\{[^}]*animation:\s*hero-sweep 2400ms[^;]*\b1\b/,
+    'the 2400ms hero sweep left the no-preference guard or stopped being one shot',
+  );
 });
 
 test('base state is visible, so a browser that never animates hides nothing', () => {
