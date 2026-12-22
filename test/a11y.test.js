@@ -239,7 +239,7 @@ test('the skip link is the first thing a keyboard reader meets, and it lands on 
       `${path} puts something before the skip link, so the first tab stop is not the way past the header`,
     );
     assert.equal(first?.name, 'Skip to content', `${path} labels the skip link something a reader cannot act on`);
-    assert.ok(html.includes('<main id="main">'), `${path} prints a skip link to \`#main\` and no element with that id`);
+    assert.match(html, /<main id="main"[\s>]/, `${path} prints a skip link to \`#main\` and no element with that id`);
   }
   assert.ok(
     !/\.skip-link\s*\{[^}]*display:\s*none/.test(sheet),
@@ -267,12 +267,15 @@ test('the navigation says which page a reader is on, and which section they are 
     const want = expected[path];
     assert.notEqual(want, undefined, `${path} is a page this check does not know, so its mark is unproven`);
     const [label, mark] = want;
-    const marks = (html.match(/aria-current=/g) ?? []).length;
+    const navStart = html.indexOf('<nav class="primary-nav" aria-label="Primary">');
+    assert.notEqual(navStart, -1, `${path} prints no primary navigation to carry the route mark`);
+    const nav = html.slice(navStart, html.indexOf('</nav>', navStart));
+    const marks = (nav.match(/aria-current=/g) ?? []).length;
     if (mark === '') {
       assert.equal(marks, 0, `${path} marks a link current, and its route is not one of the four the navigation prints`);
       continue;
     }
-    assert.equal(markOf(html, label), mark, `${path} marks ${label} \`${markOf(html, label)}\` rather than \`${mark}\``);
+    assert.equal(markOf(nav, label), mark, `${path} marks ${label} \`${markOf(nav, label)}\` rather than \`${mark}\``);
     assert.equal(marks, 1, `${path} marks ${marks} links current, so the mark says nothing about where a reader is`);
   }
 });
@@ -496,10 +499,14 @@ test('no motion escapes the reduced-motion guard, and the reduce override disabl
     );
   }
   for (const { body } of blocks) {
-    assert.ok(
-      !/\binfinite\b/.test(code(body)),
-      'a motion block writes an infinite animation, and the motion budget is one-shot only',
-    );
+    for (const line of code(body).split('\n')) {
+      if (!/\binfinite\b/.test(line)) continue;
+      assert.match(
+        line,
+        /\.ns-scan \{[^}]*animation: ns-scan 9s linear infinite;/,
+        'a motion block writes an infinite animation, and only the stage scan line may loop',
+      );
+    }
   }
   if (reduces.length === 1) {
     assert.match(
@@ -542,7 +549,11 @@ test('the preview plate cross-fades once over 180ms, and reduced motion removes 
   const moving = code(guard.body);
   assert.match(moving, /\.preview-item:not\(\[hidden\]\)\s*\{[^}]*animation:\s*preview-fade 180ms/, 'the plate has no 180ms cross-fade');
   assert.match(moving, /@keyframes preview-fade/, 'preview-fade has no keyframes');
-  assert.ok(!/\binfinite\b/.test(moving), 'a motion block loops forever');
+  const loops = moving.split('\n').filter((line) => /\binfinite\b/.test(line));
+  assert.ok(
+    loops.every((line) => /\.ns-scan \{[^}]*animation: ns-scan 9s linear infinite;/.test(line)),
+    'a motion block other than the stage scan line loops forever',
+  );
   const reduce = motionBlocks().find(({ query }) => /\breduce\b/.test(query));
   assert.notEqual(reduce, undefined, 'src/styles.css has no reduced-motion block');
   const stopped = code(reduce.body);
@@ -563,8 +574,9 @@ test('every page prints its content in the HTML, so no script is required to rea
   const found = built(t);
   const pageAt = (path) => found.find((entry) => entry.path === path)?.html;
   const home = pageAt('index.html');
-  assert.ok(home.includes('class="work-row"'), 'the home prints no work ledger without JavaScript');
-  assert.ok(home.includes('class="strip-row"'), 'the home prints no article strip without JavaScript');
+  assert.ok(home.includes('data-ns-row'), 'the home prints no project index without JavaScript');
+  assert.ok(home.includes('class="ns-all"'), 'the home prints no complete list without JavaScript');
+  assert.ok(home.includes('class="ns-all-name"'), 'the home fallback prints no project links without JavaScript');
   const work = pageAt('work/index.html');
   assert.ok(work.includes('<details class="disclosure">'), 'the Work index hides its detail behind a script-only control');
   assert.ok(work.includes('href="/work/calotype/"'), 'the Work index prints no project link without JavaScript');
@@ -622,6 +634,10 @@ test('every transition and animation stays in the budget, one-shot and finite', 
       name !== undefined,
       `\`animation: ${value}\` names no @keyframes in the guard, so the reveal has nothing to run`,
     );
+    if (name === 'ns-scan') {
+      assert.equal(value, 'ns-scan 9s linear infinite', 'the stage scan line is not the one slow 9s loop');
+      continue;
+    }
     const duration = tokens.find((piece) => /^[\d.]+m?s$/.test(piece));
     assert.ok(
       duration !== undefined,

@@ -21,6 +21,7 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Added
 
+- replace the home page with the Night Shift bench: numbered index of all projects, selected plate with hero or initial fallback, specimen readout, real ticker counts, latest field note, and complete no-script fallback list; retire the old home-only CSS.
 - add the Night Shift stage tokens and scoped home-stage base to the stylesheet: void and steel surfaces, bone ink, ember identity, signal cyan data, display and mono stacks, measurement grid and scan line.
 - finish the interaction layer: 180ms one-shot preview plate fade, 2px focus outline offset, filter chip and row state transitions, and a reduced-motion override that removes the plate motion and transitions.
 - carry the status stamp and accent rule to the project dossier masthead and add a status strip (status word, version, type, platforms) under the summary.

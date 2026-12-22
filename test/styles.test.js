@@ -510,21 +510,18 @@ test('the active route is marked with a thin underline', () => {
   assert.match(rule, /text-decoration-color:\s*var\(--color-accent\)/, 'the active-route underline is not in the accent');
 });
 
-test('the hero is a borderless two-column masthead at desktop', () => {
-  const hero = ruleBody('.hero');
-  assert.match(hero, /border:\s*0/, 'the hero is still a boxed card rather than a borderless masthead');
-  assert.ok(
-    !/background-color:\s*var\(--color-surface\)/.test(hero),
-    'the hero still carries the raised card surface section 9 moved away from',
-  );
+test('the Night Shift bench is a scoped mobile-first grid with three columns at desktop', () => {
+  const bench = ruleBody('.ns-bench');
+  assert.match(bench, /display:\s*grid/, 'the bench is not the scoped stage grid');
+  assert.match(ruleBody('.ns-home'), /background-color:\s*var\(--ns-void\)/, 'the stage does not paint the void');
   const desktop = SHEET.slice(SHEET.indexOf('@media (min-width: 60rem)'));
   assert.match(
     desktop,
-    /\.hero\s*\{[^}]*grid-template-columns:[^}]*\}/,
-    'the desktop masthead has no two-column grid',
+    /\.ns-bench\s*\{[^}]*grid-template-columns:\s*minmax\(13rem, 17rem\)[^}]*\}/,
+    'the desktop bench has no three-column grid',
   );
-  assert.match(desktop, /\.hero-counts\s*\{[^}]*grid-area:\s*counts/, 'the desktop masthead has no counts column');
   assert.match(desktop, /\.ledger-grid\s*\{[^}]*grid-template-columns:/, 'the work ledger has no desktop columns');
+  assert.ok(!SHEET.includes('.hero'), 'the retired hero rules remain in the sheet');
 });
 
 test('the one-shot reveal and hover transforms stay inside the motion budget', () => {
@@ -546,19 +543,20 @@ test('the one-shot reveal and hover transforms stay inside the motion budget', (
   }
   assert.match(
     body,
-    /\.hero h1,\s*\.article h1,\s*\.project h1,\s*\.about h1,\s*\.contact h1,\s*\.not-found h1\s*\{[^}]*animation:\s*page-title-reveal 240ms/,
+    /\.article h1,\s*\.project h1,\s*\.about h1,\s*\.contact h1,\s*\.not-found h1\s*\{[^}]*animation:\s*page-title-reveal 240ms/,
     'the page titles do not reveal over 240ms',
   );
   assert.match(body, /@keyframes page-title-reveal/, 'the page-title reveal declares no keyframes');
   assert.match(body, /animation-duration:\s*220ms/, 'the shared-shell view transition has no 220ms budget');
-  assert.match(body, /\.work-row,\s*\.strip-row\s*\{[^}]*transition:/, 'the work and strip rows carry no 180ms state transition');
-  assert.match(
-    body,
-    /\.work-row:hover \.work-arrow,\s*\.work-row:focus-visible \.work-arrow\s*\{[^}]*transform:\s*translateX\(4px\)/,
-    'the work-row arrow does not move 4px on hover and focus',
-  );
+  assert.match(body, /\.ns-row,\s*\.ns-open,\s*\.ns-all-name\s*\{[^}]*transition:/, 'the bench rows carry no 180ms state transition');
+  assert.match(body, /\.ns-plate\s*\{[^}]*transition:\s*border-color 180ms ease, transform 220ms ease/, 'the plate carries no motion budget');
+  assert.match(body, /\.work-arrow\s*\{[^}]*transition:\s*transform 180ms ease/, 'the work arrow carries no transition');
   assert.match(body, /::view-transition-old\(page-title\)/, 'the page-title shared transition has no pseudo-element rule');
-  assert.ok(!/\binfinite\b/.test(body), 'an animation repeats forever, and the motion budget is one-shot');
+  const loops = body.split('\n').filter((line) => /\binfinite\b/.test(line));
+  assert.ok(
+    loops.every((line) => /\.ns-scan \{[^}]*animation: ns-scan 9s linear infinite;/.test(line)),
+    'an animation other than the stage scan line repeats forever',
+  );
   assert.match(body, /\.project-card:hover,\s*\.project-card:focus-within/, 'focus-within does not mirror hover on a project card');
   assert.match(body, /\.article-card:hover,\s*\.article-card:focus-within/, 'focus-within does not mirror hover on an article card');
 });
@@ -570,29 +568,30 @@ test('reduced motion turns the one-shot off and leaves every content state', () 
   const stopped = code(reduce.body);
   assert.match(
     stopped,
-    /\.hero h1,\s*\.article h1,\s*\.project h1,\s*\.about h1,\s*\.contact h1,\s*\.not-found h1\s*\{[^}]*animation:\s*none/,
+    /\.article h1,\s*\.project h1,\s*\.about h1,\s*\.contact h1,\s*\.not-found h1\s*\{[^}]*animation:\s*none/,
     'reduced motion leaves the page-title reveal running',
   );
   assert.match(stopped, /@view-transition\s*\{[^}]*navigation:\s*none/, 'reduced motion leaves view transitions running');
-  const rule = ruleBody('.hero h1');
+  assert.match(stopped, /\.ns-scan \{[^}]*display:\s*none;[^}]*animation:\s*none/, 'reduced motion leaves the scan line running');
+  const rule = ruleBody('.ns-wordmark h1');
   assert.ok(
     !/opacity:\s*0\s*[;}]/.test(rule),
-    '.hero h1 is hidden at rest, so a reader who asked for less motion loses content',
+    '.ns-wordmark h1 is hidden at rest, so a reader who asked for less motion loses content',
   );
   const guard = blocks.find(({ query }) => /no-preference/.test(query));
   assert.notEqual(guard, undefined, 'src/styles.css has no `prefers-reduced-motion: no-preference` guard');
   const moving = code(guard.body);
   assert.match(
     moving,
-    /\.hero h1,\s*\.article h1,\s*\.project h1,\s*\.about h1,\s*\.contact h1,\s*\.not-found h1\s*\{[^}]*animation:\s*page-title-reveal 240ms/,
+    /\.article h1,\s*\.project h1,\s*\.about h1,\s*\.contact h1,\s*\.not-found h1\s*\{[^}]*animation:\s*page-title-reveal 240ms/,
     'the 240ms page-title reveal left the no-preference guard',
   );
 });
 
 test('base state is visible, so a browser that never animates hides nothing', () => {
-  const title = ruleBody('.hero h1');
-  assert.ok(!/opacity:\s*0\s*[;}]/.test(title), 'the hero title is hidden at rest, so a browser that never animates loses it');
-  assert.ok(!/clip-path:\s*inset\(0 0 100%/.test(title), 'the hero title is clipped at rest');
+  const title = ruleBody('.ns-wordmark h1');
+  assert.ok(!/opacity:\s*0\s*[;}]/.test(title), 'the wordmark is hidden at rest, so a browser that never animates loses it');
+  assert.ok(!/clip-path:\s*inset\(0 0 100%/.test(title), 'the wordmark is clipped at rest');
   for (const retired of ['signal-map', 'signal-link', 'signal-node', 'signal-ring', 'hero-signal']) {
     assert.ok(!SHEET.includes(retired), `src/styles.css still carries the retired Signal Map rule ${retired}`);
   }
@@ -600,20 +599,22 @@ test('base state is visible, so a browser that never animates hides nothing', ()
 
 test('the Field Manual state hooks are styled and the built routes print them', (t) => {
   for (const hook of [
-    '.work-row[data-active]',
-    '.strip-row[data-active]',
+    '.ns-row[aria-current]',
     '.toc a[data-active]',
     '.reading-progress[data-ready]',
     '.disclosure[data-open]',
     '.article-with-rail .article-rail',
+    '.work-entry-row',
   ]) {
     assert.ok(SHEET.includes(hook), `src/styles.css has no rule for the state hook ${hook}`);
   }
   const { root, outRoot } = built('/');
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const home = readFileSync(join(outRoot, 'index.html'), 'utf8');
-  assert.ok(home.includes('data-preview="clipspindle"'), 'the built home prints no work-ledger preview hook');
-  assert.ok(home.includes('data-article="one-step-one-commit"'), 'the built home prints no article-strip hook');
+  assert.ok(home.includes('data-preview="clipspindle"'), 'the built home prints no bench row hook');
+  assert.ok(home.includes('data-ns-row'), 'the built home prints no Night Shift index hook');
+  assert.ok(home.includes('data-ns-plate-link'), 'the built home prints no selected plate link');
+  assert.ok(!home.includes('data-article="one-step-one-commit"'), 'the built home still prints the retired article strip');
   assert.ok(!home.includes('signal-map'), 'the built home still prints the Signal Map');
   const work = readFileSync(join(outRoot, 'work', 'index.html'), 'utf8');
   assert.ok(work.includes('<details class="disclosure">'), 'the built Work index prints no native disclosure');
@@ -656,9 +657,11 @@ test('the Night Shift tokens and scoped stage base are declared', () => {
   const scoped = [...SHEET.matchAll(/([^{}]+)\{([^{}]*var\(--ns-[^}]*)\}/g)];
   assert.ok(scoped.length >= 3, 'the Night Shift tokens are declared and unused');
   for (const [, selector] of scoped) {
-    assert.ok(
-      selector.includes('.ns-home'),
-      `\`${selector.trim()}\` uses a Night Shift token outside the home stage scope`,
+    const clean = selector.replace(/\/\*[\s\S]*?\*\//g, '').trim();
+    assert.match(
+      clean,
+      /(\.ns-(home|page|wordmark)\b|^\.ns-)/,
+      `\`${clean}\` uses a Night Shift token outside the home scope`,
     );
   }
 });
