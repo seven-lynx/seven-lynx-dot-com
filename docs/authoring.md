@@ -118,6 +118,8 @@ hand-written "next" link, and why a series is two lines of front matter rather t
 
 ### Article body
 
+Project pages carry the dossier contract in `docs/project-pages.md`: the section order, the `version`, `stack` and `platforms` fields, `images.1` as the hero, the media sizes and captions, and the no-media fallback.
+
 The body under the front matter is markdown through `marked`, and may carry, in addition to prose:
 
 - code blocks - fenced with an optional language name - and inline code; a fenced block contributes

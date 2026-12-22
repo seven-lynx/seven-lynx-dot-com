@@ -21,6 +21,8 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Docs
 
+- add `docs/project-pages.md` with the project dossier contract - section order, `version`/`stack`/`platforms` fields, `images.1` hero, media sizes and the no-media fallback - and point `docs/authoring.md` at it.
+
 - record the Field Manual direction in `docs/modern-surface.md` with the warm-paper palette, Newsreader/Public Sans/IBM Plex Mono type stacks, editorial grid, imagery rules, interaction model, motion budget, two-script architecture and retired Night Signal rules, and carry the decision and script budgets in plan sections 9 and 19.
 - add the Sonarr, Radarr, and Prowlarr guides.
 - add the JavaScript, TypeScript, Python, Kotlin, Rust, and SQL/PostgreSQL practical guides plus the BrightScript, PowerShell, Raspberry Pi setup, Raspberry Pi robotics, Raspberry Pi OS, and SunFounder PiDog guides.
