@@ -47,6 +47,7 @@ a.site-name:hover {color:var(--color-accent);}
 .ns-index-head,.ns-readout {display:grid;gap:var(--space-3);align-content:start}
 .ns-eyebrow,.ns-hint,.ns-caption,.ns-num,.ns-version,.ns-state,.ns-ticker,.ns-all {font-family:var(--ns-mono);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase}
 .ns-eyebrow {display:flex;justify-content:space-between;gap:var(--space-3);margin:0;padding-bottom:var(--space-2);border-bottom:1px solid var(--ns-line-soft);color:var(--ns-muted);letter-spacing:.14em}
+.ns-count {display:block}
 .ns-led {display:inline-block;width:.5rem;height:.5rem;margin-right:var(--space-2);background-color:var(--ns-ember);border-radius:50%}
 .ns-wordmark h1 {margin:0;color:var(--ns-bone);font-family:var(--ns-display);font-size:clamp(2.5rem,9vw,4.5rem);font-weight:700;line-height:.86;letter-spacing:-.04em;text-transform:uppercase}
 .ns-pitch {max-width:26rem;margin:0;color:var(--ns-muted);font-family:var(--font-display);font-size:var(--text-base);line-height:1.4}

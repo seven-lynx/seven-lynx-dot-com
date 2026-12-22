@@ -696,7 +696,11 @@ test('the Work index is the Night Shift floor: one h1, numbered bays, hero slice
     assert.ok(WORK.includes(`>${label}</button>`), `the index prints no ${label} filter chip`);
   }
   assert.match(WORK, /<button type="button" class="filter-chip" data-work-filter="all" aria-pressed="true">All<\/button>/);
-  assert.match(WORK, /projects: <span data-work-count>3<\/span> of <span data-work-total>3<\/span>/);
+  assert.match(
+    WORK,
+    /<p class="ns-eyebrow ns-count" aria-live="polite">projects: <span data-work-count>3<\/span> of <span data-work-total>3<\/span><\/p>/,
+    'the project count is not one compact left-aligned line',
+  );
   assert.ok(WORK.includes('data-work-controls'), 'the chips carry no ready hook');
   assert.ok(WORK.includes('<details class="ns-all" data-ns-all>'), 'the floor prints no complete fallback list');
   assert.ok(WORK.includes('<summary>All work <span>03 projects</span></summary>'), 'the fallback carries no truthful count');

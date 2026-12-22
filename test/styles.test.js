@@ -720,6 +720,14 @@ test('the Work floor is a scoped dark hall with numbered bays, chips, lift and d
   );
 });
 
+test('the Work floor count line stays one left-aligned line instead of four spaced flex items', () => {
+  const eyebrow = SHEET.indexOf('.ns-eyebrow {');
+  const count = SHEET.indexOf('.ns-count {');
+  assert.ok(eyebrow !== -1, 'src/styles.css has no .ns-eyebrow rule to read');
+  assert.ok(count > eyebrow, 'the .ns-count rule must follow .ns-eyebrow so it wins on equal specificity');
+  assert.match(ruleBody('.ns-count'), /display:\s*block/, 'the count line is still flex and spreads projects, count, of and total across the floor');
+});
+
 test('the Work floor lift lives inside the motion guard and the breakpoints lay out the bays', () => {
   const guard = motionBlocks().find(({ query }) => /no-preference/.test(query));
   assert.notEqual(guard, undefined, 'src/styles.css has no motion guard');
