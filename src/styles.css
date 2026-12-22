@@ -2,65 +2,61 @@
  * `src/build.js` copies it to `dist/styles.css`, and `renderHead` links it from every page through
  * `url()`, so `--base` moves the sheet with every other link in the document.
  *
- * Every colour is a token, and the names are the contract: a rule uses a token and never a hex value,
- * so a new shade is a new token named for its job. The colour tokens are here as documented, and
- * `test/styles.test.js` reads the names from the design document when it is present rather than
- * trusting this file to remember them.
+ * Field Manual is the direction (docs/modern-surface.md): warm paper, ink, one vermilion accent and
+ * one pine secondary; an editorial serif display voice with a readable sans body and a mono metadata
+ * face; a 12-column grid at 72rem and a 40rem prose measure; real work plates rather than decorative
+ * backgrounds. Every colour is a token, and a rule uses a token and never a hex value.
  *
- * Mobile first. The page is read at 320px before it is read on a desktop, so the layout
- * here is one column, the two `min-width` blocks at the foot add the second and the third, and nothing
- * about reaching a link, a heading or a table depends on a width.
+ * Mobile first. The page is read at 320px before it is read on a desktop, so the layout here is one
+ * column, the two min-width blocks at the foot add the editorial columns, and nothing about reaching a
+ * link, a heading or a table depends on a width.
  *
- * Motion is a budget rather than an absence: one-shot reveals and 160-240ms hover/focus
-transforms only, every transition, animation and keyframe inside `@media (prefers-reduced-motion:
-no-preference)`, and a `prefers-reduced-motion: reduce` override that disables `@view-transition`.
-No base state hides content, so a browser that never animates still sees every word.
+ * Motion is a budget rather than an absence: stateful hover/focus feedback at 160-240ms and one
+ * masthead reveal, with every transition, animation and keyframe inside the single
+ * `@media (prefers-reduced-motion: no-preference)` block and a reduce override that disables
+ * `@view-transition`. Base state is fully visible, so a browser that never animates loses nothing.
  */
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  /* Night Signal's deepened neutral ramp: a near-black blue with surface, raised surface and border
-   * stepping up from it so a card, a panel and a hairline are three points rather than one. */
-  --color-background: #060a11;
-  --color-surface: #0b111a;
-  --color-surface-raised: #111a26;
-  --color-border: #1e2b3c;
+  /* Field Manual's warm-paper palette: paper, ink, vermilion and pine, measured against WCAG AA by
+   * test/a11y.test.js. Surface and raised surface step from the page for bands and fields; border is
+   * decorative and border-strong is the boundary of a control. */
+  --color-background: #f3eee3;
+  --color-surface: #e8e0d1;
+  --color-surface-raised: #efe7d7;
+  --color-border: #c9bfae;
+  --color-border-strong: #7a7162;
 
-  --color-text: #f2f5f8;
-  --color-text-muted: #a6b0bf;
+  --color-text: #17150f;
+  --color-text-muted: #5b5549;
 
-  --color-accent: #8be3c1;
-  --color-accent-secondary: #9caeff;
+  --color-accent: #b23a1d;
+  --color-accent-strong: #8c2d15;
+  --color-accent-secondary: #1f4d3a;
 
-  --color-success: #8be3c1;
-  --color-warning: #f0c77b;
+  --color-success: #1f4d3a;
+  --color-warning: #7a4a00;
+  --color-on-accent: #fff9ee;
 
-  /* Two shades the colour list does not name, each with one job: the accent under a pointer, and the
-   * word printed on an accent fill. A rule that mixed its own shade would be a second palette. */
-  --color-accent-strong: #a6f0d4;
-  --color-on-accent: #060a11;
+  /* The dark code surface is the one dark block, kept as a reading aid inside an article rather than
+   * the page palette. */
+  --color-code-bg: #151713;
+  --color-code-text: #ede7d8;
 
-  /* The third, and it is the boundary of a control rather than a hairline: `--color-border` between a
-   * field and the panel around it measures 1.39:1, and WCAG 1.4.11 asks 3:1 of the line that says where a
-   * text box begins. Measured against both neighbours, this one is 3.48:1 on the field's own fill and
-   * 3.77:1 on the panel behind it, and `.search input` is the only rule that wears it - a card's edge is
-   * decoration and keeps the hairline. `test/a11y.test.js` measures the three rather than remembering them. */
-  --color-border-strong: #64748b;
+  /* Semantic surface tokens: the editorial grid line and leader rules, the translucent sticky header
+   * panel with a solid --color-surface fallback, and a quiet selection wash - never a radial glow. */
+  --color-grid: #d8cfbe;
+  --color-panel: rgba(243, 238, 227, 0.94);
+  --color-accent-glow: rgba(178, 58, 29, 0.12);
 
-  /* Night Signal's semantic surface tokens: the faint radial grid, the translucent sticky header panel
-   * (with a solid `--color-surface` fallback when backdrop-filter is unavailable), and the one glow
-   * behind the hero. No card carries a gradient and no element wears a glowing border by default. */
-  --color-grid: #182538;
-  --color-panel: rgba(11, 17, 26, 0.82);
-  --color-accent-glow: rgba(139, 227, 193, 0.14);
-
-  /* Two families and a mono, all system faces: the page loads no webfont (section 15). The display
-   * face is a technical sans stack under Night Signal, the body is the same sans, and the mono is a
-   * label, a code block or a date - never a paragraph. */
-  --font-display: ui-sans-serif, system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --font-body: ui-sans-serif, system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --font-mono: ui-monospace, 'Cascadia Mono', Consolas, 'Courier New', monospace;
+  /* Three voices: Newsreader for display, Public Sans for reading, IBM Plex Mono for labels and code.
+   * The stacks name the intended faces and fall back to faces every machine already has; the tree
+   * ships no font file and stays inside the one-subset font budget. */
+  --font-display: 'Newsreader', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --font-body: 'Public Sans', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, 'Courier New', monospace;
 
   /* The type scale, written once. A size typed into a rule instead is a page that drifts by one. */
   --text-xs: 0.8125rem;
@@ -88,19 +84,18 @@ No base state hides content, so a browser that never animates still sees every w
   --space-11: 6rem;
   --space-12: 8rem;
 
-  --radius-sm: 6px;
-  --radius-md: 12px;
-  --radius-lg: 20px;
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
   --radius-card: 2px;
 
-  /* Section 9 asks for a centred content area and a narrower column for long-form writing: a project
-   * grid may use the page, an article's prose may not. */
+  /* The editorial grid: one page measure and one narrower prose column for long-form writing. */
   --width-page: 72rem;
   --width-prose: 40rem;
   --gutter: var(--space-5);
 
   /* The sticky header's height plus a gap, one row at desktop and up to two wrapped rows at 320px,
-   * so a fragment jump (a contents link, the skip link) lands below the header instead of under it. */
+   * so a fragment jump lands below the header instead of under it. */
   --scroll-offset: calc(var(--space-12) + var(--space-2));
 }
 
@@ -121,31 +116,11 @@ body {
   color: var(--color-text);
   font-family: var(--font-body);
   font-size: var(--text-base);
-  line-height: 1.6;
+  line-height: 1.65;
 }
 
-/* Night Signal's background field: two fixed, pointer-transparent layers behind the page. `::before`
- * is a faint radial dot grid that fades toward the edges; `::after` is the one slow radial glow
- * behind the hero. Both are decorative and neither takes a pointer event, so the work is the only
- * thing a reader can hit. */
-body::before,
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-}
-
-body::before {
-  background-image: radial-gradient(circle, var(--color-grid) 1px, transparent 1px);
-  background-size: 1.75rem 1.75rem;
-  -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 25%, black 0%, transparent 78%);
-  mask-image: radial-gradient(ellipse 75% 65% at 50% 25%, black 0%, transparent 78%);
-}
-
-body::after {
-  background-image: radial-gradient(42rem 26rem at 50% 0%, var(--color-accent-glow), transparent 70%);
+::selection {
+  background-color: var(--color-accent-glow);
 }
 
 h1,
@@ -155,8 +130,8 @@ h4 {
   margin: 0;
   font-family: var(--font-display);
   font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.01em;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
 }
 
 a {
@@ -174,27 +149,24 @@ img {
   height: auto;
 }
 
-/* Section 10 asks for a visible focus ring on every interactive thing, and it is never removed: a
- * keyboard reader who cannot see where they are has no page. */
+/* A visible focus ring on every interactive thing, and it is never removed: a keyboard reader who
+ * cannot see where they are has no page. */
 :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 3px;
 }
 
-/* Section 10's way past the header. The link is the first thing in the body and the first thing a
- * keyboard reader tabs to; it sits above the viewport until it has focus, which is a link that is out of
- * sight rather than a link that is gone - `display: none` would take it out of the tab order and out of
- * the page a screen reader reads. Its box is a real box in the sheet's own tokens, so the one moment it
- * is on screen it looks like the site rather than like a browser default. */
+/* The way past the header: first in the body and first in the tab order, above the viewport until it
+ * has focus rather than hidden with display: none. */
 .skip-link {
   position: absolute;
   top: var(--space-2);
   left: var(--space-2);
-  z-index: 1;
+  z-index: 20;
   padding: var(--space-2) var(--space-4);
   color: var(--color-text);
   background-color: var(--color-surface-raised);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-sm);
   font-size: var(--text-sm);
   transform: translateY(calc(-100% - var(--space-6)));
@@ -204,7 +176,8 @@ img {
   transform: none;
 }
 
-/* The three landmarks share one column, so the header, the prose and the footer sit on one measure. */
+/* The three landmarks share one grid measure, so the header, the prose and the footer sit on one
+ * column system. */
 .site-header,
 main,
 .site-footer {
@@ -226,19 +199,19 @@ main {
   position: sticky;
   top: 0;
   z-index: 10;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3) var(--space-5);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
   padding-top: var(--space-5);
   padding-bottom: var(--space-5);
   border-bottom: 1px solid var(--color-border);
   background-color: var(--color-surface);
+  view-transition-name: site-header;
 }
 
-/* A translucent panel when the browser can blur what is behind it; without backdrop-filter the
- * header keeps the solid `--color-surface` above, so it is never a see-through band over the work. */
+/* A translucent panel when the browser can blur what is behind it; without backdrop-filter the header
+ * keeps the solid surface above, so it is never a see-through band over the work. */
 @supports (backdrop-filter: blur(12px)) {
   .site-header {
     background-color: var(--color-panel);
@@ -247,12 +220,20 @@ main {
   }
 }
 
+/* The condensed state site.js toggles on scroll: tighter padding and the current section label
+ * appears in the middle column. The base header is complete without the script. */
+.site-header[data-condensed] {
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-3);
+}
+
 .site-name {
   margin: 0;
   font-family: var(--font-display);
-  font-size: var(--text-lg);
-  line-height: 1.1;
-  letter-spacing: -0.01em;
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
 }
 
 a.site-name {
@@ -262,6 +243,19 @@ a.site-name {
 
 a.site-name:hover {
   color: var(--color-accent);
+}
+
+.header-section {
+  display: none;
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.site-header[data-condensed] .header-section {
+  display: inline-block;
 }
 
 .primary-nav ul {
@@ -275,6 +269,7 @@ a.site-name:hover {
 
 .primary-nav a {
   color: var(--color-text-muted);
+  font-size: var(--text-sm);
   text-decoration: none;
 }
 
@@ -283,7 +278,7 @@ a.site-name:hover {
 }
 
 /* The route a reader is on keeps a thin underline in the accent, so the active-route state is a
- * visible line and the `aria-current` mark is not only a colour or a screen reader's word. */
+ * visible line and the aria-current mark is not only a colour or a screen reader's word. */
 .primary-nav a[aria-current] {
   color: var(--color-text);
   text-decoration: underline;
@@ -294,6 +289,7 @@ a.site-name:hover {
 
 .site-footer {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   margin-top: var(--space-10);
   padding-top: var(--space-5);
@@ -301,10 +297,11 @@ a.site-name:hover {
   border-top: 1px solid var(--color-border);
   color: var(--color-text-muted);
   font-size: var(--text-sm);
+  view-transition-name: site-footer;
 }
 
 .site-footer .site-name {
-  font-size: var(--text-base);
+  font-size: var(--text-lg);
   color: var(--color-text);
 }
 
@@ -314,51 +311,31 @@ a.site-name:hover {
   font-size: var(--text-md);
 }
 
-/* Section 6's hero under Night Signal: a two-column, borderless masthead rather than a boxed card.
- * The copy sits beside the Signal Map at desktop, the count strip runs along the bottom, and the
- * decorative radial sweep is clipped inside the hero so it never widens the page. */
+/* The home masthead before the ledger direction lands: one borderless two-column editorial block
+ * with the copy beside the signal column and the count strip along its foot. */
 .hero {
   position: relative;
-  isolation: isolate;
-  overflow: hidden;
   display: grid;
   gap: var(--space-6);
-  padding: clamp(3rem, 8vw, 6rem) 0 var(--space-7);
+  padding: clamp(2.5rem, 7vw, 5rem) 0 var(--space-7);
   background-color: transparent;
   border: 0;
   border-radius: 0;
 }
 
-/* The one slow radial sweep the hero carries: a decorative layer that crosses once per visit only
- * inside the motion guard. At rest, or for a reader who asked for less motion, it is a quiet glow. */
-.hero::before {
-  content: '';
-  position: absolute;
-  top: -40%;
-  bottom: -40%;
-  left: 0;
-  z-index: -1;
-  width: 60%;
-  pointer-events: none;
-  background: radial-gradient(circle at 50% 50%, var(--color-accent-glow), transparent 60%);
-  transform: translateX(20%);
-}
-
 .hero h1 {
   margin-bottom: var(--space-3);
   font-size: var(--text-display);
-  line-height: 1.02;
+  line-height: 0.94;
   letter-spacing: -0.03em;
 }
 
 .hero .pitch {
   max-width: 34rem;
   font-size: var(--text-xl);
+  line-height: 1.35;
 }
 
-/* Night Signal's masthead pieces. The renderer lays the copy, the Signal Map and the count strip
- * into the hero; this base dress holds each piece ready before the two-column rule, and keeps the
- * decorative SVG inside the first fold. */
 .hero-copy {
   display: grid;
   gap: var(--space-4);
@@ -397,7 +374,7 @@ a.site-name:hover {
 .hero-counts dd {
   margin: 0;
   color: var(--color-text);
-  font-family: var(--font-mono);
+  font-family: var(--font-display);
   font-size: var(--text-2xl);
 }
 
@@ -411,9 +388,9 @@ a.site-name:hover {
 
 .signal-ring {
   fill: none;
-  stroke: var(--color-border);
+  stroke: var(--color-grid);
   stroke-width: 1;
-  opacity: 0.75;
+  opacity: 0.9;
 }
 
 .signal-link {
@@ -444,7 +421,7 @@ a.site-name:hover {
 .link {
   display: inline-block;
   padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-sm);
   color: var(--color-text);
   font-size: var(--text-sm);
@@ -484,9 +461,8 @@ a.site-name:hover {
   margin-bottom: 0;
 }
 
-/* Section 6's blocks below the hero, and the related block section 7 and section 8 put at the foot of a
- * page: one rhythm of section spacing and one heading size, so the page reads as a walk rather than as
- * four arrangements of the same card. */
+/* Section bands below the masthead: one rhythm of spacing and one heading size, so the page reads
+ * as a walk rather than as four arrangements of the same card. */
 .featured,
 .selected-articles,
 .about-preview,
@@ -501,6 +477,7 @@ a.site-name:hover {
 .related > h2 {
   margin-bottom: var(--space-4);
   font-size: var(--text-xl);
+  font-weight: 600;
 }
 
 .featured-strip,
@@ -538,6 +515,7 @@ a.site-name:hover {
 .article-card h2,
 .article-card h3 {
   font-size: var(--text-lg);
+  font-weight: 600;
 }
 
 .project-card h2 a,
@@ -555,10 +533,9 @@ a.site-name:hover {
   color: var(--color-accent);
 }
 
-/* The slot section 6 calls a preview, a screenshot or a designed placeholder. A picture fills it when
- * the page has one; when it has not, the grid and the hairline are the placeholder, and the type the
- * card carries decides the accent it is drawn in - the four values section 11 states, and no fifth.
- * One grid and one line is the one or two motifs section 9 allows, and nothing here moves. */
+/* A printed specimen plate: a real picture fills it when the page has one; without one, the grid
+ * and the one-pixel rule are the plate, and the type decides the accent it is drawn in - the four
+ * values section 11 states, and no fifth. */
 .card-preview {
   --motif: var(--color-accent);
   position: relative;
@@ -566,8 +543,8 @@ a.site-name:hover {
   aspect-ratio: 16 / 9;
   background-color: var(--color-surface-raised);
   background-image:
-    linear-gradient(var(--color-border) 1px, transparent 1px),
-    linear-gradient(90deg, var(--color-border) 1px, transparent 1px);
+    linear-gradient(var(--color-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-grid) 1px, transparent 1px);
   background-size: 1.5rem 1.5rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
@@ -605,11 +582,11 @@ a.site-name:hover {
   bottom: var(--space-3);
   left: var(--space-3);
   height: 3px;
-  background-image: linear-gradient(90deg, var(--motif), transparent);
+  background-color: var(--motif);
 }
 
-/* Section 10 asks that a control not rely on colour alone, and the badge is the word the file wrote: the
- * colour restates it, and the border and the label carry it when the colour is gone. */
+/* The status prints its word; the colour restates it and the border carries it when the colour is
+ * gone. */
 .status {
   display: inline-block;
   padding: 0.125rem 0.5rem;
@@ -699,25 +676,19 @@ a.site-name:hover {
   margin: 0;
 }
 
-/* The related block at the foot of a project page and an article page: the hairline the closing action
- * wears, because the block ends the page rather than continuing it. The list, its items and the cards
- * are the sheet's own rules in the group above, so this is the frame and nothing else - and a page that
- * shares a tag with nothing prints no section for it to frame. */
 .related {
   padding-top: var(--space-6);
   border-top: 1px solid var(--color-border);
 }
 
-/* The page frames. Every page is a header, a body and the same measure; what differs is what the header
- * carries, and one grid gives all of them the same rhythm without a class per page. */
 .work-list {
   margin-top: var(--space-6);
 }
-/* Section 8's search, and section 14's empty state: a field, one group of radios, the count the script
- * rewrites, and the sentence a reader with no match meets. The controls are hidden until
- * `src/query.js` sets `data-ready` on the block - a browser that never runs the one script keeps the
- * whole list, so nobody is handed a field that does nothing. The heading above the results is the
- * count, in the mono face section 9 keeps for a small technical label and never for a paragraph. */
+
+/* Section 8's search and section 14's empty state: a field, one group of radios, the count the
+ * script rewrites, and the sentence a reader with no match meets. The controls are hidden until
+ * `src/query.js` sets `data-ready` on the block, so a browser that never runs a script keeps the
+ * whole list and nobody is handed a field that does nothing. */
 .search-controls {
   display: grid;
   gap: var(--space-4);
@@ -766,18 +737,30 @@ a.site-name:hover {
 .filters {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   border: 0;
+}
+
+.filters legend {
+  margin-bottom: var(--space-2);
 }
 
 .filter {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
   color: var(--color-text-muted);
   font-size: var(--text-sm);
+}
+
+.filter:has(input:checked) {
+  border-color: var(--color-accent);
+  color: var(--color-text);
 }
 
 .filter input {
@@ -803,14 +786,12 @@ a.site-name:hover {
   border-radius: var(--radius-md);
 }
 
-/* A card the script hid. `hidden` is a user-agent `display: none`, and the list above states one of its
- * own, so this line is what makes the attribute win - without it a hidden card is still a flex item. */
+/* A card the script hid. The list above sets display, so an explicit rule lets `hidden` win. */
 .article-list > li[hidden] {
   display: none;
 }
 
-
-
+/* The page frames: every detail page is a header and a body on one measure with one rhythm. */
 .project,
 .article,
 .about,
@@ -835,6 +816,7 @@ a.site-name:hover {
 .contact h1,
 .not-found h1 {
   font-size: var(--text-title);
+  line-height: 0.98;
 }
 
 .project .summary,
@@ -860,14 +842,11 @@ a.site-name:hover {
   width: 100%;
   height: auto;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-card);
 }
 
-/* Section 8's contents list: quieter than the article, and never wider than the column it introduces. */
-/* The tree a series of articles is (`10-field-guides/03`): section 8's block, above the contents list and
- * quieter than it - a reader who has opened part three needs to know which part that is, and then what
- * else there is. The count is mono and muted, the links are the list, and the part a reader is on is
- * weight and the text colour rather than a hue alone, because section 10 says a state prints its word. */
+/* The series tree and the contents list: quieter than the article, and never wider than the column
+ * they introduce. */
 .series {
   max-width: var(--width-prose);
   padding: var(--space-4) var(--space-5);
@@ -928,9 +907,8 @@ a.site-name:hover {
   color: var(--color-accent);
 }
 
-/* The prose column: section 9's narrower measure for long-form writing, and section 10's requirement
- * that code and tables stay usable at 320px. Both break out of the text flow rather than widening it -
- * a table that stretched the column would push the paragraph off screen instead. */
+/* The prose column: a narrower measure for long-form writing, with code and tables scrolling
+ * inside it rather than widening the page at 320px. */
 .body {
   max-width: var(--width-prose);
   line-height: 1.7;
@@ -954,12 +932,14 @@ a.site-name:hover {
   margin-top: var(--space-8);
   margin-bottom: 0;
   font-size: var(--text-xl);
+  font-weight: 600;
 }
 
 .body h3 {
   margin-top: var(--space-6);
   margin-bottom: 0;
   font-size: var(--text-lg);
+  font-weight: 600;
 }
 
 .body ul,
@@ -973,6 +953,7 @@ a.site-name:hover {
 
 .body code {
   padding: 0.1em 0.35em;
+  color: var(--color-text);
   background-color: var(--color-surface-raised);
   border-radius: var(--radius-sm);
   font-family: var(--font-mono);
@@ -982,21 +963,21 @@ a.site-name:hover {
 .body pre {
   overflow-x: auto;
   padding: var(--space-4);
-  background-color: var(--color-surface-raised);
-  border: 1px solid var(--color-border);
+  color: var(--color-code-text);
+  background-color: var(--color-code-bg);
+  border: 1px solid var(--color-code-bg);
   border-radius: var(--radius-md);
 }
 
 .body pre code {
   padding: 0;
+  color: inherit;
   background-color: transparent;
   font-size: var(--text-sm);
 }
 
-/* `marked` writes the fence's own language onto the code element (`language-sh`, `language-js`, and as
- * many again as an article invents), so one prefix selector dresses the family instead of a rule per
- * language. It adds no colour: a block is `.body pre`'s, and a fence that highlighted its own tokens
- * would be a second palette and a second vocabulary. */
+/* `marked` writes the fence's own language onto the code element, so one prefix selector dresses
+ * the family instead of a rule per language. It adds no colour. */
 .body pre code[class^="language-"] {
   color: inherit;
 }
@@ -1036,12 +1017,11 @@ a.site-name:hover {
 
 .body img {
   display: block;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-card);
 }
 
-/* Section 9's motion budget: one-shot reveals and 160-240ms hover/focus transforms only, every
- * transition, animation and keyframe in this one guard. A reader who asked for less motion gets
- * the base state below and none of this; `test/styles.test.js` fails if a rule escapes it. */
+/* The single motion guard: stateful hover/focus feedback and one masthead reveal, one-shot and
+ * finite. A reader who asked for less motion gets the base state below and none of this. */
 @media (prefers-reduced-motion: no-preference) {
   a,
   a.site-name,
@@ -1052,14 +1032,16 @@ a.site-name:hover {
   .project-card h3 a,
   .article-card h2 a,
   .article-card h3 a {
-    transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease;
+    transition: color 180ms ease, border-color 180ms ease;
   }
 
   .action,
   .link,
+  .filter,
   .search input,
   .project-card,
-  .article-card {
+  .article-card,
+  .card-preview {
     transition:
       color 180ms ease,
       background-color 180ms ease,
@@ -1072,7 +1054,9 @@ a.site-name:hover {
   .link:hover,
   .link:focus-visible,
   .search input:hover,
-  .search input:focus-visible {
+  .search input:focus-visible,
+  .filter:hover,
+  .filter:focus-within {
     transform: translateY(-1px);
   }
 
@@ -1084,62 +1068,27 @@ a.site-name:hover {
     transform: translateY(-2px);
   }
 
-  /* The hero's one-shot reveal: the title translates and unclips over 500ms and settles. */
   .hero h1 {
-    animation: hero-title-reveal 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
-  /* The Signal Map's links draw over 900ms, each link 40ms after the one before. */
-  .signal-link {
-    animation: signal-link-draw 900ms ease-out both;
-    animation-delay: calc(var(--i, 0) * 40ms);
-  }
-
-  /* One slow radial sweep crosses the hero field once per visit and stops. */
-  .hero::before {
-    animation: hero-sweep 2400ms ease-in-out 1 both;
+    animation: hero-title-reveal 240ms ease-out both;
   }
 
   @keyframes hero-title-reveal {
     from {
-      transform: translateY(0.6rem);
-      clip-path: inset(0 0 100% 0);
       opacity: 0;
+      transform: translateY(0.4rem);
     }
 
     to {
+      opacity: 1;
       transform: none;
-      clip-path: inset(0);
-      opacity: 1;
     }
   }
 
-  @keyframes signal-link-draw {
-    from {
-      stroke-dashoffset: 28;
-      opacity: 0;
-    }
-
-    to {
-      stroke-dashoffset: 0;
-      opacity: 0.55;
-    }
-  }
-
-  @keyframes hero-sweep {
-    from {
-      transform: translateX(-140%);
-      opacity: 0.4;
-    }
-
-    50% {
-      opacity: 1;
-    }
-
-    to {
-      transform: translateX(160%);
-      opacity: 0;
-    }
+  ::view-transition-old(site-header),
+  ::view-transition-new(site-header),
+  ::view-transition-old(site-footer),
+  ::view-transition-new(site-footer) {
+    animation-duration: 220ms;
   }
 }
 
@@ -1153,16 +1102,13 @@ a.site-name:hover {
     navigation: none;
   }
 
-  /* Explicit stop for the one-shot decorative animations; their base states already carry every
-   * word, so a reader who asked for less motion keeps the page and loses only the movement. */
-  .hero h1,
-  .signal-link,
-  .hero::before {
+  .hero h1 {
     animation: none;
   }
 }
-/* The second and third columns. Above the unset layout a strip stays one card wide, which is what a
- * 320px screen reads; these add cards side by side as the room arrives, and never below it. */
+
+/* The editorial columns. Above the unset layout a strip is one column, which is what a 320px screen
+ * reads; these add the side-by-side layout as the room arrives. */
 @media (min-width: 40rem) {
   :root {
     --gutter: var(--space-6);
@@ -1177,6 +1123,12 @@ a.site-name:hover {
   .article-list {
     grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
   }
+
+  .site-footer {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    gap: var(--space-5);
+  }
 }
 
 @media (min-width: 60rem) {
@@ -1187,7 +1139,7 @@ a.site-name:hover {
       'counts counts';
     align-items: center;
     column-gap: var(--space-8);
-    padding: var(--space-12) 0 var(--space-9);
+    padding: var(--space-11) 0 var(--space-9);
   }
 
   .hero-copy {
@@ -1207,9 +1159,18 @@ a.site-name:hover {
   }
 }
 
-/* The narrowest screen the page is designed for: the four links and the site name stay on one line
- * each and wrap as one group, and the cards lose an inner step rather than shrinking their text. */
+/* The narrowest screen the page is designed for: the links and the site name wrap as one group and
+ * the cards lose an inner step rather than shrinking their text. */
 @media (max-width: 30rem) {
+  .site-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .header-section {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
   .hero {
     gap: var(--space-5);
     padding: var(--space-6) 0 var(--space-5);

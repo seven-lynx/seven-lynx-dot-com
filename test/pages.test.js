@@ -702,6 +702,10 @@ test('the Work index is section 7s listing: one h1, then every page in the order
     !/<form|<input|<select|<button/i.test(WORK),
     'the index prints a control, and the filters are 03-discovery/02s to write',
   );
+  assert.ok(
+    WORK.includes('<script type="module" src="/site.js"></script>'),
+    'the Work index does not load the shared shell script every page carries',
+  );
   assert.ok(WORK.includes('<title>Work - seven-lynx</title>'), 'the index title does not name the page and the site');
   assert.ok(
     WORK.includes('<meta name="description" content="Software and articles, presented equally well.">'),

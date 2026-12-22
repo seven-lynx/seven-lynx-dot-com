@@ -209,16 +209,21 @@ const STYLE = '/styles.css';
 /** The index the search reads, from the site root: `dist/search-index.json`, written by the build. */
 const INDEX = '/search-index.json';
 
-/** The one script the site serves: `src/query.js` written to `dist/query.js`, and linked by one page. */
+/** The shared shell script: `src/site.js` written to `dist/site.js`, loaded by every page. */
+const SITE_SCRIPT = '/site.js';
+
+/** The Articles search script: `src/query.js` written to `dist/query.js`, linked by one page. */
 const SCRIPT = '/query.js';
 
 /** The one feed the site publishes: `dist/feed.xml`, written by the build and named in every head. */
 const FEED = '/feed.xml';
 
 /**
- * The document's opening: the doctype, the language, the head, and the one stylesheet link. Every page is
- * this block and then the shell, so the head is written once instead of eight times - a link one page
- * forgot would be a page dressed by nothing, and that failure is invisible in a terminal.
+ * The document's opening: the doctype, the language, the head, the stylesheet link and the shared shell
+ * script. Every page is this block and then the shell, so the head is written once instead of eight
+ * times - a link one page forgot would be a page dressed by nothing, and that failure is invisible in
+ * a terminal. The shell script is a module, so it defers without blocking the first paint and every
+ * page can enhance the same header, previews and reading rail.
  *
  * `title` is the whole title, because section 12 joins a page's own name to the site name and the home
  * page's own name is the site name; `description` is the line a search result prints. The href is
@@ -255,7 +260,11 @@ export function renderHead({ title, description, base = ROOT, path = '', siteNam
       `<link rel="alternate" type="application/atom+xml" href="${escapeHtml(url(FEED, base))}" title="${escapeHtml(title)}">`,
     );
   }
-  head.push(`<link rel="stylesheet" href="${escapeHtml(url(STYLE, base))}">`, '</head>');
+  head.push(
+    `<link rel="stylesheet" href="${escapeHtml(url(STYLE, base))}">`,
+    `<script type="module" src="${escapeHtml(url(SITE_SCRIPT, base))}"></script>`,
+    '</head>',
+  );
   return head;
 }
 
@@ -299,19 +308,24 @@ export function renderSkipLink() {
 }
 
 /**
- * The header: the site's name, linking home, and the four links beside it. It prints no heading, so
- * the `h1` inside `main` still opens the page's outline - a header that took the first heading would
- * give every page of the site the same outline.
+ * The header: the site's name, linking home, the current section label the condensed scroll state
+ * reveals, and the four links beside them. It prints no heading, so the `h1` inside `main` still
+ * opens the page's outline - a header that took the first heading would give every page of the site
+ * the same outline.
  */
 export function renderHeader({ site, base = ROOT, current = '', section = '' } = {}) {
   if (site?.file === undefined) {
     throw new RenderError('renderHeader: no site page was passed (content/site.md), and the site name is what the header prints');
   }
   const name = word(site, 'title', 'every page header prints the site name');
+  const route = current !== '' ? current : section;
+  const found = PRIMARY.find(({ path }) => path === route);
+  const label = found === undefined ? '' : found.label;
   return [
     renderSkipLink(),
     '<header class="site-header">',
     `<a class="site-name" href="${url('/', base)}">${escapeHtml(name)}</a>`,
+    `<span class="header-section" data-header-section aria-hidden="true">${escapeHtml(label)}</span>`,
     renderPrimaryNav({ base, current, section }),
     '</header>',
   ].join('\n');
