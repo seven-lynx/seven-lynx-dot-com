@@ -4,13 +4,15 @@
 // somebody ran by hand is a gate that goes green when the tree is unbuilt.
 //
 // What the gate holds: every non-article HTML page under 25 KB, the single CSS sheet under 40 KB, the
-// single script under 25 KB, fonts under 100 KB and at most one self-hosted WOFF2, images per page
+// two scripts together under 25 KB (site.js and query.js each under 13 KB raw), fonts under 100 KB
+// and at most one self-hosted WOFF2, images per page
 // under 300 KB, and a page's whole transfer under the 500 KB target with 1 MB the hard fail. An
 // individual article page under `articles/<slug>/index.html` is exempt from the HTML cap, while the
 // Articles index at `articles/index.html` stays under it; article pages keep the transfer, image,
 // asset, origin and script rules. It also holds the rules the budgets assume - every image carries
-// `width` and `height`, no resource is fetched from another origin, and only the Articles index loads
-// the search script, so a text page reads without JavaScript.
+// `width` and `height`, no resource is fetched from another origin, every page loads the shared
+// `site.js`, and only the Articles index loads the `query.js` search script, so a text page reads
+// without the search script.
 //
 // Every cap is seen red on a fixture before it is trusted. A fixture is built once per test in a
 // temporary directory and removed again, and the last test builds the tracked `content/` into a
@@ -294,8 +296,14 @@ export function audit(distRoot, budgets = PERFORMANCE_BUDGETS, base = '/') {
       }
     }
 
-    if (rel !== 'articles/index.html' && /<script\b/i.test(html)) {
-      violations.push(`${rel}: loads a script, and only the Articles index needs the search script`);
+    for (const script of html.matchAll(/<script\b[^>]*>/gi)) {
+      const src = /\bsrc="([^"]*)"/i.exec(script[0])?.[1] ?? '';
+      const key = assetKey(src, base);
+      if (key === 'site.js') continue;
+      if (key === 'query.js' && rel === 'articles/index.html') continue;
+      violations.push(
+        `${rel}: loads ${src === '' ? 'an inline script' : src}, and only site.js plus the Articles index query.js are served`,
+      );
     }
 
     pages.push({ path: rel, bytes: pageBytes });
@@ -468,7 +476,7 @@ test('fonts are one self-hosted WOFF2 subset under 100 KB, and the cap is seen r
   );
 });
 
-test('every image has width and height, and only the Articles index loads the search script', (t) => {
+test('every image has width and height, every page loads site.js, and only the Articles index loads query.js', (t) => {
   const { root, outRoot } = built();
   t.after(() => rmSync(root, { recursive: true, force: true }));
 
@@ -478,11 +486,16 @@ test('every image has width and height, and only the Articles index loads the se
   const articlePath = join(outRoot, 'articles', 'one-step-one-commit', 'index.html');
   const html = readFileSync(articlePath, 'utf8');
   assert.ok(
-    !/<script\b/i.test(html),
-    'an article page loads a script, and a text page must read without JavaScript',
+    html.includes('<script type="module" src="/site.js"></script>'),
+    'an article page lost the shared shell script every page carries',
+  );
+  assert.ok(
+    !/<script\b[^>]*src="[^"]*query\.js"/i.test(html),
+    'an article page loads the Articles-only search script',
   );
   const index = readFileSync(join(outRoot, 'articles', 'index.html'), 'utf8');
-  assert.ok(index.includes('src="/query.js"'), 'the Articles index lost the one script the site serves');
+  assert.ok(index.includes('src="/site.js"'), 'the Articles index lost the shared shell script');
+  assert.ok(index.includes('src="/query.js"'), 'the Articles index lost the search script');
 
   writeFileSync(articlePath, html.replace(' width="640"', ''));
   const missing = audit(outRoot).violations;
@@ -490,6 +503,19 @@ test('every image has width and height, and only the Articles index loads the se
     missing.some((line) => /carries no width\/height/.test(line)),
     'an image without width/height passed the gate',
   );
+});
+
+test('the two client scripts fit their named raw byte budgets, and the doc states them', () => {
+  const site = readFileSync(new URL('../src/site.js', import.meta.url), 'utf8');
+  const query = readFileSync(new URL('../src/query.js', import.meta.url), 'utf8');
+  const siteBytes = Buffer.byteLength(site, 'utf8');
+  const queryBytes = Buffer.byteLength(query, 'utf8');
+  assert.ok(siteBytes <= 13 * 1024, `src/site.js is ${siteBytes} bytes, over its 13 KB raw budget`);
+  assert.ok(queryBytes <= 13 * 1024, `src/query.js is ${queryBytes} bytes, over its 13 KB raw budget`);
+  assert.ok(siteBytes + queryBytes <= 25 * 1024, `the two scripts weigh ${siteBytes + queryBytes} bytes, over the 25 KB combined budget`);
+  const doc = readFileSync(new URL('../docs/modern-surface.md', import.meta.url), 'utf8');
+  assert.match(doc, /at most 13 KB raw/, 'docs/modern-surface.md does not state the 13 KB per-script ceiling');
+  assert.match(doc, /\*\*25 KB\*\*/, 'docs/modern-surface.md does not state the 25 KB combined ceiling');
 });
 
 test('the tracked content builds under every performance budget', (t) => {

@@ -523,7 +523,8 @@ test('the hero is a borderless two-column masthead at desktop', () => {
     /\.hero\s*\{[^}]*grid-template-columns:[^}]*\}/,
     'the desktop masthead has no two-column grid',
   );
-  assert.match(desktop, /\.hero-signal\s*\{[^}]*grid-area:\s*signal/, 'the Signal Map has no column beside the copy');
+  assert.match(desktop, /\.hero-counts\s*\{[^}]*grid-area:\s*counts/, 'the desktop masthead has no counts column');
+  assert.match(desktop, /\.ledger-grid\s*\{[^}]*grid-template-columns:/, 'the work ledger has no desktop columns');
 });
 
 test('the one-shot reveal and hover transforms stay inside the motion budget', () => {
@@ -543,9 +544,20 @@ test('the one-shot reveal and hover transforms stay inside the motion budget', (
     const ms = duration.endsWith('ms') ? Number(duration.slice(0, -2)) : Number(duration.slice(0, -1)) * 1000;
     assert.ok(ms >= 160 && ms <= 240, `a hover/focus transition runs for ${ms}ms, and the budget is 160-240ms`);
   }
-  assert.match(body, /\.hero h1\s*\{[^}]*animation:\s*hero-title-reveal 240ms/, 'the hero title does not reveal over 240ms');
-  assert.match(body, /@keyframes hero-title-reveal/, 'the hero reveal declares no keyframes');
+  assert.match(
+    body,
+    /\.hero h1,\s*\.article h1,\s*\.project h1,\s*\.about h1,\s*\.contact h1,\s*\.not-found h1\s*\{[^}]*animation:\s*page-title-reveal 240ms/,
+    'the page titles do not reveal over 240ms',
+  );
+  assert.match(body, /@keyframes page-title-reveal/, 'the page-title reveal declares no keyframes');
   assert.match(body, /animation-duration:\s*220ms/, 'the shared-shell view transition has no 220ms budget');
+  assert.match(body, /\.work-row,\s*\.strip-row\s*\{[^}]*transition:/, 'the work and strip rows carry no 180ms state transition');
+  assert.match(
+    body,
+    /\.work-row:hover \.work-arrow,\s*\.work-row:focus-visible \.work-arrow\s*\{[^}]*transform:\s*translateX\(4px\)/,
+    'the work-row arrow does not move 4px on hover and focus',
+  );
+  assert.match(body, /::view-transition-old\(page-title\)/, 'the page-title shared transition has no pseudo-element rule');
   assert.ok(!/\binfinite\b/.test(body), 'an animation repeats forever, and the motion budget is one-shot');
   assert.match(body, /\.project-card:hover,\s*\.project-card:focus-within/, 'focus-within does not mirror hover on a project card');
   assert.match(body, /\.article-card:hover,\s*\.article-card:focus-within/, 'focus-within does not mirror hover on an article card');
@@ -558,8 +570,8 @@ test('reduced motion turns the one-shot off and leaves every content state', () 
   const stopped = code(reduce.body);
   assert.match(
     stopped,
-    /\.hero h1\s*\{[^}]*animation:\s*none/,
-    'reduced motion leaves the hero reveal running',
+    /\.hero h1,\s*\.article h1,\s*\.project h1,\s*\.about h1,\s*\.contact h1,\s*\.not-found h1\s*\{[^}]*animation:\s*none/,
+    'reduced motion leaves the page-title reveal running',
   );
   assert.match(stopped, /@view-transition\s*\{[^}]*navigation:\s*none/, 'reduced motion leaves view transitions running');
   const rule = ruleBody('.hero h1');
@@ -572,8 +584,8 @@ test('reduced motion turns the one-shot off and leaves every content state', () 
   const moving = code(guard.body);
   assert.match(
     moving,
-    /\.hero h1\s*\{[^}]*animation:\s*hero-title-reveal 240ms/,
-    'the 240ms hero reveal left the no-preference guard',
+    /\.hero h1,\s*\.article h1,\s*\.project h1,\s*\.about h1,\s*\.contact h1,\s*\.not-found h1\s*\{[^}]*animation:\s*page-title-reveal 240ms/,
+    'the 240ms page-title reveal left the no-preference guard',
   );
 });
 
@@ -581,8 +593,37 @@ test('base state is visible, so a browser that never animates hides nothing', ()
   const title = ruleBody('.hero h1');
   assert.ok(!/opacity:\s*0\s*[;}]/.test(title), 'the hero title is hidden at rest, so a browser that never animates loses it');
   assert.ok(!/clip-path:\s*inset\(0 0 100%/.test(title), 'the hero title is clipped at rest');
-  const link = ruleBody('.signal-link');
-  assert.ok(!/opacity:\s*0\s*[;}]/.test(link), 'a Signal Map link is hidden at rest');
+  for (const retired of ['signal-map', 'signal-link', 'signal-node', 'signal-ring', 'hero-signal']) {
+    assert.ok(!SHEET.includes(retired), `src/styles.css still carries the retired Signal Map rule ${retired}`);
+  }
+});
+
+test('the Field Manual state hooks are styled and the built routes print them', (t) => {
+  for (const hook of [
+    '.work-row[data-active]',
+    '.strip-row[data-active]',
+    '.toc a[data-active]',
+    '.reading-progress[data-ready]',
+    '.disclosure[data-open]',
+    '.article-with-rail .article-rail',
+  ]) {
+    assert.ok(SHEET.includes(hook), `src/styles.css has no rule for the state hook ${hook}`);
+  }
+  const { root, outRoot } = built('/');
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const home = readFileSync(join(outRoot, 'index.html'), 'utf8');
+  assert.ok(home.includes('data-preview="clipspindle"'), 'the built home prints no work-ledger preview hook');
+  assert.ok(home.includes('data-article="one-step-one-commit"'), 'the built home prints no article-strip hook');
+  assert.ok(!home.includes('signal-map'), 'the built home still prints the Signal Map');
+  const work = readFileSync(join(outRoot, 'work', 'index.html'), 'utf8');
+  assert.ok(work.includes('<details class="disclosure">'), 'the built Work index prints no native disclosure');
+  const articles = readFileSync(join(outRoot, 'articles', 'index.html'), 'utf8');
+  assert.ok(articles.includes('class="search-controls"'), 'the built Articles index prints no search controls');
+  assert.ok(articles.includes('class="filters"'), 'the built Articles index prints no topic chips');
+  const article = readFileSync(join(outRoot, 'articles', 'one-step-one-commit', 'index.html'), 'utf8');
+  assert.ok(article.includes('data-reading-progress'), 'the built article prints no reading-progress rule');
+  assert.ok(article.includes('<div class="article-rail">'), 'the built article prints no contents rail');
+  assert.ok(article.includes('<nav class="toc"'), 'the built article prints no contents list');
 });
 
 test('the sheet stays under the 40 KB raw performance budget', () => {

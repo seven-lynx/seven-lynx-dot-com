@@ -134,6 +134,15 @@ h4 {
   letter-spacing: -0.015em;
 }
 
+.hero h1,
+.article h1,
+.project h1,
+.about h1,
+.contact h1,
+.not-found h1 {
+  view-transition-name: page-title;
+}
+
 a {
   color: var(--color-accent);
   text-decoration-thickness: 1px;
@@ -343,12 +352,6 @@ a.site-name:hover {
   min-width: 0;
 }
 
-.hero-signal {
-  display: grid;
-  place-items: center;
-  min-width: 0;
-}
-
 .hero-counts {
   display: flex;
   flex-wrap: wrap;
@@ -376,38 +379,6 @@ a.site-name:hover {
   color: var(--color-text);
   font-family: var(--font-display);
   font-size: var(--text-2xl);
-}
-
-.signal-map {
-  display: block;
-  width: 100%;
-  max-width: 22rem;
-  height: auto;
-  max-height: 55vh;
-}
-
-.signal-ring {
-  fill: none;
-  stroke: var(--color-grid);
-  stroke-width: 1;
-  opacity: 0.9;
-}
-
-.signal-link {
-  stroke: var(--color-accent-secondary);
-  stroke-width: 1;
-  stroke-dasharray: 4 6;
-  opacity: 0.55;
-}
-
-.signal-node {
-  fill: var(--color-accent);
-  stroke: var(--color-background);
-  stroke-width: 1.5;
-}
-
-.signal-node[data-kind="articles"] {
-  fill: var(--color-accent-secondary);
 }
 
 .actions {
@@ -463,16 +434,12 @@ a.site-name:hover {
 
 /* Section bands below the masthead: one rhythm of spacing and one heading size, so the page reads
  * as a walk rather than as four arrangements of the same card. */
-.featured,
-.selected-articles,
 .about-preview,
 .closing,
 .related {
   margin-top: var(--space-9);
 }
 
-.featured > h2,
-.selected-articles > h2,
 .about-preview > h2,
 .related > h2 {
   margin-bottom: var(--space-4);
@@ -480,9 +447,7 @@ a.site-name:hover {
   font-weight: 600;
 }
 
-.featured-strip,
 .article-list,
-.work-list,
 .related-list {
   display: grid;
   gap: var(--space-5);
@@ -491,9 +456,7 @@ a.site-name:hover {
   list-style: none;
 }
 
-.featured-strip > li,
 .article-list > li,
-.work-list > li,
 .related-list > li {
   display: flex;
 }
@@ -681,10 +644,6 @@ a.site-name:hover {
   border-top: 1px solid var(--color-border);
 }
 
-.work-list {
-  margin-top: var(--space-6);
-}
-
 /* The home editorial layout: a numbered work ledger beside a large preview panel, then an article
  * strip whose note follows the active row. The first preview is printed visible and the script hides
  * the rest until a row asks for it; without the script the first project's plate is the fallback. */
@@ -757,6 +716,12 @@ a.site-name:hover {
 }
 
 .work-row[data-active] {
+  border-left-color: var(--color-accent);
+  background-color: var(--color-surface);
+}
+
+.work-row:hover,
+.work-row:focus-visible {
   border-left-color: var(--color-accent);
   background-color: var(--color-surface);
 }
@@ -919,6 +884,12 @@ a.site-name:hover {
   background-color: var(--color-surface);
 }
 
+.strip-row:hover,
+.strip-row:focus-visible {
+  border-left-color: var(--color-accent);
+  background-color: var(--color-surface);
+}
+
 .strip-date,
 .strip-time {
   color: var(--color-text-muted);
@@ -1021,6 +992,10 @@ a.site-name:hover {
   font-size: var(--text-xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+
+.disclosure summary:hover {
+  color: var(--color-accent-strong);
 }
 
 .disclosure[data-open] {
@@ -1454,6 +1429,22 @@ a.site-name:hover {
       transform 180ms ease;
   }
 
+  .work-row,
+  .strip-row {
+    transition:
+      color 180ms ease,
+      background-color 180ms ease,
+      border-color 180ms ease;
+  }
+
+  .work-arrow {
+    transition: transform 180ms ease;
+  }
+
+  summary {
+    transition: color 180ms ease;
+  }
+
   .action:hover,
   .action:focus-visible,
   .link:hover,
@@ -1473,11 +1464,21 @@ a.site-name:hover {
     transform: translateY(-2px);
   }
 
-  .hero h1 {
-    animation: hero-title-reveal 240ms ease-out both;
+  .work-row:hover .work-arrow,
+  .work-row:focus-visible .work-arrow {
+    transform: translateX(4px);
   }
 
-  @keyframes hero-title-reveal {
+  .hero h1,
+  .article h1,
+  .project h1,
+  .about h1,
+  .contact h1,
+  .not-found h1 {
+    animation: page-title-reveal 240ms ease-out both;
+  }
+
+  @keyframes page-title-reveal {
     from {
       opacity: 0;
       transform: translateY(0.4rem);
@@ -1492,7 +1493,9 @@ a.site-name:hover {
   ::view-transition-old(site-header),
   ::view-transition-new(site-header),
   ::view-transition-old(site-footer),
-  ::view-transition-new(site-footer) {
+  ::view-transition-new(site-footer),
+  ::view-transition-old(page-title),
+  ::view-transition-new(page-title) {
     animation-duration: 220ms;
   }
 }
@@ -1507,7 +1510,12 @@ a.site-name:hover {
     navigation: none;
   }
 
-  .hero h1 {
+  .hero h1,
+  .article h1,
+  .project h1,
+  .about h1,
+  .contact h1,
+  .not-found h1 {
     animation: none;
   }
 }
@@ -1518,11 +1526,6 @@ a.site-name:hover {
   :root {
     --gutter: var(--space-6);
     --scroll-offset: calc(var(--space-9) + var(--space-4));
-  }
-
-  .featured-strip,
-  .work-list {
-    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
   }
 
   .article-list {
@@ -1547,10 +1550,6 @@ a.site-name:hover {
 
   .hero-copy {
     grid-area: copy;
-  }
-
-  .hero-signal {
-    grid-area: signal;
   }
 
   .hero-counts {
@@ -1610,10 +1609,6 @@ a.site-name:hover {
     grid-column: 2;
     grid-row: 2;
   }
-
-  .featured-strip {
-    grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
-  }
 }
 
 /* The narrowest screen the page is designed for: the links and the site name wrap as one group and
@@ -1635,10 +1630,6 @@ a.site-name:hover {
 
   .about-preview {
     padding: var(--space-5);
-  }
-
-  .signal-map {
-    max-width: 16rem;
   }
 
   .primary-nav ul {

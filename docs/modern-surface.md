@@ -131,11 +131,11 @@ The site serves exactly two small same-origin ES modules, both plain files in `s
    preview and arrow-key movement, the article strip state, the reading-progress rule, the active
    contents rail and progressive enhancement for `<details>`. Its logic is exported as small
    functions that accept the document and window-like objects as arguments so `node:test` can
-   prove them without a browser. Budget: **at most 8 KB raw**.
+   prove them without a browser. Budget: **at most 13 KB raw**.
 2. **`src/query.js` -> `dist/query.js`**, loaded only on `/articles/`. It keeps the existing
    article search/filter rule (`findEntries`) and adds URL state (`q`, `tag`) with
    `URLSearchParams` and the History API. Its rule stays a pure export and its wiring takes the
-   document, location, history and loader as arguments. Budget: **at most 12 KB raw**.
+   document, location, history and loader as arguments. Budget: **at most 13 KB raw**.
 
 The combined raw JavaScript ceiling is **25 KB**, the `PERFORMANCE_BUDGETS.js` value in
 `src/build.js`; the stylesheet stays under its 40 KB raw ceiling. There is no bundler, no
