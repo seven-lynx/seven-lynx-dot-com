@@ -21,6 +21,7 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Docs
 
+- record the Field Manual direction in `docs/modern-surface.md` with the warm-paper palette, Newsreader/Public Sans/IBM Plex Mono type stacks, editorial grid, imagery rules, interaction model, motion budget, two-script architecture and retired Night Signal rules, and carry the decision and script budgets in plan sections 9 and 19.
 - add the Sonarr, Radarr, and Prowlarr guides.
 - add the JavaScript, TypeScript, Python, Kotlin, Rust, and SQL/PostgreSQL practical guides plus the BrightScript, PowerShell, Raspberry Pi setup, Raspberry Pi robotics, Raspberry Pi OS, and SunFounder PiDog guides.
 - trim the "How to plan and design an app from the ground up" article to fit the 25 KB HTML performance budget: drop three asides and one closing sentence in `content/articles/plan-and-design-an-app.md`, and `dist/articles/plan-and-design-an-app/index.html` now builds to 25426 bytes instead of 26704, bringing `test/performance-budget.test.js`'s tracked-content test back to green and `npm test` to 273 passing.
