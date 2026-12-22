@@ -526,6 +526,39 @@ test('any motion the two client scripts start is gated on reduced motion', () =>
   }
 });
 
+test('the focus outline is the accent ink offset 2px, never a glow', () => {
+  const at = SHEET.indexOf(':focus-visible {');
+  assert.notEqual(at, -1, 'src/styles.css declares no :focus-visible rule');
+  const body = SHEET.slice(SHEET.indexOf('{', at) + 1, SHEET.indexOf('}', at));
+  assert.match(body, /outline:\s*2px solid var\(--color-accent\)/, 'focus is not a 2px accent outline');
+  assert.match(body, /outline-offset:\s*2px/, 'focus outline is not offset 2px');
+  assert.ok(!/box-shadow|text-shadow/.test(body), 'focus is drawn as a glow');
+  assert.ok(!/outline:\s*none/.test(SHEET), 'a rule removes the focus outline');
+});
+
+test('the preview plate cross-fades once over 180ms, and reduced motion removes it', () => {
+  const guard = motionBlocks().find(({ query }) => /no-preference/.test(query));
+  assert.notEqual(guard, undefined, 'src/styles.css has no no-preference motion block');
+  const moving = code(guard.body);
+  assert.match(moving, /\.preview-item:not\(\[hidden\]\)\s*\{[^}]*animation:\s*preview-fade 180ms/, 'the plate has no 180ms cross-fade');
+  assert.match(moving, /@keyframes preview-fade/, 'preview-fade has no keyframes');
+  assert.ok(!/\binfinite\b/.test(moving), 'a motion block loops forever');
+  const reduce = motionBlocks().find(({ query }) => /\breduce\b/.test(query));
+  assert.notEqual(reduce, undefined, 'src/styles.css has no reduced-motion block');
+  const stopped = code(reduce.body);
+  assert.match(stopped, /preview-item\s*\{[^}]*animation:\s*none/, 'reduced motion leaves the plate fade running');
+  assert.match(stopped, /preview-item\s*\{[^}]*transition:\s*none/, 'reduced motion leaves transitions on the plate');
+});
+
+test('the Work index prints filter chips with aria-pressed and a live count', (t) => {
+  const work = built(t).find((entry) => entry.path === 'work/index.html')?.html ?? '';
+  assert.equal([...work.matchAll(/class="filter-chip"/g)].length, 5, 'the Work index does not print five filter chips');
+  assert.match(work, /aria-pressed="true"/, 'no filter chip is pressed');
+  assert.match(work, /aria-pressed="false"/, 'no filter chip is unpressed');
+  assert.match(work, /data-work-count>1<\/span>/, 'the live count does not start at the project count');
+  assert.ok(work.includes('aria-live="polite"'), 'the count is not announced politely');
+});
+
 test('every page prints its content in the HTML, so no script is required to read it', (t) => {
   const found = built(t);
   const pageAt = (path) => found.find((entry) => entry.path === path)?.html;
