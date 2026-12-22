@@ -1,9 +1,10 @@
-// The home interaction contract: the work ledger previews the focused or hovered project, the
-// article strip changes state on focus or pointer, arrow keys move between rows, and both pages
+// The interaction contract: the home bench swaps the plate on focus or pointer, the Work floor
+// marks one bay active, its filter chips reflow the bays and keep the live count, and both pages
 // remain complete HTML without the script. The fake document keeps the real module's seams honest:
 // `src/site.js` takes the document as an argument, so a test never opens a socket or a browser.
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import { parseFrontMatter } from '../src/frontmatter.js';
@@ -13,9 +14,6 @@ import {
   arrowStep,
   isCondensed,
   readingProgress,
-  showArticle,
-  showPreview,
-  wireArticleStrip,
   wireContents,
   wireDisclosure,
   wireHeader,
@@ -23,7 +21,7 @@ import {
   wireReadingProgress,
   wireSite,
   wireWorkFilter,
-  wireWorkIndex,
+  wireWorkFloor,
   workFilterMatches,
 } from '../src/site.js';
 
@@ -95,6 +93,77 @@ function fakeRow(dataset = {}) {
       handlers.get('focus')?.({});
     },
   };
+}
+
+/** One Work bay and its list item: the hooks `wireWorkFilter` and `wireWorkFloor` read. */
+function floorFixture(specs = [{}, {}, {}]) {
+  const list = { dataset: {}, hidden: false };
+  const holders = [];
+  const bays = specs.map((spec, index) => {
+    const holder = { dataset: {}, hidden: false, style: { display: '' } };
+    holders.push(holder);
+    const handlers = new Map();
+    const bay = {
+      dataset: {
+        status: spec.status ?? 'in-development',
+        type: spec.type ?? 'cli',
+        slug: spec.slug ?? `p${index + 1}`,
+      },
+      attrs: {},
+      hidden: false,
+      focused: null,
+      handlers,
+      closest(selector) {
+        if (selector === 'li') return holder;
+        if (selector === '.ns-bays') return list;
+        return null;
+      },
+      setAttribute(name, value) {
+        this.attrs[name] = value;
+      },
+      addEventListener(type, handler) {
+        handlers.set(type, handler);
+      },
+      fire(type, event = {}) {
+        handlers.get(type)?.(event);
+      },
+      removeAttribute(name) {
+        delete this.attrs[name];
+      },
+      focus(options) {
+        this.focused = options ?? true;
+        handlers.get('focus')?.({});
+      },
+    };
+    return bay;
+  });
+  return { list, holders, bays };
+}
+
+/** A fake Work document with the five chips, controls, count and the bay list. */
+function floorDocument({ list, bays }, override = {}) {
+  const buttons = override.buttons ?? [
+    fakeRow({ workFilter: 'all' }),
+    fakeRow({ workFilter: 'released' }),
+    fakeRow({ workFilter: 'in-development' }),
+    fakeRow({ workFilter: 'application' }),
+    fakeRow({ workFilter: 'cli' }),
+  ];
+  const controls = override.controls ?? { dataset: {} };
+  const count = override.count ?? { textContent: '' };
+  const document = {
+    querySelectorAll: (selector) =>
+      selector === '[data-ns-bay]' ? bays : selector === '[data-work-filter]' ? buttons : [],
+    querySelector: (selector) =>
+      selector === '[data-work-controls]'
+        ? controls
+        : selector === '[data-work-count]'
+          ? count
+          : selector === '.ns-bays'
+            ? list
+            : null,
+  };
+  return { buttons, controls, count, document };
 }
 
 test('the home renders the Night Shift bench hooks and no retired ledger', () => {
@@ -289,129 +358,129 @@ test('pointer tilt stays inside the shell and disappears under reduced motion', 
   assert.deepEqual(still.shell.style.props, {}, 'reduced motion still writes tilt variables');
 });
 
-test('showPreview and focus switch the visible plate and the active row', () => {
-  const rows = [fakeRow({ preview: 'a' }), fakeRow({ preview: 'b' }), fakeRow({ preview: 'c' })];
-  const items = [fakeRow({ previewItem: 'a' }), fakeRow({ previewItem: 'b' }), fakeRow({ previewItem: 'c' })];
-  const document = {
-    querySelectorAll: (selector) => (selector === '[data-preview]' ? rows : selector === '[data-preview-item]' ? items : []),
-  };
-  const wired = wireWorkIndex({ document });
-  assert.equal(wired.show('b'), 'b', 'showPreview returned another slug');
-  assert.deepEqual(items.map((item) => item.hidden), [true, false, true], 'only the active preview is visible');
-  assert.deepEqual(rows.map((row) => row.dataset.active !== undefined), [false, true, false], 'the active row is not marked');
-  rows[2].fire('pointerenter');
-  assert.deepEqual(items.map((item) => item.hidden), [true, true, false], 'pointer entry did not swap the preview');
-  assert.equal(rows[2].dataset.active, '', 'pointer entry did not mark its row active');
+test('focus and pointer entry mark one Work bay active and quiet the others', () => {
+  const fixture = floorFixture();
+  const { document } = floorDocument(fixture);
+  const wired = wireWorkFloor({ document });
+  assert.equal(wired.bays.length, 3, 'wireWorkFloor did not return the bays it wired');
+  assert.equal(fixture.list.dataset.active, undefined, 'a bay is active before the reader touches one');
+  fixture.bays[1].fire('focus');
+  assert.equal(fixture.bays[1].dataset.active, '', 'focus did not mark its bay active');
+  assert.equal(fixture.holders[1].dataset.active, '', 'focus did not mark its list item active');
+  assert.equal(fixture.list.dataset.active, '', 'focus did not mark the bay list active');
+  assert.equal(fixture.bays[0].dataset.active, undefined, 'the first bay stayed active after focus moved');
+  assert.equal(fixture.holders[0].dataset.active, undefined, 'the first list item stayed active');
+  fixture.bays[2].fire('pointerenter');
+  assert.equal(fixture.bays[2].dataset.active, '', 'pointer entry did not mark its bay active');
+  assert.equal(fixture.holders[2].dataset.active, '', 'pointer entry did not mark its list item active');
+  assert.equal(fixture.bays[1].dataset.active, undefined, 'the focused bay stayed active after pointer entry');
+  assert.equal(fixture.holders[1].dataset.active, undefined, 'the focused list item stayed active');
 });
 
-test('arrow keys move focus through the work index without scrolling and wrap at the ends', () => {
-  const rows = [fakeRow({ preview: 'a' }), fakeRow({ preview: 'b' }), fakeRow({ preview: 'c' })];
-  const items = [fakeRow({ previewItem: 'a' }), fakeRow({ previewItem: 'b' }), fakeRow({ previewItem: 'c' })];
-  const document = {
-    querySelectorAll: (selector) => (selector === '[data-preview]' ? rows : selector === '[data-preview-item]' ? items : []),
-  };
-  wireWorkIndex({ document });
+test('arrow keys, Home and End move focus between visible Work bays and wrap at the ends', () => {
+  const fixture = floorFixture();
+  wireWorkFloor({ document: floorDocument(fixture).document });
   let prevented = 0;
-  rows[0].fire('keydown', { key: 'ArrowDown', preventDefault: () => { prevented += 1; } });
-  assert.equal(prevented, 1, 'the arrow key was not claimed from scrolling');
-  assert.deepEqual(rows[1].focused, { preventScroll: true }, 'ArrowDown did not focus the next row without scrolling');
-  assert.equal(items[1].hidden, false, 'ArrowDown did not update the preview');
-  rows[2].fire('keydown', { key: 'ArrowRight', preventDefault() {} });
-  assert.equal(items[0].hidden, false, 'ArrowRight did not wrap to the first row');
-  rows[0].fire('keydown', { key: 'End', preventDefault() {} });
-  assert.equal(items[2].hidden, false, 'End did not jump to the last row');
-  rows[2].fire('keydown', { key: 'Home', preventDefault() {} });
-  assert.equal(items[0].hidden, false, 'Home did not jump to the first row');
+  fixture.bays[0].fire('keydown', { key: 'ArrowRight', preventDefault: () => { prevented += 1; } });
+  assert.equal(prevented, 1, 'ArrowRight was not claimed from scrolling');
+  assert.equal(fixture.bays[1].focused, true, 'ArrowRight did not focus the next bay');
+  assert.equal(fixture.bays[1].dataset.active, '', 'ArrowRight did not focus the next bay visibly');
+  fixture.bays[1].fire('keydown', { key: 'ArrowDown', preventDefault() {} });
+  assert.equal(fixture.bays[2].focused, true, 'ArrowDown did not focus the next bay');
+  fixture.bays[2].fire('keydown', { key: 'ArrowRight', preventDefault() {} });
+  assert.equal(fixture.bays[0].focused, true, 'ArrowRight did not wrap to the first bay');
+  fixture.bays[2].fire('keydown', { key: 'Home', preventDefault() {} });
+  assert.equal(fixture.bays[0].focused, true, 'Home did not jump to the first bay');
+  fixture.bays[0].fire('keydown', { key: 'End', preventDefault() {} });
+  assert.equal(fixture.bays[2].focused, true, 'End did not jump to the last bay');
+  fixture.holders[1].hidden = true;
+  fixture.bays[0].fire('keydown', { key: 'ArrowRight', preventDefault() {} });
+  assert.equal(fixture.bays[2].focused, true, 'ArrowRight did not skip the filtered-out bay');
+  fixture.bays[0].fire('keydown', { key: 'ArrowLeft', preventDefault() {} });
+  assert.equal(fixture.bays[2].focused, true, 'ArrowLeft did not wrap over the visible bays only');
+  fixture.bays[2].fire('keydown', { key: 'Tab', preventDefault() { throw new Error('Tab was claimed'); } });
   assert.equal(arrowStep(0, 3, 'Tab'), -1, 'a non-navigation key was claimed');
 });
 
-test('the Work filter chips set visible rows, count and pressed state', () => {
-  const buttons = [
-    fakeRow({ workFilter: 'all' }),
-    fakeRow({ workFilter: 'released' }),
-    fakeRow({ workFilter: 'in-development' }),
-    fakeRow({ workFilter: 'application' }),
-    fakeRow({ workFilter: 'cli' }),
-  ];
-  const rows = [
-    fakeRow({ preview: 'a', workRow: '', status: 'released', type: 'application' }),
-    fakeRow({ preview: 'b', workRow: '', status: 'in-development', type: 'cli' }),
-    fakeRow({ preview: 'c', workRow: '', status: 'released', type: 'cli' }),
-  ];
-  const items = [fakeRow({ previewItem: 'a' }), fakeRow({ previewItem: 'b' }), fakeRow({ previewItem: 'c' })];
-  const count = { textContent: '' };
-  const controls = { dataset: {} };
-  const document = {
-    querySelectorAll: (selector) =>
-      selector === '[data-work-filter]' ? buttons : selector === '[data-work-row]' ? rows : selector === '[data-preview-item]' ? items : [],
-    querySelector: (selector) =>
-      selector === '[data-work-controls]' ? controls : selector === '[data-work-count]' ? count : null,
-  };
+test('the Work filter chips reflow bays, hide misses and update the pressed chip and live count', () => {
+  const fixture = floorFixture([
+    { status: 'released', type: 'application', slug: 'a' },
+    { status: 'in-development', type: 'cli', slug: 'b' },
+    { status: 'released', type: 'cli', slug: 'c' },
+  ]);
+  const { buttons, controls, count, document } = floorDocument(fixture);
   const wired = wireWorkFilter({ document });
+  assert.equal(wired.bays.length, 3, 'wireWorkFilter did not return the bays it wired');
   assert.equal(controls.dataset.ready, '', 'the controls are not marked ready');
-  assert.deepEqual(rows.map((row) => row.hidden), [false, false, false], 'All hid a row');
+  assert.deepEqual(fixture.bays.map((bay) => bay.hidden), [false, false, false], 'All hid a bay');
+  assert.deepEqual(fixture.holders.map((holder) => holder.hidden), [false, false, false], 'All hid a list item');
   assert.equal(count.textContent, '3', 'All printed the wrong count');
   assert.equal(buttons[0].attrs['aria-pressed'], 'true', 'All is not pressed');
+  fixture.bays[0].dataset.active = '';
+  fixture.holders[0].dataset.active = '';
+  fixture.list.dataset.active = '';
   buttons[1].fire('click');
-  assert.deepEqual(rows.map((row) => row.hidden), [false, true, false], 'Released kept the wrong rows');
+  assert.deepEqual(fixture.bays.map((bay) => bay.hidden), [false, true, false], 'Released kept the wrong bays');
+  assert.deepEqual(fixture.holders.map((holder) => holder.hidden), [false, true, false], 'Released kept the wrong list items');
+  assert.equal(fixture.holders[1].style.display, 'none', 'the filtered-out list item is still displayed');
+  assert.equal(fixture.holders[0].style.display, '', 'a visible list item got an inline display');
   assert.equal(count.textContent, '2', 'Released printed the wrong count');
   assert.equal(buttons[1].attrs['aria-pressed'], 'true', 'Released is not pressed');
   assert.equal(buttons[0].attrs['aria-pressed'], 'false', 'All stayed pressed after Released');
-  assert.equal(items[0].hidden, false, 'the first released preview is not visible');
   buttons[4].fire('click');
-  assert.deepEqual(rows.map((row) => row.hidden), [true, false, false], 'CLI kept the wrong rows');
+  assert.deepEqual(fixture.bays.map((bay) => bay.hidden), [true, false, false], 'CLI kept the wrong bays');
   assert.equal(count.textContent, '2', 'CLI printed the wrong count');
-  assert.equal(items[1].hidden, false, 'the preview did not fall back to the first visible row');
-  assert.equal(items[0].hidden, true, 'the filtered-out preview stayed visible');
-  assert.equal(wired.rows.length, 3, 'wireWorkFilter did not return the rows it wired');
+  assert.equal(fixture.bays[0].dataset.active, undefined, 'the active bay stayed marked after the filter hid it');
+  assert.equal(fixture.holders[0].dataset.active, undefined, 'the active list item stayed marked after the filter hid it');
+  assert.equal(fixture.list.dataset.active, undefined, 'the bay list stayed active with no visible active bay');
+  buttons[3].fire('click');
+  assert.deepEqual(fixture.bays.map((bay) => bay.hidden), [false, true, true], 'Application kept the wrong bays');
+  assert.equal(count.textContent, '1', 'Application printed the wrong count');
+  buttons[0].fire('click');
+  assert.deepEqual(fixture.bays.map((bay) => bay.hidden), [false, false, false], 'All did not restore every bay');
+  assert.equal(count.textContent, '3', 'All did not restore the count');
+  assert.ok(document.querySelectorAll('[data-ns-bay]').length === 3, 'the fixture bays are not the filter rows');
   assert.equal(workFilterMatches({ dataset: { status: 'released' } }, 'all'), true, 'all did not match');
   assert.equal(workFilterMatches({ dataset: { status: 'released' } }, 'released'), true, 'status did not match');
   assert.equal(workFilterMatches({ dataset: { status: 'released' } }, 'cli'), false, 'an unrelated chip matched');
+  const work = renderWorkPage({ site: SITE, projects: PROJECTS });
+  assert.ok(work.includes('<details class="ns-all" data-ns-all>'), 'the Work index prints no fallback list for no-JS');
+  assert.ok(work.includes('<a class="ns-all-name" href="/work/calotype/">calotype</a>'), 'the Work fallback drops a project link');
 });
 
-test('the article strip note changes with the focused or hovered row', () => {
-  const rows = [
-    fakeRow({ article: 'one', articleTitle: 'One', articleSummary: 'First summary', articleDate: '2026-12-04' }),
-    fakeRow({ article: 'two', articleTitle: 'Two', articleSummary: 'Second summary', articleDate: '2026-12-05' }),
-  ];
-  const fields = {
-    '[data-article-note-date]': fakeRow(),
-    '[data-article-note-title]': fakeRow(),
-    '[data-article-note-summary]': fakeRow(),
-  };
-  const note = { querySelector: (selector) => fields[selector] ?? null };
-  const document = {
-    querySelectorAll: (selector) => (selector === '[data-article]' ? rows : []),
-    querySelector: (selector) => (selector === '[data-article-note]' ? note : null),
-  };
-  wireArticleStrip({ document });
-  assert.equal(fields['[data-article-note-title]'].textContent, 'One', 'the first note is not the first article');
-  rows[1].fire('focus');
-  assert.equal(fields['[data-article-note-title]'].textContent, 'Two', 'focus did not update the note title');
-  assert.equal(fields['[data-article-note-summary]'].textContent, 'Second summary', 'focus did not update the note summary');
-  assert.equal(fields['[data-article-note-date]'].textContent, '2026-12-05', 'focus did not update the note date');
-  assert.equal(rows[1].dataset.active, '', 'the focused row is not active');
-  assert.equal(rows[0].dataset.active, undefined, 'the old row stayed active');
-  rows[0].fire('pointerenter');
-  assert.equal(fields['[data-article-note-title]'].textContent, 'One', 'pointer entry did not update the note');
-});
-
-test('wireSite installs the header, work index and article strip seams', () => {
-  const rows = [fakeRow({ preview: 'a' })];
-  const items = [fakeRow({ previewItem: 'a' })];
+test('wireSite installs the header, Work floor and Work filter seams', () => {
   const header = { dataset: {} };
+  const fixture = floorFixture([{ status: 'released', type: 'cli', slug: 'a' }]);
+  const { buttons, controls, count } = floorDocument(fixture);
   const document = {
-    querySelector: (selector) => (selector === '.site-header' ? header : null),
-    querySelectorAll: (selector) => (selector === '[data-preview]' ? rows : selector === '[data-preview-item]' ? items : []),
+    querySelector: (selector) =>
+      selector === '.site-header'
+        ? header
+        : selector === '[data-work-controls]'
+          ? controls
+          : selector === '[data-work-count]'
+            ? count
+            : selector === '.ns-bays'
+              ? fixture.list
+              : null,
+    querySelectorAll: (selector) =>
+      selector === '[data-work-filter]' ? buttons : selector === '[data-ns-bay]' ? fixture.bays : [],
   };
   const win = { scrollY: 0, addEventListener() {} };
   const wired = wireSite({ document, win });
   assert.equal(wired.header === null, false, 'wireSite did not install the header state');
+  assert.equal(wired.floor === null, false, 'wireSite did not install the Work floor wiring');
+  assert.equal(wired.filter === null, false, 'wireSite did not install the Work filter wiring');
   assert.equal(isCondensed(0), false, 'the header is condensed at the top of the page');
   assert.equal(isCondensed(25), true, 'the header never condenses on scroll');
-  assert.equal(showPreview([], [], ''), '', 'showPreview did not return the slug it showed');
-  assert.equal(showArticle([], null, ''), '', 'showArticle returned a slug for an empty list');
   assert.equal(wireHeader({ document: { querySelector: () => null } }), null, 'wireHeader wired no header');
+});
+
+test('reduced motion removes the Work floor lift and transitions', () => {
+  const sheet = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const reduce = sheet.slice(sheet.indexOf('@media (prefers-reduced-motion: reduce)'));
+  assert.match(reduce, /\.ns-bay\s*\{[^}]*transform:\s*none/, 'reduced motion leaves the bay lift running');
+  assert.match(reduce, /\.ns-bay,\s*\.ns-work \.filter-chip\s*\{[^}]*transition:\s*none/, 'reduced motion leaves floor transitions running');
 });
 
 test('the Articles index reads q and tag from the URL and writes them back on input and change', async () => {

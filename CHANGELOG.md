@@ -21,6 +21,7 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Added
 
+- wire the Work floor script: focus and pointer entry mark one bay active and quiet the others, arrow keys plus Home and End move focus across visible bays, and the filter chips reflow bays, hide misses and keep the live count and pressed chip; retire the old preview and article-strip wiring.
 - replace the Work index with the Night Shift Work floor: server-rendered numbered bays linking each project, with status stamps, versions, types, hero slices and quick-look facts, filter chips and a live count in the floor header, plus a complete fallback list for no-JS.
 - add the Night Shift Work floor shell: a scoped dark specimen hall, numbered bay grid with hero-slice framing and status stamps, filter-chip styling, hover/focus lift with inactive dimming, a 390px layout and reduced-motion overrides, with the sheet compacted to stay under its 40 KB budget.
 - add the home bench script: focus and pointer entry select a row, arrow keys plus Home and End move selection, and the plate, readout, image, links and ghost word update from row data, with a reduced-motion-safe pointer tilt.
