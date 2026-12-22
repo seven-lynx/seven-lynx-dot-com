@@ -21,6 +21,7 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Docs
 
+- trim the "How to plan and design an app from the ground up" article to fit the 25 KB HTML performance budget: drop three asides and one closing sentence in `content/articles/plan-and-design-an-app.md`, and `dist/articles/plan-and-design-an-app/index.html` now builds to 25426 bytes instead of 26704, bringing `test/performance-budget.test.js`'s tracked-content test back to green and `npm test` to 273 passing.
 - add the article "How to plan and design an app from the ground up": `content/articles/plan-and-design-an-app.md` is the first article written through the guide workflow, from a brief and an evidence pack, and it opens on the one-page plan the method asks a reader to write.
 - give that article more life after the owner's voice read: 68 lines changed across 35 insertions and 33 deletions, cutting formulaic openers and adding first-person asides, with every fact, code block, quote and citation unchanged (style gate 0 hard, 0 flags).
 - correct the user guide's citations and its `docs/plan.md` note: the reproducible-build test is `test/build.test.js:608-616`, origin files are written at `src/build.js:240-249`, and `docs/plan.md` is stated as out of scope rather than local-only.
