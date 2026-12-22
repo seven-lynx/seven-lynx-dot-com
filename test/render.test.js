@@ -131,6 +131,27 @@ test('the words the file carries are the words the page prints', () => {
   assert.ok(!PAGE.includes('In development'), 'the page prettified the status, so a card and its page can disagree');
 });
 
+test('the dossier masthead carries the stamp and accent rule, and the status strip mirrors the quick facts', () => {
+  const fields = new Map(PROJECT.fields);
+  fields.set('accent', 'pine');
+  fields.set('version', '0.6.1');
+  fields.set('platforms', ['Windows', 'Linux']);
+  const page = renderProjectPage({ ...PROJECT, fields }, { site: SITE });
+  assert.ok(page.includes('<article class="project" data-accent="pine">'), 'the dossier carries no accent ink');
+  assert.ok(page.includes('<header>\n<span class="dossier-rule" aria-hidden="true"></span>\n<p class="dossier-stamp"><span class="status-stamp"'), 'the masthead carries no accent rule and stamp');
+  assert.ok(page.indexOf('class="dossier-rule"') < page.indexOf('<h1>'), 'the accent rule is not above the title');
+  assert.ok(page.includes('<dl class="status-strip">'), 'the dossier prints no status strip');
+  for (const piece of [
+    '<div><dt>Status</dt><dd>in-development</dd></div>',
+    '<div><dt>Version</dt><dd>0.6.1</dd></div>',
+    '<div><dt>Type</dt><dd><span class="type">cli</span></dd></div>',
+    '<div><dt>Platforms</dt><dd>Windows, Linux</dd></div>',
+  ]) {
+    assert.ok(page.includes(piece), `the status strip is missing ${piece}`);
+  }
+  assert.ok(!page.includes('<p class="meta">'), 'the old meta repeats a second stamp beside the title');
+});
+
 test('a word that is markup is printed as text, and the body is escaped once', () => {
   const fields = new Map(PROJECT.fields);
   fields.set('title', 'less < than & more');

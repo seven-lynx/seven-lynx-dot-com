@@ -653,6 +653,24 @@ function renderProjectContentsRail(sections = []) {
 }
 
 /**
+ * The status strip: status word, version, type and platforms, from front matter only. Mirrors the
+ * quick-facts strip under the dossier summary.
+ */
+function renderStatusStrip(project, status, type) {
+  const facts = [['Status', escapeHtml(status)]];
+  const version = project.fields?.get('version');
+  if (typeof version === 'string' && version !== '') facts.push(['Version', escapeHtml(version)]);
+  facts.push(['Type', `<span class="type">${escapeHtml(type)}</span>`]);
+  const platforms = project.fields?.get('platforms');
+  if (Array.isArray(platforms) && platforms.length > 0) facts.push(['Platforms', escapeHtml(platforms.join(', '))]);
+  return [
+    '<dl class="status-strip">',
+    ...facts.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${value}</dd></div>`),
+    '</dl>',
+  ].join('\n');
+}
+
+/**
  * The quick-facts strip: `version`, `stack` and `platforms` when the page carries them. A page with
  * none of the three prints nothing, so its current masthead and prose stand unchanged.
  */
@@ -1269,14 +1287,17 @@ export function renderProjectPage(project, { site, base = ROOT, projects = [], a
   const hero = heroPicture === undefined ? '' : renderProjectHero(heroPicture, { base });
   const rail = renderProjectContentsRail(sections);
   const quickFacts = renderQuickFacts(project);
+  const statusStrip = renderStatusStrip(project, status, type);
   const figures = galleryPictures.map((picture) => figureOf(picture, base)).join('\n');
   const actions = linkActions(project, base);
   const article = [
     `<article class="project"${accent === '' ? '' : ` data-accent="${escapeHtml(accent)}"`}>`,
     '<header>',
+    '<span class="dossier-rule" aria-hidden="true"></span>',
+    `<p class="dossier-stamp">${renderStatusStamp(status)}</p>`,
     `<h1>${escapeHtml(title)}</h1>`,
     `<p class="summary">${escapeHtml(summary)}</p>`,
-    `<p class="meta">${renderStatusStamp(status)} <span class="type">${escapeHtml(type)}</span></p>`,
+    statusStrip,
     renderTagList(tags),
   ];
   if (actions.length > 0) article.push(`<p class="links">${actions.join('')}</p>`);

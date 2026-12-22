@@ -1278,11 +1278,13 @@ a.site-name:hover {
 .project-hero { margin: 0; }
 .project-hero img { display: block; width: 100%; aspect-ratio: 16 / 9; height: auto; object-fit: cover; border: 1px solid var(--color-border); border-radius: var(--radius-card); }
 .project-hero figcaption { margin-top: var(--space-2); color: var(--color-text-muted); font-family: var(--font-mono); font-size: var(--text-xs); }
-.quick-facts, .contents-rail, .figure-frame, .recording-frame, .metric-strip, .code-panel { border: 1px solid var(--color-border); border-radius: var(--radius-card); }
-.quick-facts, .contents-rail, .figure-frame, .recording-frame, .metric-strip { background-color: var(--color-surface); }
-.quick-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3) var(--space-5); margin: 0; padding: var(--space-4) var(--space-5); }
-.quick-facts dt, .contents-rail-title, .metric-strip dt { color: var(--color-text-muted); font-family: var(--font-mono); font-size: var(--text-xs); letter-spacing: 0.06em; text-transform: uppercase; }
-.quick-facts dd { margin: var(--space-1) 0 0; font-family: var(--font-mono); font-size: var(--text-sm); }
+.quick-facts, .status-strip, .contents-rail, .figure-frame, .recording-frame, .metric-strip, .code-panel { border: 1px solid var(--color-border); border-radius: var(--radius-card); }
+.quick-facts, .status-strip, .contents-rail, .figure-frame, .recording-frame, .metric-strip { background-color: var(--color-surface); }
+.quick-facts, .status-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3) var(--space-5); margin: 0; padding: var(--space-4) var(--space-5); }
+.quick-facts dt, .status-strip dt, .contents-rail-title, .metric-strip dt { color: var(--color-text-muted); font-family: var(--font-mono); font-size: var(--text-xs); letter-spacing: 0.06em; text-transform: uppercase; }
+.quick-facts dd, .status-strip dd { margin: var(--space-1) 0 0; font-family: var(--font-mono); font-size: var(--text-sm); }
+.dossier-rule { display: block; width: 2.5rem; height: 2px; margin-bottom: var(--space-3); background-color: var(--project-accent, var(--color-accent)); }
+.dossier-stamp { margin: 0 0 var(--space-2); }
 .project-layout { display: grid; gap: var(--space-5); }
 .contents-rail { padding: var(--space-4) var(--space-5); font-size: var(--text-sm); }
 .contents-rail-title { margin: 0 0 var(--space-2); }
@@ -1300,7 +1302,7 @@ a.site-name:hover {
 .metric-strip dd { margin: var(--space-1) 0 0; font-family: var(--font-mono); font-size: var(--text-lg); }
 
 @media (min-width: 40rem) {
-  .quick-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .quick-facts, .status-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .media-row { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .metric-strip { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); }
 }
