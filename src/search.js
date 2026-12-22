@@ -1,14 +1,15 @@
-// The index search reads, and nothing that runs in a browser. `searchIndex` takes the pages the build
-// read and returns `{ entries }`, one entry per page in `content/projects/` and `content/articles/`,
-// because search is one generated JSON index of titles, summaries, tags and body text - no index
-// service, and no network call at page load.
+// The index search reads, and nothing that runs in a browser. `searchIndex` takes the articles the
+// build read and returns `{ entries }`, one entry per page in `content/articles/`, because search is
+// one generated JSON index of titles, summaries, tags and body text - no index service, and no
+// network call at page load. The work stays out of the index rather than shipping entries the one
+// search page can never show: the field lives on the Articles index and prints article cards only,
+// so an entry for a project would be bytes no reader could ever surface. The scope can widen when
+// search moves site-wide, and `19-research-enhancements/02` records that decision.
 //
 // An entry is `{ kind, title, url, summary, tags, text }`. The first four are what section 12 names,
-// `kind` is which route the page belongs to, and `url` is the link the page's own card prints. `kind` is
-// load-bearing rather than decorative: it is `work` or `articles`, the words the two routes are served
-// at, and `url()` builds `url` from the same word - so a result cannot point somewhere the card beside
-// it does not, and section 14's "filter by `Work` or `Articles`" is that field when `03-discovery/02`
-// writes the control.
+// `kind` is the route the page belongs to, and `url` is the link the page's own card prints. `kind` is
+// load-bearing rather than decorative: it is `articles`, the word the route is served at, and `url()`
+// builds `url` from the same word - so a result cannot point somewhere the card beside it does not.
 //
 // `text` is the body's words with the markup gone, and it comes from `marked`'s lexer - the library
 // that renders the page, at the version `package.json` pins - rather than from a regular expression
@@ -31,8 +32,7 @@ import { RenderError, list, url, word } from './render.js';
 /** The one markdown reader, so the tokens a page's text comes from are the ones its own page prints. */
 const MARKED = new Marked();
 
-/** The two routes the index carries, as the paths they are served at: `kind` and `url` are one decision. */
-const WORK = 'work';
+/** The one route the index carries, as the path it is served at: `kind` and `url` are one decision. */
 const ARTICLES = 'articles';
 
 /** A token that is not the page's prose: whitespace, a fenced block, and raw HTML. */
@@ -81,7 +81,7 @@ export function plainText(body) {
  * and the message names the file and the key, whether the page was refused on its way to a card or on
  * its way into the index.
  */
-function entry(page, kind, base) {
+function entry(page, base) {
   if (page?.file === undefined) {
     throw new RenderError(
       'searchIndex: the page carries no `file`, and a refusal has to say where to fix it',
@@ -92,9 +92,9 @@ function entry(page, kind, base) {
   const summary = word(page, 'summary', 'the index has nothing to print under the name');
   const tags = list(page, 'tags', 'the index knows the page by the tags it carries');
   return {
-    kind,
+    kind: ARTICLES,
     title,
-    url: url(`/${kind}/${slug}/`, base),
+    url: url(`/${ARTICLES}/${slug}/`, base),
     summary,
     tags: [...tags],
     text: plainText(page.body),
@@ -102,14 +102,14 @@ function entry(page, kind, base) {
 }
 
 /**
- * The whole index: the work in the order the build read it, then the articles in the order the build read
- * them. Nothing is sorted and nothing is selected here - the home page's three articles are section 6's
- * limit, the Articles index's featured-first order is section 8's, and a search that inherited either
- * would rank by a rule written for a listing. `03-discovery/02` decides the order a result list reads
- * in, from the seven fields this file carries.
+ * The whole index: the articles in the order the build read them. Nothing is sorted and nothing is
+ * selected here - the home page's three articles are section 6's limit, the Articles index's
+ * featured-first order is section 8's, and a search that inherited either would rank by a rule written
+ * for a listing. `src/query.js` scores the matches from the fields this file carries; the scope is the
+ * articles because the Articles index is the one page that loads the script and prints the cards.
  */
-export function searchIndex({ projects = [], articles = [], base = '/' } = {}) {
+export function searchIndex({ articles = [], base = '/' } = {}) {
   return {
-    entries: [...projects.map((page) => entry(page, WORK, base)), ...articles.map((page) => entry(page, ARTICLES, base))],
+    entries: articles.map((page) => entry(page, base)),
   };
 }

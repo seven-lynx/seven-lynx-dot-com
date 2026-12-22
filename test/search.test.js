@@ -31,7 +31,6 @@ import {
   renderFilterControls,
   renderArticleCard,
   renderArticlesPage,
-  renderProjectCard,
   renderSearchInput,
   renderWorkPage,
 } from '../src/render.js';
@@ -101,41 +100,42 @@ const LIBRARY = [article('one-step-one-commit'), article('read-a-log-first')];
 const links = (html) => [...html.matchAll(/href="([^"]+)"/g)].map(([, href]) => href);
 
 
-test('the index carries one entry per page, the work first, in the order the build read them', () => {
+test('the index carries one entry per article, in the order the build read them, and leaves the work out', () => {
   const { entries } = searchIndex({ projects: WORK, articles: LIBRARY });
 
   assert.deepEqual(
     entries.map(({ kind, title }) => `${kind}:${title}`),
-    ['work:calotype', 'work:roam', 'articles:one-step-one-commit', 'articles:read-a-log-first'],
-    'the index is not one entry per page in the order the build read them, so a result list would rank by an order nobody chose',
+    ['articles:one-step-one-commit', 'articles:read-a-log-first'],
+    'the index is not one entry per article in the order the build read them, or it carries a page the Articles index cannot show',
+  );
+  assert.ok(
+    entries.every(({ url }) => url.startsWith('/articles/')),
+    'a work entry sits in the index while /articles/ prints article cards only, so no search can ever surface it',
   );
   assert.deepEqual(
     entries[0],
     {
-      kind: 'work',
-      title: 'calotype',
-      url: '/work/calotype/',
-      summary: 'One sentence about calotype.',
-      tags: ['cli', 'image-generation'],
-      text: 'Overview calotype is one page.',
+      kind: 'articles',
+      title: 'one-step-one-commit',
+      url: '/articles/one-step-one-commit/',
+      summary: 'One sentence about one-step-one-commit.',
+      tags: ['workflow', 'git'],
+      text: 'Overview one-step-one-commit is an article.',
     },
-    'an entry does not carry the four things section 12 indexes, the kind section 14 filters by, and the link the page prints',
+    'an entry does not carry the four things section 12 indexes, its kind, and the link the page prints',
   );
 });
 
 test('a page with no body is an entry with no text rather than a build that stops', () => {
-  const { entries } = searchIndex({ projects: [project('roam', [], '')] });
+  const { entries } = searchIndex({ articles: [article('read-a-log-first', [], '')] });
 
   assert.equal(entries[0].text, '', 'a page with no body did not index as empty text');
-  assert.equal(entries[0].title, 'roam', 'a page with no body lost its title, and the title is front matter');
+  assert.equal(entries[0].title, 'read-a-log-first', 'a page with no body lost its title, and the title is front matter');
 });
 
 test('every entry links where the card beside it links, so a result cannot answer at a path the page does not', () => {
   const { entries } = searchIndex({ projects: WORK, articles: LIBRARY, base: BASE });
-  const cards = [
-    ...WORK.map((work) => renderProjectCard(work, { base: BASE, heading: 2 })),
-    ...LIBRARY.map((each) => renderArticleCard(each, { base: BASE, heading: 2 })),
-  ];
+  const cards = LIBRARY.map((each) => renderArticleCard(each, { base: BASE, heading: 2 }));
 
   entries.forEach((entry, at) => {
     const [href] = links(cards[at]);
@@ -151,7 +151,7 @@ test("the index moves with the base, because every link in it is url()'s", () =>
   }
   assert.equal(
     entries[0].url,
-    '/seven-lynx-dot-com/work/calotype/',
+    '/seven-lynx-dot-com/articles/one-step-one-commit/',
     'the base is a flag on the build, and an entry that ignored it is a link that breaks on the first deploy',
   );
 });
@@ -265,7 +265,6 @@ test('the build writes the index, reports it, and writes the same entries the mo
   assert.deepEqual(
     JSON.parse(raw),
     searchIndex({
-      projects: [parsed(files['content/projects/calotype.md'], 'content/projects/calotype.md')],
       articles: [parsed(files['content/articles/one-step-one-commit.md'], 'content/articles/one-step-one-commit.md')],
     }),
     'the file the build wrote is not the index the module returns, so the deployed index is a second answer',
@@ -293,18 +292,46 @@ const SITE = parsed(
 /** The one script, read as the build reads it: the file a page loads and the file this repository holds. */
 const SCRIPT = readFileSync(new URL('../src/query.js', import.meta.url), 'utf8');
 
-/** The index over the four fixtures, which is what every rule below is asked about. */
-const INDEX = searchIndex({ projects: WORK, articles: LIBRARY }).entries;
+/** The index over the article fixtures, which is what every rule below is asked about. */
+const INDEX = searchIndex({ articles: LIBRARY }).entries;
+
+/** Three hand-built entries for the scoring rules: a substring-only match, a body match and a title match. */
+const SCORED = [
+  {
+    kind: 'articles',
+    title: 'start anywhere',
+    url: '/articles/start/',
+    summary: 'One sentence.',
+    tags: ['git'],
+    text: 'part of the start',
+  },
+  {
+    kind: 'articles',
+    title: 'building',
+    url: '/articles/building/',
+    summary: 'An article about art.',
+    tags: ['git'],
+    text: 'Art in the body.',
+  },
+  {
+    kind: 'articles',
+    title: 'art of the build',
+    url: '/articles/art/',
+    summary: 'One sentence.',
+    tags: ['git'],
+    text: 'Words.',
+  },
+];
 
 test('a query keeps the entries whose words it has, and case is not a decision a reader makes', () => {
   assert.deepEqual(
-    findEntries(INDEX, { q: 'CALOTYPE' }).map(({ title }) => title),
-    ['calotype'],
+    findEntries(INDEX, { q: 'ONE-STEP-ONE-COMMIT' }).map(({ title }) => title),
+    ['one-step-one-commit'],
     'a word in the title was not found in capitals, so a reader has to know how the file was written',
   );
   assert.deepEqual(
-    findEntries(INDEX, { q: 'one page' }).map(({ title }) => title),
-    ['calotype', 'roam'],
+    findEntries(INDEX, { q: 'article' }).map(({ title }) => title),
+    ['one-step-one-commit', 'read-a-log-first'],
     'a word from the body did not match, so the index carries text no search reads',
   );
   assert.deepEqual(
@@ -313,7 +340,7 @@ test('a query keeps the entries whose words it has, and case is not a decision a
     'a word in a tag did not match, and a tag is what section 8 calls a topic',
   );
   assert.deepEqual(
-    findEntries(INDEX, { q: 'calotype roam' }),
+    findEntries(INDEX, { q: 'one-step read-a-log' }),
     [],
     'two words matched anything rather than both together, so a second word widened the search',
   );
@@ -321,11 +348,36 @@ test('a query keeps the entries whose words it has, and case is not a decision a
   assert.equal(findEntries(INDEX, {}).length, INDEX.length, 'an empty query dropped entries, and it narrows nothing');
 });
 
+test('a query matches words at the start, not substrings, and a title match ranks first', () => {
+  const found = findEntries(SCORED, { q: 'art' });
+  assert.deepEqual(
+    found.map(({ title }) => title),
+    ['art of the build', 'building'],
+    '"art" matched "start"/"part" or ranked a weaker field ahead of the title match',
+  );
+  assert.ok(
+    !found.some(({ title }) => title === 'start anywhere'),
+    '"art" matched inside "start", so a word in another word is evidence it should not be',
+  );
+  const prefix = findEntries(
+    [
+      { title: 'body first', summary: '', tags: [], text: 'art', url: '/articles/body/' },
+      { title: 'article of the build', summary: '', tags: [], text: 'words', url: '/articles/article/' },
+    ],
+    { q: 'art' },
+  );
+  assert.equal(
+    prefix[0].title,
+    'article of the build',
+    'a title that starts with the word did not outrank an exact match in the body',
+  );
+});
+
 test('the filter keeps the tag a reader chose, and the choice called All keeps everything', () => {
   assert.deepEqual(
-    findEntries(INDEX, { tag: 'cli' }).map(({ title }) => title),
-    ['calotype', 'roam'],
-    'the tag filter did not keep the work that carries the tag',
+    findEntries(INDEX, { tag: 'git' }).map(({ title }) => title),
+    ['one-step-one-commit', 'read-a-log-first'],
+    'the tag filter did not keep the articles that carry the tag',
   );
   assert.deepEqual(
     findEntries(INDEX, { tag: 'workflow' }).map(({ title }) => title),
@@ -402,7 +454,7 @@ test('a page the index cannot read stops the build by file and key, in the words
     'an article with no summary was indexed with a blank in it instead of refused, and a result with no sentence is one a reader cannot choose by',
   );
   assert.throws(
-    () => searchIndex({ projects: [{ fields: new Map() }] }),
+    () => searchIndex({ articles: [{ fields: new Map() }] }),
     { name: 'RenderError', message: /carries no `file`/ },
     'a page with no file was indexed, so a refusal would name nothing a person can open',
   );
@@ -535,4 +587,37 @@ test('the script wires nothing on a page with no controls, and refuses a call it
 
   assert.equal(await wire({ document: bare, load: async () => ({}) }), null, 'a page with no control was wired anyway');
   await assert.rejects(wire({}), TypeError, 'a call with no document was accepted, so a broken page fails silently');
+});
+
+test('the script puts a title match first when it narrows the cards, and drops a substring-only start', async () => {
+  const children = [];
+  const parent = {
+    appendChild(node) {
+      const at = children.indexOf(node);
+      if (at !== -1) children.splice(at, 1);
+      children.push(node);
+    },
+  };
+  const card = (url) => {
+    const node = control({ dataset: { url }, parentNode: parent });
+    children.push(node);
+    return node;
+  };
+  const building = card('/articles/building/');
+  const art = card('/articles/art/');
+  const start = card('/articles/start/');
+  const all = control({ value: '', checked: true });
+  const document = fakeDocument({ index: '/search-index.json', cards: [building, art, start], choices: [all] });
+
+  await wire({ document, load: async () => ({ entries: SCORED }) });
+  document.field.value = 'art';
+  document.field.fire('input');
+
+  assert.equal(start.hidden, true, '"art" matched inside "start" and left the card on the page');
+  assert.equal(document.count.textContent, '2', 'the count is not the two matches the ranking kept');
+  assert.deepEqual(
+    children.filter((node) => !node.hidden).map((node) => node.dataset.url),
+    ['/articles/art/', '/articles/building/'],
+    'the visible cards are not in score order, so the title match is not first',
+  );
 });

@@ -59,7 +59,7 @@ node src/serve.js      # preview dist/ on a local port
 for every page in `content/projects/`, then `dist/articles/index.html` and
 `dist/articles/<slug>/index.html` for every page in `content/articles/`, then `dist/about/index.html` and
 `dist/contact/index.html` from the two content files that are the site rather than the work, then
-`dist/404.html`, then `dist/search-index.json` - one entry per page, carrying its title, its summary,
+`dist/404.html`, then `dist/search-index.json` - one entry per article, carrying its title, its summary,
 its tags, its body's words with the markup gone, and the link the card beside it prints - writes
 `dist/styles.css` from `src/styles.css`, writes `dist/query.js` from `src/query.js`, copies
 `content/images/` to
@@ -74,7 +74,8 @@ descriptions the file gives them, and the links it offers. The Articles index is
 word for that route, then every article, featured first and then the newest - and above them the one
 search field, the tag filter the articles' own tags become, the count the script rewrites and the sentence
 a reader with no match meets, all of it wired by `dist/query.js` to `dist/search-index.json` so a match
-hides the cards it did not keep; a browser that never runs the script keeps the whole list and never
+hides the cards it did not keep and ranks the matches by field weight with the title first; a browser
+that never runs the script keeps the whole list and never
 sees the controls. The Work index is six cards and carries no control at all. An article page prints its date, its reading time, its tags and its body, and a
 article whose file says `table_of_contents: "true"` adds a contents list whose entries land on the
 headings they name - `marked` emits no `id`, so the renderer adds one to the headings of every page -

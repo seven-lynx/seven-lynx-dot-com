@@ -18,36 +18,79 @@
 // never runs this file keeps the whole list: the controls carry `data-search` and the sheet hides them
 // until `wire` sets `data-ready`, so nobody meets a field that does nothing.
 //
-// What this is not. No history, no ranking and no scoring: the order a match is shown in is the order
-// the page printed, because that is section 8's order and a search that re-ordered it would be a second
-// listing. No excerpt is cut out of the body text: the card's own summary is the one sentence the page
-// stands behind.
-
-/** The words a query is made of: case is not a decision a reader makes, so it is folded away here. */
-export function words(query) {
-  return String(query ?? '')
-    .toLowerCase()
-    .split(/\s+/)
-    .filter((word) => word !== '');
-}
+// Ranking is scored here rather than in a library: a query word matches a token at a word start, so
+// "art" finds "article" and never "start" or "part", and a title carries more weight than a tag, a
+// tag more than a summary and the body least. Every word still has to match (AND), equal scores keep
+// the order the page printed, and a search that narrows the list re-orders the cards it keeps so the
+// title match is first. No excerpt is cut out of the body text: the card's own summary is the one
+// sentence the page stands behind.
 
 /**
- * One entry as the text a query is matched against - the four things section 12 indexes, joined, so a
- * word in a tag and a word in the body are the same evidence. Every part is coerced, because an entry
- * is JSON read from a file and a field that arrived as `null` is a match that must not throw.
+ * The words a text is made of: lowercase runs of letters and digits, so case is not a decision a
+ * reader makes and punctuation splits `one-step` into `one` and `step`. Every part is coerced,
+ * because an entry is JSON read from a file and a field that arrived as `null` must not throw.
  */
-function haystack(entry) {
-  const tags = Array.isArray(entry?.tags) ? entry.tags.join(' ') : '';
-  return [entry?.title, entry?.summary, tags, entry?.text]
-    .map((part) => String(part ?? ''))
-    .join(' ')
-    .toLowerCase();
+function tokens(text) {
+  return String(text ?? '')
+    .toLowerCase()
+    .match(/[a-z0-9]+/g) ?? [];
+}
+
+/** The words a query is made of, in the same shape an entry's fields are read. */
+export function words(query) {
+  return tokens(query);
 }
 
 /**
- * The entries a reader is asking for: the tag they chose, and every word they typed, each appearing
- * somewhere in the entry. Every word rather than any word, because two words are a narrowing and a
- * search that widened them is a search that answers with the list it started from.
+ * The weight one field carries: a title is the strongest evidence, then a tag, then the summary, then
+ * the body. An exact token counts twice a prefix, so a title that says the word beats one that only
+ * starts with it.
+ */
+const FIELD_WEIGHTS = [
+  ['title', 8],
+  ['tags', 5],
+  ['summary', 3],
+  ['text', 1],
+];
+
+/** The four fields of one entry as token lists, read once for a query. */
+function fieldTokens(entry) {
+  const tags = Array.isArray(entry?.tags) ? entry.tags.join(' ') : '';
+  return {
+    title: tokens(entry?.title),
+    tags: tokens(tags),
+    summary: tokens(entry?.summary),
+    text: tokens(entry?.text),
+  };
+}
+
+/**
+ * One entry's score for a query's words, or 0 when any word matches nothing. A word matches a token
+ * at a word start: `art` finds `art` and `article` and never `start` or `part`. Every word has to
+ * match, because two words are a narrowing and a search that widened them would answer with the list
+ * it started from.
+ */
+function scoreEntry(entry, wanted) {
+  const fields = fieldTokens(entry);
+  let score = 0;
+  for (const word of wanted) {
+    let best = 0;
+    for (const [name, weight] of FIELD_WEIGHTS) {
+      for (const token of fields[name]) {
+        if (token === word) best = Math.max(best, weight * 2);
+        else if (token.startsWith(word)) best = Math.max(best, weight);
+      }
+    }
+    if (best === 0) return 0;
+    score += best;
+  }
+  return score;
+}
+
+/**
+ * The entries a reader is asking for, ranked: the tag they chose, then every word they typed matched
+ * at a word start in title, tags, summary or body, scored with the title boost in FIELD_WEIGHTS.
+ * Equal scores keep the order the index carried, so an empty query is the listing's own order.
  *
  * `tag` is the value of the radio the page prints, and `''` is the choice called All - the same
  * abbreviation `url()` uses for the root, so a control with nothing chosen filters nothing.
@@ -55,13 +98,19 @@ function haystack(entry) {
 export function findEntries(entries = [], { q = '', tag = '' } = {}) {
   const wanted = words(q);
   const chosen = String(tag ?? '');
-  return [].concat(entries ?? []).filter((entry) => {
-    if (entry === null || typeof entry !== 'object') return false;
-    if (chosen !== '' && !(Array.isArray(entry.tags) && entry.tags.includes(chosen))) return false;
-    if (wanted.length === 0) return true;
-    const text = haystack(entry);
-    return wanted.every((word) => text.includes(word));
+  const scored = [];
+  [].concat(entries ?? []).forEach((entry, order) => {
+    if (entry === null || typeof entry !== 'object') return;
+    if (chosen !== '' && !(Array.isArray(entry.tags) && entry.tags.includes(chosen))) return;
+    if (wanted.length === 0) {
+      scored.push({ entry, score: 0, order });
+      return;
+    }
+    const score = scoreEntry(entry, wanted);
+    if (score > 0) scored.push({ entry, score, order });
   });
+  scored.sort((a, b) => b.score - a.score || a.order - b.order);
+  return scored.map(({ entry }) => entry);
 }
 
 /** The page a listing prints its controls into, and the elements `wire` reads inside and beside it. */
@@ -109,6 +158,20 @@ export async function wire({ document, load } = {}) {
     });
     const kept = new Set(found.map(({ url }) => url));
     for (const card of cards) card.hidden = !kept.has(card.dataset?.url);
+    const byUrl = new Map(cards.map((card) => [card.dataset?.url, card]));
+    const parent = cards[0]?.parentNode;
+    if (
+      parent !== undefined &&
+      parent !== null &&
+      typeof parent.appendChild === 'function' &&
+      cards.every((card) => card.parentNode === parent)
+    ) {
+      for (const card of cards) if (!kept.has(card.dataset?.url)) parent.appendChild(card);
+      for (const { url } of found) {
+        const card = byUrl.get(url);
+        if (card !== undefined) parent.appendChild(card);
+      }
+    }
     if (count !== null && count !== undefined) count.textContent = String(found.length);
     if (total !== null && total !== undefined) total.textContent = String(cards.length);
     if (empty !== null && empty !== undefined) empty.hidden = found.length > 0;
