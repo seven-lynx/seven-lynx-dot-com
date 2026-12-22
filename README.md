@@ -60,7 +60,7 @@ for every page in `content/projects/`, then `dist/articles/index.html` and
 `dist/articles/<slug>/index.html` for every page in `content/articles/`, then `dist/about/index.html` and
 `dist/contact/index.html` from the two content files that are the site rather than the work, then
 `dist/404.html`, then `dist/search-index.json` - one entry per article, carrying its title, its summary,
-its tags, its body's words with the markup gone, and the link the card beside it prints - writes
+its tags, its body's words as lowercase unique tokens, and the link the card beside it prints - writes
 `dist/styles.css` from `src/styles.css`, writes `dist/query.js` from `src/query.js`, copies
 `content/images/` to
 `dist/images/`, prints each file it wrote with the count,

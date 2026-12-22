@@ -34,7 +34,7 @@ import {
   renderSearchInput,
   renderWorkPage,
 } from '../src/render.js';
-import { plainText, searchIndex } from '../src/search.js';
+import { plainText, searchIndex, searchText } from '../src/search.js';
 
 /** A path as the build reports it, so an expectation and an output are compared in one alphabet. */
 const slash = (path) => path.split(sep).join('/');
@@ -120,9 +120,21 @@ test('the index carries one entry per article, in the order the build read them,
       url: '/articles/one-step-one-commit/',
       summary: 'One sentence about one-step-one-commit.',
       tags: ['workflow', 'git'],
-      text: 'Overview one-step-one-commit is an article.',
+      text: 'overview one step commit is an article',
     },
     'an entry does not carry the four things section 12 indexes, its kind, and the link the page prints',
+  );
+});
+
+test('the index keeps each body word once as a lowercase token, because search reads tokens as a set', () => {
+  assert.equal(
+    searchText('## Overview\n\nSame word, SAME word; same-word and unique.'),
+    'overview same word and unique',
+    'the indexed text kept case, punctuation, order or a repeated token the matcher never reads',
+  );
+  assert.ok(
+    searchText('a '.repeat(1000)).length < 10,
+    'repeating one body word grew the index, and the matcher scores the best token once',
   );
 });
 
