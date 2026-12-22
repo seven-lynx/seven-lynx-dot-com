@@ -41,6 +41,10 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 - add the user guide: `docs/user-guide.md` covers install, the build, preview, the link check, deploy, errors and limits, and the README tour links it.
 - fold every line the open section held into `0.1.0`: `CHANGELOG.md:20` carried `## [Unreleased]` over six commits that landed at or after the cut - the line the cut itself wrote (`:32`), the preamble's retirement (`:26`), the six articles leaving (`:31`) and the surface slice's two (`:24`, `:30`) - so a tag pressed then would have named a tree whose changelog called its own content unreleased; the three `### Docs` lines and the three `### Changed` lines are folded into their category under `## [0.1.0] - 2026-12-20` in the order they landed, the plan doc going local-only folds in above them so the tag names every line the tree carries, a fresh `## [Unreleased]` opens the file above it holding this line, and the join at `test/changelog.test.js:175` is a live one; the step's own `Verify:` read green before the work, because `indexOf('## [0.1.0] - 2026-12-20')` finds the quote of that heading inside the bullet at `:26` before the heading at `:34`, so it counts the bullet lines between the two headings now - red first at exit 1 with six where the fold asks for one - and `node --test test/changelog.test.js` reads 11 passing.
 
+### Tests
+
+- add the project-pages rollout contract test: all eight public product repositories have a page with `version`, `stack`, `platforms`, `images.1.path`, `images.1.alt`, `links.repository` and an Overview section.
+
 ### Changed
 
 - roll the Field Manual surface across every route and finish its motion and budget gates: page-title reveals run one-shot at 240ms, work/strip rows carry 180ms state feedback and a 4px arrow move, the reduced-motion override stops the reveals and view transitions, retired Signal Map CSS is removed, the performance audit allows `site.js` on every page and `query.js` only on `/articles/`, and per-script 13 KB / combined 25 KB budgets are stated in docs and tests; npm test 285 passing, build writes 33 files.
