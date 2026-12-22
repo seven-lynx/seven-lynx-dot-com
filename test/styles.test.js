@@ -666,6 +666,75 @@ test('the Night Shift tokens and scoped stage base are declared', () => {
   }
 });
 
+test('the Work floor is a scoped dark hall with numbered bays, chips, lift and dimming', () => {
+  const work = ruleBody('.ns-work');
+  assert.match(work, /background-color:\s*var\(--ns-void\)/, 'the Work floor does not paint the void');
+  assert.match(work, /color:\s*var\(--ns-bone\)/, 'the Work floor does not set its own ink');
+  assert.match(SHEET, /\.ns-work::before\s*\{[^}]*linear-gradient/, 'the Work floor has no measurement grid');
+  assert.match(ruleBody('.ns-floor'), /display:\s*grid/, 'the Work floor is not the floor grid');
+  assert.match(ruleBody('.ns-bays'), /display:\s*grid/, 'the bays are not a numbered grid');
+  assert.match(ruleBody('.ns-bay'), /background-color:\s*var\(--ns-steel\)/, 'a bay is not a steel plate');
+  assert.match(ruleBody('.ns-bay'), /border-top:\s*2px solid var\(--ns-line\)/, 'a bay has no plate edge');
+  assert.match(ruleBody('.ns-bay-slice'), /aspect-ratio:\s*16\/9/, 'the hero slice is not framed 16:9');
+  assert.match(
+    SHEET,
+    /\.ns-work \.filter-chip\s*\{[^}]*background-color:\s*var\(--ns-steel\)[^}]*text-transform:\s*uppercase/,
+    'the filter chips are not styled on the dark floor',
+  );
+  assert.match(
+    SHEET,
+    /\.ns-work \.filter-chip\[aria-pressed="true"\]\s*\{[^}]*background-color:\s*var\(--ns-ember\)/,
+    'the pressed chip is not marked on the floor',
+  );
+  assert.match(
+    SHEET,
+    /\.ns-bays\[data-active\]>li:not\(\[data-active\]\)\s*\{[^}]*opacity:\s*\.5/,
+    'inactive bays are not quietly dimmed',
+  );
+  assert.match(
+    SHEET,
+    /\.ns-bay \.status-stamp\[data-status="released"\]\s*\{[^}]*var\(--ns-signal\)/,
+    'the released stamp does not take the signal colour on stage',
+  );
+  assert.match(
+    SHEET,
+    /\.ns-bay \.status-stamp\[data-status="in-development"\]\s*\{[^}]*var\(--ns-amber\)/,
+    'the in-development stamp does not take amber on stage',
+  );
+});
+
+test('the Work floor lift lives inside the motion guard and the breakpoints lay out the bays', () => {
+  const guard = motionBlocks().find(({ query }) => /no-preference/.test(query));
+  assert.notEqual(guard, undefined, 'src/styles.css has no motion guard');
+  const moving = code(guard.body);
+  assert.match(
+    moving,
+    /\.ns-bay\s*\{[^}]*transition:\s*border-color 180ms ease, transform 180ms ease/,
+    'a bay carries no 180ms transition in the guard',
+  );
+  assert.match(
+    moving,
+    /\.ns-bay:hover,\s*\.ns-bay:focus-visible,\s*\.ns-bays>li\[data-active\] \.ns-bay\s*\{[^}]*transform:\s*translateY\(-4px\)/,
+    'a bay does not lift in the guard',
+  );
+  assert.match(
+    moving,
+    /\.ns-work \.filter-chip\s*\{[^}]*transition:\s*color 180ms ease/,
+    'the chips carry no state transition in the guard',
+  );
+  const reduce = motionBlocks().find(({ query }) => /\breduce\b/.test(query));
+  assert.notEqual(reduce, undefined, 'src/styles.css has no reduce override');
+  const stopped = code(reduce.body);
+  assert.match(stopped, /\.ns-bay\s*\{[^}]*transform:\s*none/, 'reduced motion leaves the bay lift on');
+  assert.match(stopped, /\.ns-bay,\s*\.ns-work \.filter-chip\s*\{[^}]*transition:\s*none/, 'reduced motion leaves floor transitions on');
+  const tablet = SHEET.slice(SHEET.indexOf('@media (min-width: 40rem)'));
+  assert.match(tablet, /\.ns-bays\s*\{[^}]*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/, 'the bays do not take two columns on a tablet');
+  const desktop = SHEET.slice(SHEET.indexOf('@media (min-width: 60rem)'));
+  assert.match(desktop, /\.ns-bays\s*\{[^}]*grid-template-columns:\s*repeat\(3, minmax\(0, 1fr\)\)/, 'the bays do not take three columns at desktop');
+  const narrow = SHEET.slice(SHEET.indexOf('@media (max-width: 30rem)'));
+  assert.match(narrow, /\.ns-floor\s*\{[^}]*padding:\s*var\(--space-5\) var\(--space-4\)/, 'the floor has no 390px layout rule');
+});
+
 test('the sheet stays under the 40 KB raw performance budget', () => {
   const bytes = Buffer.byteLength(SHEET, 'utf8');
   assert.ok(bytes < 40 * 1024, `src/styles.css is ${bytes} bytes, over the 40 KB raw budget`);
