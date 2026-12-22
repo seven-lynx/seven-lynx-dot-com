@@ -98,6 +98,10 @@ No base state hides content, so a browser that never animates still sees every w
   --width-page: 72rem;
   --width-prose: 40rem;
   --gutter: var(--space-5);
+
+  /* The sticky header's height plus a gap, one row at desktop and up to two wrapped rows at 320px,
+   * so a fragment jump (a contents link, the skip link) lands below the header instead of under it. */
+  --scroll-offset: calc(var(--space-12) + var(--space-2));
 }
 
 *,
@@ -108,6 +112,7 @@ No base state hides content, so a browser that never animates still sees every w
 
 html {
   -webkit-text-size-adjust: 100%;
+  scroll-padding-top: var(--scroll-offset);
 }
 
 body {
@@ -1147,12 +1152,21 @@ a.site-name:hover {
   @view-transition {
     navigation: none;
   }
+
+  /* Explicit stop for the one-shot decorative animations; their base states already carry every
+   * word, so a reader who asked for less motion keeps the page and loses only the movement. */
+  .hero h1,
+  .signal-link,
+  .hero::before {
+    animation: none;
+  }
 }
 /* The second and third columns. Above the unset layout a strip stays one card wide, which is what a
  * 320px screen reads; these add cards side by side as the room arrives, and never below it. */
 @media (min-width: 40rem) {
   :root {
     --gutter: var(--space-6);
+    --scroll-offset: calc(var(--space-9) + var(--space-4));
   }
 
   .featured-strip,

@@ -469,6 +469,20 @@ test('no motion escapes the reduced-motion guard, and the reduce override disabl
   }
 });
 
+test('any motion the one client script starts is gated on reduced motion', () => {
+  const script = readFileSync(new URL('../src/query.js', import.meta.url), 'utf8');
+  const moving = ['requestAnimationFrame', 'setTimeout', 'setInterval', '.animate('].filter((api) =>
+    script.includes(api),
+  );
+  if (moving.length > 0) {
+    assert.match(
+      script,
+      /prefers-reduced-motion/,
+      `src/query.js starts ${moving.join(', ')} and never checks prefers-reduced-motion, so a reader who asked for less motion gets it anyway`,
+    );
+  }
+});
+
 test('every transition and animation stays in the budget, one-shot and finite', () => {
   const guard = motionBlocks().find(({ query }) => /no-preference/.test(query));
   assert.notEqual(guard, undefined, 'src/styles.css has no `no-preference` motion block to read the budget from');
