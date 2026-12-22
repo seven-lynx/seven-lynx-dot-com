@@ -21,6 +21,7 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Added
 
+- write the full Skyhook dossier: hero and quick facts from front matter, the seven-section contract, captioned walkthrough stills and clip, a real `src/core/seed.js` excerpt, a metric strip with commands and date, limits and try-it commands.
 - add the Skipparr and ShotKit project pages with dossier front matter, captures, code excerpts and measured facts, and list both in the Work index.
 - give project pages the dossier media allowance (2 MB media, 4 MB hard fail) while shell pages keep the strict 300 KB image, 500 KB target and 1 MB hard fail caps, with tests proving both sides; capture a hero, two inline screenshots and an 8-second silent clip for each public product repo, and wire `version`, `stack`, `platforms` and `images.1` into the project pages.
 - print a sticky contents rail on project pages from the `##` heading ids, collapsing above the body below 64rem, and style `.contents-rail`, `.media-row`, `.figure-frame`, `.code-panel`, `.metric-strip` and `.recording-frame`.
