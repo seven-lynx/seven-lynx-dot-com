@@ -1,18 +1,17 @@
-/* One sheet, in plain CSS with custom properties, with no framework and no utility class - the rule
- * `.clinerules/00-core.md` section 5 states and `docs/plan.md` section 12 records. `src/build.js` copies
- * it to `dist/styles.css`, and `renderHead` links it from every page through `url()`, so `--base` moves
- * the sheet with every other link in the document.
+/* One sheet, in plain CSS with custom properties, with no framework and no utility class.
+ * `src/build.js` copies it to `dist/styles.css`, and `renderHead` links it from every page through
+ * `url()`, so `--base` moves the sheet with every other link in the document.
  *
- * Every colour is a token, and the names are the contract (`docs/plan.md` section 9): a rule uses a
- * token and never a hex value, so a new shade is a new token named for its job. The ten the plan states
- * are here as it states them, and `test/styles.test.js` reads the names from the plan rather than
+ * Every colour is a token, and the names are the contract: a rule uses a token and never a hex value,
+ * so a new shade is a new token named for its job. The colour tokens are here as documented, and
+ * `test/styles.test.js` reads the names from the design document when it is present rather than
  * trusting this file to remember them.
  *
- * Mobile first. The page is read at 320px before it is read on a desktop (section 10), so the layout
+ * Mobile first. The page is read at 320px before it is read on a desktop, so the layout
  * here is one column, the two `min-width` blocks at the foot add the second and the third, and nothing
  * about reaching a link, a heading or a table depends on a width.
  *
- * Motion is a budget rather than an absence (section 9): one-shot reveals and 160-240ms hover/focus
+ * Motion is a budget rather than an absence: one-shot reveals and 160-240ms hover/focus
 transforms only, every transition, animation and keyframe inside `@media (prefers-reduced-motion:
 no-preference)`, and a `prefers-reduced-motion: reduce` override that disables `@view-transition`.
 No base state hides content, so a browser that never animates still sees every word.
@@ -37,7 +36,7 @@ No base state hides content, so a browser that never animates still sees every w
   --color-success: #8be3c1;
   --color-warning: #f0c77b;
 
-  /* Two shades the plan's list does not name, each with one job: the accent under a pointer, and the
+  /* Two shades the colour list does not name, each with one job: the accent under a pointer, and the
    * word printed on an accent fill. A rule that mixed its own shade would be a second palette. */
   --color-accent-strong: #a6f0d4;
   --color-on-accent: #060a11;

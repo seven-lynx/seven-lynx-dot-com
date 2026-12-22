@@ -1,7 +1,7 @@
 // The index search reads, and nothing that runs in a browser. `searchIndex` takes the pages the build
 // read and returns `{ entries }`, one entry per page in `content/projects/` and `content/articles/`,
-// because `docs/plan.md` section 12 makes search one generated JSON index of titles, summaries, tags
-// and body text - no index service, and no network call at page load.
+// because search is one generated JSON index of titles, summaries, tags and body text - no index
+// service, and no network call at page load.
 //
 // An entry is `{ kind, title, url, summary, tags, text }`. The first four are what section 12 names,
 // `kind` is which route the page belongs to, and `url` is the link the page's own card prints. `kind` is

@@ -1,6 +1,6 @@
-// Front matter is a flat `key: value` block between two `---` fences, and `docs/plan.md` section 11
-// states the whole grammar: a scalar, an inline list, a dotted key naming a group, and a numbered key
-// naming one image and one field of it. Nothing else is guessed at.
+// Front matter is a flat `key: value` block between two `---` fences, and the grammar is a scalar, an
+// inline list, a dotted key naming a group, and a numbered key naming one image and one field of it.
+// Nothing else is guessed at.
 //
 // The subset is deliberate, and it is calotype's shape (`src/template.js` there): YAML's next feature
 // is always the one that turns a page into a program, so a line this file cannot read stops the build

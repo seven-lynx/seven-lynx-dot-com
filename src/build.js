@@ -1,6 +1,6 @@
 // One tree in, one tree out. `buildSite` reads `content/`, writes `dist/` and returns the files it
-// wrote, because `docs/plan.md` section 12 says the command prints what it wrote and a build that
-// says nothing is a build nobody can check.
+// wrote, because the command prints what it wrote and a build that says nothing is a build nobody
+// can check.
 //
 // What is built today, and what is still owed. `dist/index.html`, the home page, rendered by
 // `renderHomePage`; `dist/work/index.html`, the Work index, rendered by `renderWorkPage`; one
@@ -17,7 +17,7 @@
 // write is a page dressed by nothing; `dist/query.js`, copied from `src/query.js`, because the Articles
 // index is the one page that loads the one script and a script a page links and the build never wrote is
 // a search field that answers nothing; and `dist/search-index.json`, written by `searchIndex` from the
-// same pages rather than from a second reading of the tree, because section 12 makes search one
+// same pages rather than from a second reading of the tree, because search is one
 // generated index of what the pages already say and a copy of a title is a search that disagrees with
 // the page it links to. With `--origin`, the build also writes `dist/sitemap.xml`, `dist/feed.xml` and
 // `dist/robots.txt` from `src/publish.js`: the three files that tell a crawler what the site is, and the
@@ -78,7 +78,7 @@ const VIDEO = 'video';
  */
 export const IMAGE_POLICY = { types: IMAGE_TYPES, bytes: 409600 };
 
-/** The video half of the media policy in `docs/plan.md` section 8 and `docs/authoring.md`. */
+/** The video half of the media policy in `docs/authoring.md`. */
 export const VIDEO_POLICY = { types: VIDEO_TYPES, bytes: 409600 };
 
 /** Section 5's third route: one page rather than a directory of work, and a file the build requires. */
