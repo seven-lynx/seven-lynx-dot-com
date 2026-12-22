@@ -336,11 +336,13 @@ const PAIRS = [
   ['a link on a card', '--color-accent', '--color-surface', 4.5],
   ['a link under a pointer', '--color-accent-strong', '--color-background', 4.5],
   ['a quote rule beside its words', '--color-accent-secondary', '--color-background', 3],
+  ['an in-development status', '--color-accent-secondary', '--color-surface', 4.5],
   ['a warning status', '--color-warning', '--color-surface', 4.5],
   ['a success status', '--color-success', '--color-surface', 4.5],
   ['the word on an accent fill', '--color-on-accent', '--color-accent', 4.5],
   ['the search field boundary', '--color-border-strong', '--color-surface-raised', 3],
   ['the search field boundary against its panel', '--color-border-strong', '--color-surface', 3],
+  ['code words on the code surface', '--color-code-text', '--color-code-bg', 4.5],
 ];
 
 test('every pair the sheet prints clears the ratio its size asks for', () => {
@@ -469,18 +471,37 @@ test('no motion escapes the reduced-motion guard, and the reduce override disabl
   }
 });
 
-test('any motion the one client script starts is gated on reduced motion', () => {
-  const script = readFileSync(new URL('../src/query.js', import.meta.url), 'utf8');
-  const moving = ['requestAnimationFrame', 'setTimeout', 'setInterval', '.animate('].filter((api) =>
-    script.includes(api),
-  );
-  if (moving.length > 0) {
-    assert.match(
-      script,
-      /prefers-reduced-motion/,
-      `src/query.js starts ${moving.join(', ')} and never checks prefers-reduced-motion, so a reader who asked for less motion gets it anyway`,
+test('any motion the two client scripts start is gated on reduced motion', () => {
+  for (const name of ['query.js', 'site.js']) {
+    const script = readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8');
+    const moving = ['requestAnimationFrame', 'setTimeout', 'setInterval', '.animate('].filter((api) =>
+      script.includes(api),
     );
+    if (moving.length > 0) {
+      assert.match(
+        script,
+        /prefers-reduced-motion/,
+        `src/${name} starts ${moving.join(', ')} and never checks prefers-reduced-motion, so a reader who asked for less motion gets it anyway`,
+      );
+    }
   }
+});
+
+test('every page prints its content in the HTML, so no script is required to read it', (t) => {
+  const found = built(t);
+  const pageAt = (path) => found.find((entry) => entry.path === path)?.html;
+  const home = pageAt('index.html');
+  assert.ok(home.includes('class="work-row"'), 'the home prints no work ledger without JavaScript');
+  assert.ok(home.includes('class="strip-row"'), 'the home prints no article strip without JavaScript');
+  const work = pageAt('work/index.html');
+  assert.ok(work.includes('<details class="disclosure">'), 'the Work index hides its detail behind a script-only control');
+  assert.ok(work.includes('href="/work/calotype/"'), 'the Work index prints no project link without JavaScript');
+  const articles = pageAt('articles/index.html');
+  assert.ok(articles.includes('data-url="/articles/one-step-one-commit/"'), 'the Articles index prints no card without JavaScript');
+  assert.ok(articles.includes('type="search"'), 'the Articles index prints no search field');
+  const article = pageAt('articles/one-step-one-commit/index.html');
+  assert.ok(article.includes('<div class="body">'), 'an article hides its prose until a script runs');
+  assert.ok(article.includes('data-reading-progress'), 'an article prints no progress marker for the no-script fallback');
 });
 
 test('every transition and animation stays in the budget, one-shot and finite', () => {

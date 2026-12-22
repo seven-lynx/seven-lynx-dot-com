@@ -160,6 +160,7 @@ test('the tree becomes the home page, the Work index, the project pages, the Art
       slash(join(outRoot, '404.html')),
       slash(join(outRoot, 'search-index.json')),
       slash(join(outRoot, 'styles.css')),
+      slash(join(outRoot, 'site.js')),
       slash(join(outRoot, 'query.js')),
     ],
     'the build did not write the home page, the Work index, one file per project, the articles, the two prose pages, the 404, the search index, the sheet and the one script, or reported something else as written',
@@ -173,7 +174,7 @@ test('the tree becomes the home page, the Work index, the project pages, the Art
   );
 });
 
-test('the home page is written at the root, with the featured work and the articles it read', (t) => {
+test('the home page is written at the root, with the work ledger and the articles it read', (t) => {
   const root = site();
   t.after(() => rmSync(root, { recursive: true, force: true }));
 
@@ -191,11 +192,9 @@ test('the home page is written at the root, with the featured work and the artic
     'the home page has no hero, so the identity is only in the header',
   );
   assert.ok(html.includes('href="/work/calotype/"'), 'the featured project is not on the home page');
-  assert.ok(!html.includes('href="/work/roam/"'), 'a project the file does not feature is in the strip');
-  assert.ok(
-    html.includes('href="/articles/one-step-one-commit/"'),
-    'content/articles/ was read and its card did not reach the page, so the section is written and empty',
-  );
+  assert.ok(html.includes('href="/work/roam/"'), 'the ledger does not list every project in the work index');
+  assert.ok(html.includes('data-preview="calotype"'), 'the home work ledger carries no preview rows');
+  assert.ok(html.includes('href="/articles/one-step-one-commit/"'), 'the article strip did not reach the page');
 });
 
 test('the Work index is written beside the home page, and lists every page in content/projects/', (t) => {
@@ -212,7 +211,7 @@ test('the Work index is written beside the home page, and lists every page in co
     'the index title does not name the page and the site name the build passes in',
   );
   assert.equal(
-    [...html.matchAll(/<article class="project-card">/g)].length,
+    [...html.matchAll(/<li class="work-entry">/g)].length,
     2,
     'the index does not list every page in content/projects/, so a visitor cannot reach the work from it',
   );
@@ -534,7 +533,7 @@ test('a page the renderer refuses stops the build before anything is written', (
     () => buildSite({ contentRoot, outRoot }),
     {
       name: 'RenderError',
-      message: `${slash(join(contentRoot, 'projects', 'zed.md'))}: carries no \`summary:\`, and the card states no description`,
+      message: `${slash(join(contentRoot, 'projects', 'zed.md'))}: carries no \`summary:\`, and the ledger states no description`,
     },
     'a summary the page does not carry is a blank a reader sees, so the build stops here instead - the Work index renders every card before the pages, so the card is what refuses it',
   );
@@ -639,7 +638,7 @@ test('node src/build.js writes the tree it is run in', (t) => {
   const stdout = execFileSync(process.execPath, [BUILD], { cwd: root, encoding: 'utf8' });
   assert.match(stdout, /^dist\/index\.html$/m, 'the command did not name the home page it wrote');
   assert.match(stdout, /^dist\/work\/calotype\/index\.html$/m, 'the command did not name the file it wrote');
-  assert.match(stdout, /^12 files written to dist$/m, 'the command did not say how many files it wrote');
+  assert.match(stdout, /^13 files written to dist$/m, 'the command did not say how many files it wrote');
   assert.ok(
     existsSync(join(root, 'dist', 'work', 'roam', 'index.html')),
     'run from a tree, the command wrote nothing into it',
@@ -660,7 +659,7 @@ test('node src/build.js exits 1 and names the page it could not print', (t) => {
   assert.equal(thrown.status, 1, 'the command failed with a status a CI job would read as something else');
   assert.match(
     String(thrown.stderr),
-    /content\/projects\/roam\.md: carries no `title:`, and the card shows the name of the work/,
+    /content\/projects\/roam\.md: carries no `title:`, and the ledger shows the name of the work/,
     'the refusal does not name the file and the key, which is the whole reason to refuse',
   );
 });
@@ -721,7 +720,7 @@ test('node src/build.js --base writes every link under the path the site is serv
     cwd: root,
     encoding: 'utf8',
   });
-  assert.match(stdout, /^12 files written to dist$/m, 'the flag cost the command its printout');
+  assert.match(stdout, /^13 files written to dist$/m, 'the flag cost the command its printout');
   const html = readFileSync(join(root, 'dist', 'work', 'calotype', 'index.html'), 'utf8');
   assert.ok(
     html.includes('href="/seven-lynx-dot-com/work/"'),

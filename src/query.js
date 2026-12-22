@@ -123,6 +123,29 @@ const TOTAL = '[data-total]';
 const EMPTY = '[data-empty]';
 
 
+/** The query string's `q` and `tag` as the two words the controls read. */
+export function stateFromSearch(search = '') {
+  const params = new URLSearchParams(String(search ?? ''));
+  return { q: params.get('q') ?? '', tag: params.get('tag') ?? '' };
+}
+
+/** One listing address with `q` and `tag` set only when they are non-empty. */
+export function urlWithState(href, { q = '', tag = '' } = {}) {
+  let url;
+  try {
+    url = new URL(String(href ?? ''), 'http://localhost/');
+  } catch {
+    url = new URL('http://localhost/');
+  }
+  const params = new URLSearchParams(url.search);
+  if (q === '') params.delete('q');
+  else params.set('q', q);
+  if (tag === '') params.delete('tag');
+  else params.set('tag', tag);
+  const query = params.toString();
+  return `${url.pathname}${query === '' ? '' : `?${query}`}${url.hash}`;
+}
+
 /**
  * The listing wired to the index: `load` is asked for the path the page names, the field and the
  * radios are listened to, and every card is shown or hidden by whether its `data-url` survived the
@@ -130,12 +153,24 @@ const EMPTY = '[data-empty]';
  * is the paragraph the page printed `hidden` - revealed only when nothing matched, so a reader with
  * results never reads a sentence about having none.
  *
+ * The URL is the listing's second state: `q` and `tag` are read from the address the page arrived
+ * at and written back with `history.replaceState` while typing and `history.pushState` when a tag
+ * changes, so a filtered view is copyable, bookmarkable and restorable with Back/Forward. `location`,
+ * `history` and `win` are arguments with the browser globals as defaults, so Node tests drive the
+ * same code over fakes and a page without a URL keeps the complete list.
+ *
  * It returns the entries it kept, which is what makes the wiring provable without a browser: a test
  * hands it a document and a loader and reads the answer. A page that prints no controls gets `null`
  * and no wiring at all, because the Work index is a list short enough to read and this script is not
  * loaded there either.
  */
-export async function wire({ document, load } = {}) {
+export async function wire({
+  document,
+  load,
+  location = globalThis.location,
+  history = globalThis.history,
+  win = globalThis.window,
+} = {}) {
   if (typeof document?.querySelector !== 'function' || typeof load !== 'function') {
     throw new TypeError('wire: takes a document to read and a loader to ask for the index');
   }
@@ -178,9 +213,57 @@ export async function wire({ document, load } = {}) {
     return found;
   };
 
+  const read = () => {
+    if (location === null || location === undefined) return;
+    const { q, tag } = stateFromSearch(location.search);
+    if (field !== null && field !== undefined) field.value = q;
+    if (tag === '') return;
+    let matched = false;
+    for (const choice of choices) {
+      const on = choice.value === tag;
+      choice.checked = on;
+      if (on) matched = true;
+    }
+    if (!matched) {
+      const all = choices.find((choice) => choice.value === '');
+      if (all !== undefined) all.checked = true;
+    }
+  };
+
+  const write = (method) => {
+    if (location === null || location === undefined) return;
+    if (history === null || history === undefined || typeof history[method] !== 'function') return;
+    const checked = choices.find((choice) => choice.checked);
+    const href = urlWithState(
+      typeof location.href === 'string' && location.href !== '' ? location.href : 'http://localhost/',
+      {
+        q: field === null || field === undefined ? '' : field.value,
+        tag: checked === undefined ? '' : checked.value,
+      },
+    );
+    history[method](null, '', href);
+  };
+
+  read();
   page.dataset.ready = '';
-  if (field !== null && field !== undefined) field.addEventListener('input', show);
-  for (const choice of choices) choice.addEventListener('change', show);
+  if (field !== null && field !== undefined) {
+    field.addEventListener('input', () => {
+      show();
+      write('replaceState');
+    });
+  }
+  for (const choice of choices) {
+    choice.addEventListener('change', () => {
+      show();
+      write('pushState');
+    });
+  }
+  if (typeof win?.addEventListener === 'function') {
+    win.addEventListener('popstate', () => {
+      read();
+      show();
+    });
+  }
   return show();
 }
 

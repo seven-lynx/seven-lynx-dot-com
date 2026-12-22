@@ -14,9 +14,11 @@
 // `content/video/`, because a figure or a video whose `src` names a file the site does not serve is
 // media that 404s; `dist/styles.css`, copied from
 // `src/styles.css`, because every page links it through `url()` and a link to a file the build did not
-// write is a page dressed by nothing; `dist/query.js`, copied from `src/query.js`, because the Articles
-// index is the one page that loads the one script and a script a page links and the build never wrote is
-// a search field that answers nothing; and `dist/search-index.json`, written by `searchIndex` from the
+// write is a page dressed by nothing; `dist/site.js`, copied from `src/site.js`, because every page
+// loads the shell and reading script and a script a page links and the build never wrote is a header
+// that never condenses; `dist/query.js`, copied from `src/query.js`, because the Articles index loads
+// the one search script and a script a page links and the build never wrote is a search field that
+// answers nothing; and `dist/search-index.json`, written by `searchIndex` from the
 // same pages rather than from a second reading of the tree, because search is one
 // generated index of what the pages already say and a copy of a title is a search that disagrees with
 // the page it links to. With `--origin`, the build also writes `dist/sitemap.xml`, `dist/feed.xml` and
@@ -119,15 +121,17 @@ const STYLESHEET = fileURLToPath(new URL('./styles.css', import.meta.url));
 /** The name it is served as, which is the path that link carries at the root: `/styles.css`. */
 const STYLE = 'styles.css';
 
-/**
- * The one script in the tree, copied out beside the sheet for the same reason: `src/query.js` is a
- * source module, `dist/query.js` is the file a page loads, and one of them being the other is what
- * keeps the search a reader runs the search this repository holds.
- */
+/** The shared shell script: `src/site.js` loaded by every page as `dist/site.js`. */
+const SITE_SCRIPT = fileURLToPath(new URL('./site.js', import.meta.url));
+
+/** The Articles search script: `src/query.js` loaded by `/articles/` as `dist/query.js`. */
 const SCRIPT = fileURLToPath(new URL('./query.js', import.meta.url));
 
-/** The name it is served as, which is the path the Articles index's `<script>` carries: `/query.js`. */
+/** The path the Articles index's `<script>` carries. */
 const SCRIPT_NAME = 'query.js';
+
+/** The path every page's `<script>` carries. */
+const SITE_SCRIPT_NAME = 'site.js';
 
 /**
  * The three files a crawler reads, named where the other file names live, and written only when the build
@@ -308,19 +312,25 @@ function copyStylesheet(outRoot) {
 }
 
 /**
- * `src/query.js` into `dist/query.js`: the one script the site serves, copied for the reason the sheet
- * is - the file a reader's browser downloads is the file this repository holds, so the search a reader
- * runs is the search a test proves. A tree without it is refused by name rather than built into a page
- * whose `<script>` is a 404, which is a fault a log would not show.
+ * `src/site.js` into `dist/site.js` and `src/query.js` into `dist/query.js`: the two scripts the site
+ * serves, copied for the reason the sheet is - the files a reader's browser downloads are the files
+ * this repository holds, so the shell state and search a reader runs are what a test proves. A tree
+ * without either is refused by name rather than built into a page whose `<script>` is a 404, which is
+ * a fault a log would not show.
  */
 function copyScript(outRoot) {
+  if (!existsSync(SITE_SCRIPT)) {
+    throw new BuildError('src/site.js: is not there, and every page loads it');
+  }
   if (!existsSync(SCRIPT)) {
     throw new BuildError('src/query.js: is not there, and the Articles index loads it');
   }
-  const out = join(outRoot, SCRIPT_NAME);
-  mkdirSync(dirname(out), { recursive: true });
-  copyFileSync(SCRIPT, out);
-  return [slash(out)];
+  const siteOut = join(outRoot, SITE_SCRIPT_NAME);
+  const queryOut = join(outRoot, SCRIPT_NAME);
+  mkdirSync(dirname(siteOut), { recursive: true });
+  copyFileSync(SITE_SCRIPT, siteOut);
+  copyFileSync(SCRIPT, queryOut);
+  return [slash(siteOut), slash(queryOut)];
 }
 
 /**

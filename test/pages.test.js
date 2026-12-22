@@ -381,16 +381,13 @@ test('the hero is the identity, the pitch and the two actions section 6 names', 
   assert.equal([...HOME.matchAll(/<h1\b/g)].length, 1, 'the page prints two h1s, so its outline has two tops');
 });
 
-test('the hero is a two-column masthead with the Signal Map and the counts the arrays derive', () => {
+test('the hero is the editorial masthead with the counts the arrays derive', () => {
   const start = HOME.indexOf('<section class="hero"');
   const end = HOME.indexOf('</section>', start);
   const hero = HOME.slice(start, end);
   assert.ok(hero.includes('<div class="hero-copy">'), 'the hero has no copy column for the title, pitch and actions');
-  assert.ok(hero.includes('<div class="hero-signal">'), 'the hero has no Signal Map column beside the copy');
-  assert.ok(
-    hero.includes('<svg class="signal-map" viewBox="0 0 420 420" aria-hidden="true" focusable="false">'),
-    'the masthead prints no decorative Signal Map beside the copy',
-  );
+  assert.ok(hero.includes('<p class="kicker">Field Manual / Vol. 01</p>'), 'the masthead carries no field-manual kicker');
+  assert.ok(!hero.includes('signal-map'), 'the masthead still prints the retired Signal Map');
   const counts = [...hero.matchAll(/<dt>([^<]+)<\/dt><dd>(\d+)<\/dd>/g)].map(([, label, value]) => [label, Number(value)]);
   assert.deepEqual(
     counts,
@@ -399,97 +396,73 @@ test('the hero is a two-column masthead with the Signal Map and the counts the a
       ['Articles', 2],
       ['Topics', 4],
     ],
-    'the bottom strip is not the counts the two arrays actually derive',
+    'the counts strip is not the numbers the two arrays actually derive',
   );
-  const positions = ['class="hero-copy"', 'class="hero-signal"', 'class="hero-counts"'].map((marker) =>
-    hero.indexOf(marker),
-  );
-  assert.ok(
-    !positions.includes(-1) && positions[0] < positions[1] && positions[1] < positions[2],
-    'the hero prints its copy, map and counts out of the masthead order',
-  );
-  assert.ok(
-    HOME.indexOf('class="signal-map"') < HOME.indexOf('<h2 id="featured-title">'),
-    'the map prints before or below the featured work instead of inside the masthead above it',
-  );
+  const positions = ['class="hero-copy"', 'class="hero-counts"'].map((marker) => hero.indexOf(marker));
+  assert.ok(!positions.includes(-1) && positions[0] < positions[1], 'the hero prints its copy and counts out of order');
+  assert.ok(!HOME.includes('class="signal-map"'), 'the home still carries the Signal Map');
   const tagged = articlePage('tagged', { title: '"Tagged"', tags: '[cli, workflow]' });
-  const linked = renderHero({ site: SITE, projects: [HOUNDMIND], articles: [tagged] });
-  assert.equal(
-    (linked.match(/class="signal-node"/g) ?? []).length,
-    2,
-    'the hero map does not take its nodes from the arrays passed to renderHero',
-  );
-  assert.ok(
-    linked.includes('class="signal-link"'),
-    'a project and an article sharing a tag printed no connection between their nodes',
-  );
+  const masthead = renderHero({ site: SITE, projects: [HOUNDMIND], articles: [tagged] });
+  assert.ok(masthead.includes('<dd>1</dd>'), 'renderHero does not take the arrays passed to it');
 });
 
-test('the featured strip is the one to three pages that say featured, as cards', { skip: SKIP }, () => {
-  assert.ok(PLAN.includes('Show one to three featured projects'), 'section 6 no longer says how many the strip holds');
-  assert.ok(
-    HOME.includes('<h2 id="featured-title">Featured software</h2>'),
-    'the strip has no heading, so a reader meets cards with nothing naming them',
-  );
+test('the home work ledger lists every project as numbered rows beside one preview panel', () => {
+  assert.ok(HOME.includes('<h2 id="work-title">Work</h2>'), 'the ledger has no heading naming the work index');
   assert.equal(
-    [...HOME.matchAll(/<article class="project-card">/g)].length,
-    2,
-    'the strip is not the pages carrying `featured: "true"`, and section 6 shows one to three of them',
+    [...HOME.matchAll(/<a class="work-row"/g)].length,
+    3,
+    'the ledger does not list every project the page was handed',
   );
-  assert.ok(HOME.includes('<h3><a href="/work/houndmind/">HoundMind</a></h3>'), 'a card does not link the name to its page');
+  for (const slug of ['houndmind', 'roam', 'skyhook']) {
+    assert.ok(HOME.includes(`data-preview="${slug}"`), `the ledger prints no data-preview row for ${slug}`);
+    assert.ok(HOME.includes(`class="work-row" href="/work/${slug}/"`), `the ledger does not link /work/${slug}/`);
+  }
+  assert.ok(HOME.includes('<span class="work-name">HoundMind</span>'), 'a row does not print the project title');
+  assert.ok(HOME.includes('<span class="work-summary">One sentence about houndmind.</span>'), 'a row does not print the summary');
+  assert.ok(HOME.includes('<span class="work-meta">application / released</span>'), 'a row does not print type and status');
+  assert.ok(HOME.includes('data-preview-panel'), 'the page prints no preview panel');
+  assert.ok(HOME.includes('data-preview-item="houndmind"'), 'the preview panel carries no item for the first project');
   assert.ok(
-    HOME.includes('<p class="summary">One sentence about houndmind.</p>'),
-    'a card does not print the summary the file carries',
+    HOME.indexOf('data-preview="houndmind"') < HOME.indexOf('data-preview="roam"') &&
+      HOME.indexOf('data-preview="roam"') < HOME.indexOf('data-preview="skyhook"'),
+    'the ledger re-sorted the work, so its order is not the one the build read',
   );
-  assert.ok(
-    HOME.includes(renderStatusBadge('released')),
-    'a card prints a status of its own instead of the word the file wrote',
-  );
-  assert.ok(
-    HOME.includes(renderTagList(['cli', 'image-generation'])),
-    'a card prints the tags another way than the page does, so one field has two renderings',
-  );
-  assert.ok(
-    HOME.includes('<div class="card-preview" data-type="application" aria-hidden="true"></div>'),
-    'a card has no preview slot, and section 6 asks for a preview or a designed placeholder',
-  );
-  assert.ok(!HOME.includes('/work/roam/'), 'a project the file does not feature is in the strip');
-  assert.ok(
-    HOME.indexOf('HoundMind') < HOME.indexOf('Skyhook'),
-    'the strip re-sorted the work, so its order is not the one the build read',
-  );
+  assert.ok(!HOME.includes('signal-map'), 'the home still prints the Signal Map');
 });
 
-test('the selected articles are the featured ones first, then the newest, three at most', () => {
+test('the article strip puts featured rows first, then the newest, three at most', () => {
   assert.ok(
     HOME.includes('<h2 id="articles-title">Selected articles</h2>'),
-    'the articles block has no heading, so the section is unnamed',
+    'the article strip has no heading, so the section is unnamed',
   );
   assert.ok(
-    HOME.includes('<h3><a href="/articles/one-step-one-commit/">One step, one commit</a></h3>'),
-    'an article card does not link the title to the article',
+    HOME.includes('class="strip-row" href="/articles/one-step-one-commit/"'),
+    'an article strip row does not link the title to the article',
   );
   assert.ok(
     HOME.indexOf('One step, one commit') < HOME.indexOf('An article that is newer'),
-    'a featured article did not lead the list, so the selection ignored the word the file wrote',
+    'a featured article did not lead the strip, so the selection ignored the featured word',
   );
   assert.ok(
-    HOME.includes('<time datetime="2026-11-02">2026-11-02</time>'),
-    'an article card prints no date, and section 6 asks for the publication date',
+    HOME.includes('data-article-date="2026-11-02"'),
+    'a strip row carries no publication date, and section 6 asks for the date',
   );
   assert.ok(
-    HOME.includes('<span class="reading-time">4 min read</span>'),
-    'an article card prints the reading time as written rather than as a number of minutes',
+    HOME.includes('data-article-time="4"'),
+    'a strip row carries no reading time',
   );
-
+  assert.ok(
+    HOME.includes('data-article-note-summary') && HOME.includes('One sentence about one-step-one-commit.'),
+    'the strip note prints no summary for the first article',
+  );
   const four = [1, 2, 3, 4].map((day) =>
     articlePage(`article-${day}`, { title: `"Article ${day}"`, published: `"2026-12-0${day}"` }),
   );
   const home = renderHomePage({ site: SITE, projects: [HOUNDMIND], articles: four, about: ABOUT });
   assert.equal(
-    [...home.matchAll(/<article class="article-card">/g)].length,
+    [...home.matchAll(/<a class="strip-row"/g)].length,
     3,
-    'the block printed more than three articles, and section 6 asks for a small set',
+    'the strip printed more than three articles, and section 6 asks for a small set',
   );
   assert.ok(
     home.includes('Article 4') && !home.includes('Article 1'),
@@ -524,10 +497,11 @@ test('the home page is the three landmarks, and its headings nest', () => {
     positions,
     'the page prints its header, main and footer out of order, so the tab order is not the reading order',
   );
-  assert.ok(
-    HOME.indexOf('<h2 id="featured-title">') < HOME.indexOf('<h3>'),
-    'a card heading comes before the section heading it sits inside, so the outline is inverted',
+  const headings = ['<h1 id="hero-title">', '<h2 id="work-title">', '<h2 id="articles-title">', '<h2 id="about-title">'].map(
+    (marker) => HOME.indexOf(marker),
   );
+  assert.ok(!headings.includes(-1), 'the home outline is missing a section heading');
+  assert.deepEqual([...headings].sort((a, b) => a - b), headings, 'the home headings print out of outline order');
 });
 
 test('every link on the home page is built under the base', () => {
@@ -544,6 +518,7 @@ test('every link on the home page is built under the base', () => {
       `${BASE}work/`,
       `${BASE}articles/`,
       `${BASE}work/houndmind/`,
+      `${BASE}work/roam/`,
       `${BASE}work/skyhook/`,
       `${BASE}articles/one-step-one-commit/`,
       `${BASE}articles/a-article-that-is-newer/`,
@@ -565,6 +540,7 @@ test('every link on the home page is built under the base', () => {
       '/work/',
       '/articles/',
       '/work/houndmind/',
+      '/work/roam/',
       '/work/skyhook/',
       '/articles/one-step-one-commit/',
       '/articles/a-article-that-is-newer/',
@@ -582,7 +558,7 @@ test('a card prints a title that is markup as text', () => {
     about: ABOUT,
   });
   assert.ok(
-    home.includes('<h3><a href="/work/x/">&lt;script&gt;alert(1)&lt;/script&gt;</a></h3>'),
+    home.includes('<span class="work-name">&lt;script&gt;alert(1)&lt;/script&gt;</span>'),
     'a field is text, so a `<` in it is printed and not parsed',
   );
   assert.ok(!home.includes('<script>alert(1)</script>'), 'a project title reached the page as markup');
@@ -682,10 +658,16 @@ test('the Work index is section 7s listing: one h1, then every page in the order
   );
   assert.equal([...WORK.matchAll(/<h1\b/g)].length, 1, 'the index prints two h1s, so its outline has two tops');
   assert.equal(
-    [...WORK.matchAll(/<article class="project-card">/g)].length,
+    [...WORK.matchAll(/<li class="work-entry">/g)].length,
     3,
     'the index does not list every page in content/projects/',
   );
+  assert.equal(
+    [...WORK.matchAll(/<details class="disclosure">/g)].length,
+    3,
+    'the index does not give every project a quick-look disclosure',
+  );
+  assert.ok(WORK.includes('<summary>Quick look</summary>'), 'a disclosure has no summary naming it');
   assert.ok(
     WORK.indexOf('/work/houndmind/') < WORK.indexOf('/work/roam/') &&
       WORK.indexOf('/work/roam/') < WORK.indexOf('/work/skyhook/'),
@@ -696,11 +678,15 @@ test('the Work index is section 7s listing: one h1, then every page in the order
   }
   assert.ok(
     WORK.indexOf('<h1>') < WORK.indexOf('<h2>') && !WORK.includes('<h3>'),
-    'a card heading sits two levels under the h1, so the outline skips a level',
+    'a catalogue heading sits two levels under the h1, so the outline skips a level',
   );
   assert.ok(
     !/<form|<input|<select|<button/i.test(WORK),
     'the index prints a control, and the filters are 03-discovery/02s to write',
+  );
+  assert.ok(
+    WORK.includes('<script type="module" src="/site.js"></script>'),
+    'the Work index does not load the shared shell script every page carries',
   );
   assert.ok(WORK.includes('<title>Work - seven-lynx</title>'), 'the index title does not name the page and the site');
   assert.ok(

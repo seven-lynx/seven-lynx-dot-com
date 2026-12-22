@@ -277,29 +277,32 @@ test('every colour the plan names is a token in :root, spelled as the plan spell
   }
 });
 
-// Night Signal's additions: section 9 names these tokens, and the redesign's steps declare them in
+// Field Manual's surface tokens: section 9 names these tokens, and the shell declares them in
 // `:root`. The names are held to the plan here so a token the plan names and the sheet never declares
 // is a red run rather than a colour nobody can use.
 const REDESIGN_TOKENS = [
   '--color-grid',
   '--color-panel',
   '--color-accent-glow',
+  '--color-code-bg',
+  '--color-code-text',
+  '--color-border-strong',
   '--text-display',
   '--text-title',
   '--radius-card',
 ];
 
-test('the plan names the Night Signal tokens', { skip: SKIP }, () => {
+test('the plan names the Field Manual tokens', { skip: SKIP }, () => {
   const section9 = PLAN.slice(PLAN.indexOf('## 9. Visual direction'), PLAN.indexOf('## 10. Responsive behavior'));
   for (const name of REDESIGN_TOKENS) {
     assert.ok(
       section9.includes(name),
-      `docs/plan.md section 9 never names \`${name}\`, so the redesign's sheet has no contract to declare it against`,
+      `docs/plan.md section 9 never names \`${name}\`, so the sheet has no contract to declare it against`,
     );
   }
 });
 
-test('Night Signal declares its tokens, display stack, clamp type and card corner', () => {
+test('Field Manual declares its tokens, serif display stack, clamp type and plate corner', () => {
   const root = rootBlock();
   for (const name of REDESIGN_TOKENS) {
     assert.ok(
@@ -309,24 +312,23 @@ test('Night Signal declares its tokens, display stack, clamp type and card corne
   }
   assert.match(
     root,
-    /--font-display:\s*ui-sans-serif,\s*system-ui, 'Segoe UI', Roboto,/,
-    'the display stack is not the technical sans stack Night Signal names',
+    /--font-display:\s*'Newsreader',\s*'Iowan Old Style',\s*'Palatino Linotype',\s*Georgia,\s*serif/,
+    'the display stack is not the Newsreader editorial serif Field Manual names',
   );
+  assert.match(root, /--font-body:\s*'Public Sans',/, 'the body stack does not name Public Sans');
+  assert.match(root, /--font-mono:\s*'IBM Plex Mono',/, 'the mono stack does not name IBM Plex Mono');
+  assert.match(root, /color-scheme:\s*light;/, 'the sheet does not declare the light paper scheme');
   assert.match(root, /--text-display:\s*clamp\(/, 'the hero has no clamp `--text-display` token');
   assert.match(root, /--text-title:\s*clamp\(/, 'a page h1 has no clamp `--text-title` token');
   assert.match(root, /--radius-card:\s*2px;/, 'cards do not carry the 2px corner language');
 });
 
-test('the background field is two fixed pointer-transparent radial layers', () => {
-  const shared = /body::before,\s*body::after\s*\{([^}]*)\}/.exec(SHEET)?.[1] ?? '';
-  assert.match(shared, /position:\s*fixed/, 'the background layers scroll with the page instead of staying behind the viewport');
-  assert.match(shared, /inset:\s*0/, 'the background layers do not cover the viewport');
-  assert.match(shared, /pointer-events:\s*none/, 'a background layer can take a pointer event, so it is an invisible control');
-  const before = /\nbody::before\s*\{\s*background-image:([^}]*)\}/.exec(SHEET)?.[1] ?? '';
-  const after = /\nbody::after\s*\{\s*background-image:([^}]*)\}/.exec(SHEET)?.[1] ?? '';
-  assert.match(before, /radial-gradient\(/, 'the first background layer is not a radial grid');
-  assert.match(before, /mask-image:/, 'the radial grid does not fade toward the edges');
-  assert.match(after, /radial-gradient\(/, 'the second background layer is not the radial glow behind the hero');
+test('the surface carries no radial field or glow, and declares view transitions', () => {
+  assert.ok(!SHEET.includes('radial-gradient'), 'the sheet still paints a radial grid or glow');
+  assert.ok(!/body::(?:before|after)/.test(SHEET), 'the sheet still prints a fixed background field');
+  assert.match(SHEET, /@view-transition\s*\{\s*navigation:\s*auto;/, 'the sheet does not opt into cross-document view transitions');
+  assert.match(SHEET, /view-transition-name:\s*site-header/, 'the header carries no view-transition-name for the shell');
+  assert.match(SHEET, /view-transition-name:\s*site-footer/, 'the footer carries no view-transition-name for the shell');
 });
 
 test('cards take the 2px corner language and no card surface carries a gradient', () => {
@@ -384,8 +386,10 @@ test('the four status words and the four types are the hooks the sheet colours, 
   for (const word of types) {
     assert.ok(SHEET.includes(`[data-type="${word}"]`), `src/styles.css has no rule for the type \`${word}\`, so the placeholder says nothing about the work`);
   }
-  assert.equal([...SHEET.matchAll(/\[data-status=/g)].length, 4, 'the sheet colours a fifth status, and the set is four');
-  assert.equal([...SHEET.matchAll(/\[data-type=/g)].length, 4, 'the sheet colours a fifth type, and the set is four');
+  const statusWords = new Set([...SHEET.matchAll(/\[data-status="([^"]+)"\]/g)].map((match) => match[1]));
+  const typeWords = new Set([...SHEET.matchAll(/\[data-type="([^"]+)"\]/g)].map((match) => match[1]));
+  assert.deepEqual([...statusWords].sort(), [...statuses].sort(), 'the sheet colours a fifth status, and the set is four');
+  assert.deepEqual([...typeWords].sort(), [...types].sort(), 'the sheet colours a fifth type, and the set is four');
 });
 
 test('the build writes the sheet, and every page links it under the base', (t) => {
@@ -519,10 +523,11 @@ test('the hero is a borderless two-column masthead at desktop', () => {
     /\.hero\s*\{[^}]*grid-template-columns:[^}]*\}/,
     'the desktop masthead has no two-column grid',
   );
-  assert.match(desktop, /\.hero-signal\s*\{[^}]*grid-area:\s*signal/, 'the Signal Map has no column beside the copy');
+  assert.match(desktop, /\.hero-counts\s*\{[^}]*grid-area:\s*counts/, 'the desktop masthead has no counts column');
+  assert.match(desktop, /\.ledger-grid\s*\{[^}]*grid-template-columns:/, 'the work ledger has no desktop columns');
 });
 
-test('the one-shot reveals and hover transforms stay inside the motion budget', () => {
+test('the one-shot reveal and hover transforms stay inside the motion budget', () => {
   const guard = motionBlocks().find(({ query }) => /no-preference/.test(query));
   assert.notEqual(guard, undefined, 'src/styles.css has no motion guard to read the budget from');
   const body = code(guard.body);
@@ -539,49 +544,48 @@ test('the one-shot reveals and hover transforms stay inside the motion budget', 
     const ms = duration.endsWith('ms') ? Number(duration.slice(0, -2)) : Number(duration.slice(0, -1)) * 1000;
     assert.ok(ms >= 160 && ms <= 240, `a hover/focus transition runs for ${ms}ms, and the budget is 160-240ms`);
   }
-  assert.match(body, /\.hero h1\s*\{[^}]*animation:\s*hero-title-reveal 500ms/, 'the hero title does not unclip over 500ms');
-  assert.match(body, /\.signal-link\s*\{[^}]*animation:\s*signal-link-draw 900ms/, 'the Signal Map links do not draw over 900ms');
   assert.match(
     body,
-    /animation-delay:\s*calc\(var\(--i,\s*0\)\s*\*\s*40ms\)/,
-    'the Signal Map links carry no 40ms stagger',
+    /\.hero h1,\s*\.article h1,\s*\.project h1,\s*\.about h1,\s*\.contact h1,\s*\.not-found h1\s*\{[^}]*animation:\s*page-title-reveal 240ms/,
+    'the page titles do not reveal over 240ms',
   );
-  assert.match(body, /@keyframes hero-sweep/, 'the hero has no one-shot sweep keyframes');
-  assert.match(body, /\.hero::before\s*\{[^}]*animation:\s*hero-sweep \d+ms[^;]*\b1\b/, 'the sweep is not one shot');
+  assert.match(body, /@keyframes page-title-reveal/, 'the page-title reveal declares no keyframes');
+  assert.match(body, /animation-duration:\s*220ms/, 'the shared-shell view transition has no 220ms budget');
+  assert.match(body, /\.work-row,\s*\.strip-row\s*\{[^}]*transition:/, 'the work and strip rows carry no 180ms state transition');
+  assert.match(
+    body,
+    /\.work-row:hover \.work-arrow,\s*\.work-row:focus-visible \.work-arrow\s*\{[^}]*transform:\s*translateX\(4px\)/,
+    'the work-row arrow does not move 4px on hover and focus',
+  );
+  assert.match(body, /::view-transition-old\(page-title\)/, 'the page-title shared transition has no pseudo-element rule');
   assert.ok(!/\binfinite\b/.test(body), 'an animation repeats forever, and the motion budget is one-shot');
   assert.match(body, /\.project-card:hover,\s*\.project-card:focus-within/, 'focus-within does not mirror hover on a project card');
   assert.match(body, /\.article-card:hover,\s*\.article-card:focus-within/, 'focus-within does not mirror hover on an article card');
 });
 
-test('reduced motion turns the decorative one-shots off and leaves every content state', () => {
+test('reduced motion turns the one-shot off and leaves every content state', () => {
   const blocks = motionBlocks();
   const reduce = blocks.find(({ query }) => /\breduce\b/.test(query));
   assert.notEqual(reduce, undefined, 'src/styles.css has no `prefers-reduced-motion: reduce` block');
   const stopped = code(reduce.body);
   assert.match(
     stopped,
-    /\.hero h1,\s*\.signal-link,\s*\.hero::before\s*\{[^}]*animation:\s*none/,
-    'reduced motion leaves the hero reveal, Signal Map draw or hero sweep running',
+    /\.hero h1,\s*\.article h1,\s*\.project h1,\s*\.about h1,\s*\.contact h1,\s*\.not-found h1\s*\{[^}]*animation:\s*none/,
+    'reduced motion leaves the page-title reveal running',
   );
-  for (const selector of ['.hero h1', '.signal-link']) {
-    const rule = ruleBody(selector);
-    assert.ok(
-      !/opacity:\s*0\s*[;}]/.test(rule),
-      `${selector} is hidden at rest, so a reader who asked for less motion loses content`,
-    );
-  }
+  assert.match(stopped, /@view-transition\s*\{[^}]*navigation:\s*none/, 'reduced motion leaves view transitions running');
+  const rule = ruleBody('.hero h1');
+  assert.ok(
+    !/opacity:\s*0\s*[;}]/.test(rule),
+    '.hero h1 is hidden at rest, so a reader who asked for less motion loses content',
+  );
   const guard = blocks.find(({ query }) => /no-preference/.test(query));
   assert.notEqual(guard, undefined, 'src/styles.css has no `prefers-reduced-motion: no-preference` guard');
   const moving = code(guard.body);
   assert.match(
     moving,
-    /\.signal-link\s*\{[^}]*animation:\s*signal-link-draw 900ms/,
-    'the 900ms Signal Map link draw left the no-preference guard',
-  );
-  assert.match(
-    moving,
-    /\.hero::before\s*\{[^}]*animation:\s*hero-sweep 2400ms[^;]*\b1\b/,
-    'the 2400ms hero sweep left the no-preference guard or stopped being one shot',
+    /\.hero h1,\s*\.article h1,\s*\.project h1,\s*\.about h1,\s*\.contact h1,\s*\.not-found h1\s*\{[^}]*animation:\s*page-title-reveal 240ms/,
+    'the 240ms page-title reveal left the no-preference guard',
   );
 });
 
@@ -589,8 +593,37 @@ test('base state is visible, so a browser that never animates hides nothing', ()
   const title = ruleBody('.hero h1');
   assert.ok(!/opacity:\s*0\s*[;}]/.test(title), 'the hero title is hidden at rest, so a browser that never animates loses it');
   assert.ok(!/clip-path:\s*inset\(0 0 100%/.test(title), 'the hero title is clipped at rest');
-  const link = ruleBody('.signal-link');
-  assert.ok(!/opacity:\s*0\s*[;}]/.test(link), 'a Signal Map link is hidden at rest');
+  for (const retired of ['signal-map', 'signal-link', 'signal-node', 'signal-ring', 'hero-signal']) {
+    assert.ok(!SHEET.includes(retired), `src/styles.css still carries the retired Signal Map rule ${retired}`);
+  }
+});
+
+test('the Field Manual state hooks are styled and the built routes print them', (t) => {
+  for (const hook of [
+    '.work-row[data-active]',
+    '.strip-row[data-active]',
+    '.toc a[data-active]',
+    '.reading-progress[data-ready]',
+    '.disclosure[data-open]',
+    '.article-with-rail .article-rail',
+  ]) {
+    assert.ok(SHEET.includes(hook), `src/styles.css has no rule for the state hook ${hook}`);
+  }
+  const { root, outRoot } = built('/');
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const home = readFileSync(join(outRoot, 'index.html'), 'utf8');
+  assert.ok(home.includes('data-preview="clipspindle"'), 'the built home prints no work-ledger preview hook');
+  assert.ok(home.includes('data-article="one-step-one-commit"'), 'the built home prints no article-strip hook');
+  assert.ok(!home.includes('signal-map'), 'the built home still prints the Signal Map');
+  const work = readFileSync(join(outRoot, 'work', 'index.html'), 'utf8');
+  assert.ok(work.includes('<details class="disclosure">'), 'the built Work index prints no native disclosure');
+  const articles = readFileSync(join(outRoot, 'articles', 'index.html'), 'utf8');
+  assert.ok(articles.includes('class="search-controls"'), 'the built Articles index prints no search controls');
+  assert.ok(articles.includes('class="filters"'), 'the built Articles index prints no topic chips');
+  const article = readFileSync(join(outRoot, 'articles', 'one-step-one-commit', 'index.html'), 'utf8');
+  assert.ok(article.includes('data-reading-progress'), 'the built article prints no reading-progress rule');
+  assert.ok(article.includes('<div class="article-rail">'), 'the built article prints no contents rail');
+  assert.ok(article.includes('<nav class="toc"'), 'the built article prints no contents list');
 });
 
 test('the sheet stays under the 40 KB raw performance budget', () => {
