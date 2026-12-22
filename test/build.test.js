@@ -211,7 +211,7 @@ test('the Work index is written beside the home page, and lists every page in co
     'the index title does not name the page and the site name the build passes in',
   );
   assert.equal(
-    [...html.matchAll(/<article class="project-card">/g)].length,
+    [...html.matchAll(/<li class="work-entry">/g)].length,
     2,
     'the index does not list every page in content/projects/, so a visitor cannot reach the work from it',
   );

@@ -658,10 +658,16 @@ test('the Work index is section 7s listing: one h1, then every page in the order
   );
   assert.equal([...WORK.matchAll(/<h1\b/g)].length, 1, 'the index prints two h1s, so its outline has two tops');
   assert.equal(
-    [...WORK.matchAll(/<article class="project-card">/g)].length,
+    [...WORK.matchAll(/<li class="work-entry">/g)].length,
     3,
     'the index does not list every page in content/projects/',
   );
+  assert.equal(
+    [...WORK.matchAll(/<details class="disclosure">/g)].length,
+    3,
+    'the index does not give every project a quick-look disclosure',
+  );
+  assert.ok(WORK.includes('<summary>Quick look</summary>'), 'a disclosure has no summary naming it');
   assert.ok(
     WORK.indexOf('/work/houndmind/') < WORK.indexOf('/work/roam/') &&
       WORK.indexOf('/work/roam/') < WORK.indexOf('/work/skyhook/'),
@@ -672,7 +678,7 @@ test('the Work index is section 7s listing: one h1, then every page in the order
   }
   assert.ok(
     WORK.indexOf('<h1>') < WORK.indexOf('<h2>') && !WORK.includes('<h3>'),
-    'a card heading sits two levels under the h1, so the outline skips a level',
+    'a catalogue heading sits two levels under the h1, so the outline skips a level',
   );
   assert.ok(
     !/<form|<input|<select|<button/i.test(WORK),

@@ -965,6 +965,131 @@ a.site-name:hover {
   font-size: var(--text-sm);
 }
 
+/* The Work catalogue: numbered rows with a native disclosure for each project's quick facts. The
+ * details element is the keyboard-accessible base state; the script only mirrors its open state
+ * onto data-open for the sheet's accent rule. */
+.work-catalogue {
+  display: grid;
+  gap: 0;
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-border);
+}
+
+.work-entry {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.work-entry-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-2) var(--space-4);
+}
+
+.work-entry-head h2 {
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+
+.work-entry-head h2 a {
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.work-entry-head h2 a:hover {
+  color: var(--color-accent);
+}
+
+.work-entry-head .meta {
+  grid-column: 2;
+}
+
+.disclosure {
+  border-top: 1px solid var(--color-grid);
+  padding-top: var(--space-2);
+}
+
+.disclosure summary {
+  cursor: pointer;
+  color: var(--color-accent);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.disclosure[data-open] {
+  border-top-color: var(--color-accent);
+}
+
+.facts {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+}
+
+.facts > div {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.facts dt {
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+}
+
+.facts dd {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+}
+
+.facts dd .tags {
+  display: inline-flex;
+}
+
+/* Article reading state: a 2px progress rule appears only once the script marks it ready, and the
+ * contents rail becomes a sticky sidebar beside the prose on a wide screen. The rail's active link
+ * is set by the script and remains a normal fragment link without it. */
+.reading-progress {
+  display: none;
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 11;
+  height: 2px;
+  background-color: var(--color-accent);
+  transform: scaleX(var(--reading-progress, 0));
+  transform-origin: 0 50%;
+}
+
+.reading-progress[data-ready] {
+  display: block;
+}
+
+.article-rail {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+
+.toc a[data-active] {
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  text-decoration-thickness: 1px;
+}
+
 /* Section 8's search and section 14's empty state: a field, one group of radios, the count the
  * script rewrites, and the sentence a reader with no match meets. The controls are hidden until
  * `src/query.js` sets `data-ready` on the block, so a browser that never runs a script keeps the
@@ -1455,6 +1580,35 @@ a.site-name:hover {
   .strip-note {
     position: sticky;
     top: var(--scroll-offset);
+  }
+
+  .article-with-rail {
+    grid-template-columns: minmax(12rem, 16rem) minmax(0, var(--width-prose));
+    column-gap: var(--space-8);
+    align-items: start;
+  }
+
+  .article-with-rail > header {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .article-with-rail .article-rail {
+    position: sticky;
+    top: var(--scroll-offset);
+    grid-column: 1;
+    grid-row: 2;
+    align-self: start;
+  }
+
+  .article-with-rail .article-rail .toc,
+  .article-with-rail .article-rail .series {
+    max-width: none;
+  }
+
+  .article-with-rail .body {
+    grid-column: 2;
+    grid-row: 2;
   }
 
   .featured-strip {

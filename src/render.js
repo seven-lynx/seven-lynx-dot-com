@@ -1324,9 +1324,37 @@ export function renderWorkPage({ site, projects = [], base = ROOT, origin = '' }
     );
   }
 
-  const cards = projects
-    .map((project) => `<li>${renderProjectCard(project, { base, heading: 2 })}</li>`)
-    .join('');
+  const entries = projects
+    .map((project, index) => {
+      const slug = word(project, 'slug', 'the Work index links to the page by it');
+      const title = word(project, 'title', 'the Work index shows the name of the work');
+      const summary = word(project, 'summary', 'the Work index states no description');
+      const status = word(project, 'status', 'a card and its page print that word');
+      const type = word(project, 'type', 'the Work index filters by it');
+      const tags = list(project, 'tags', 'the Work index lists the tags the work is found by');
+      const actions = linkActions(project, base);
+      const number = String(index + 1).padStart(2, '0');
+      return [
+        '<li class="work-entry">',
+        '<div class="work-entry-head">',
+        `<span class="work-num" aria-hidden="true">${number}</span>`,
+        `<h2><a href="${escapeHtml(url(`/work/${slug}/`, base))}">${escapeHtml(title)}</a></h2>`,
+        `<p class="meta">${renderStatusBadge(status)} <span class="type">${escapeHtml(type)}</span></p>`,
+        '</div>',
+        `<p class="summary">${escapeHtml(summary)}</p>`,
+        '<details class="disclosure">',
+        '<summary>Quick look</summary>',
+        '<dl class="facts">',
+        `<div><dt>Type</dt><dd>${escapeHtml(type)}</dd></div>`,
+        `<div><dt>Status</dt><dd>${escapeHtml(status)}</dd></div>`,
+        `<div><dt>Topics</dt><dd>${renderTagList(tags)}</dd></div>`,
+        '</dl>',
+        ...(actions.length > 0 ? [`<p class="links">${actions.join('')}</p>`] : []),
+        '</details>',
+        '</li>',
+      ].join('\n');
+    })
+    .join('\n');
 
   return [
     ...renderHead({ title: `${WORK.label} - ${siteTitle}`, description: pitch, base, path: '/work/', siteName: siteTitle, origin }),
@@ -1334,7 +1362,7 @@ export function renderWorkPage({ site, projects = [], base = ROOT, origin = '' }
     renderHeader({ site, base, current: '/work/' }),
     '<main id="main">',
     `<h1>${escapeHtml(WORK.label)}</h1>`,
-    `<ul class="work-list">${cards}</ul>`,
+    `<ol class="work-catalogue">${entries}</ol>`,
     '</main>',
     renderFooter({ site }),
     '</body>',
@@ -1460,8 +1488,14 @@ export function renderArticlePage(article, { site, base = ROOT, projects = [], a
   }
   meta.push(`<span class="reading-time">${escapeHtml(minutes)} min read</span>`);
 
+  const railParts = [];
+  const tree = renderSeries(article, { articles, base });
+  if (tree !== '') railParts.push(tree);
+  if (contents === 'true') railParts.push(renderTableOfContents(sections));
+  const withRail = railParts.length > 0;
+
   const lines = [
-    '<article class="article">',
+    `<article class="${withRail ? 'article article-with-rail' : 'article'}">`,
     '<header>',
     `<h1>${escapeHtml(title)}</h1>`,
     `<p class="summary">${escapeHtml(summary)}</p>`,
@@ -1469,9 +1503,7 @@ export function renderArticlePage(article, { site, base = ROOT, projects = [], a
     renderTagList(tags),
     '</header>',
   ];
-  const tree = renderSeries(article, { articles, base });
-  if (tree !== '') lines.push(tree);
-  if (contents === 'true') lines.push(renderTableOfContents(sections));
+  if (withRail) lines.push('<div class="article-rail">', ...railParts, '</div>');
   if (html !== '') lines.push('<div class="body">', html, '</div>');
   lines.push('</article>');
 
@@ -1485,6 +1517,7 @@ export function renderArticlePage(article, { site, base = ROOT, projects = [], a
     '<body>',
     renderHeader({ site, base, section: '/articles/' }),
     '<main id="main">',
+    '<div class="reading-progress" data-reading-progress aria-hidden="true"></div>',
     ...lines,
     ...(related === '' ? [] : [related]),
     '</main>',

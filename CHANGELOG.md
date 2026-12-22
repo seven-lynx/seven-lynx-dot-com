@@ -33,6 +33,7 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Changed
 
+- give the library live state: the Articles index reads `q` and `tag` from the URL and writes them with replaceState/pushState plus popstate restore, article pages carry a 2px reading-progress rule and a sticky contents rail with active-section tracking, and the Work index becomes a numbered catalogue with native `<details>` quick-look facts; no-JS lists remain complete and `test/interactions.test.js` proves URL, progress, rail and disclosure.
 - replace the Signal Map home hero with the Field Manual editorial home: a numbered work ledger whose focused or hovered row swaps a large preview panel (pointer, focus and arrow/Home/End keys), a selected-article strip whose note follows the focused row, no-Signal-Map render, and the interaction tests in `test/interactions.test.js`.
 - rebuild the shared shell in the Field Manual surface: warm-paper and ink tokens, Newsreader/Public Sans/IBM Plex Mono stacks, editorial header with condensed section label, footer, view-transition names with a no-motion fallback, and the shared `src/site.js` module copied by the build and loaded on every page; the shell, Work-index and build tests carry the new token names, file count and script link.
 - exempt individual article pages from the 25 KB HTML size cap while keeping their transfer, image, CSS, JavaScript, font, origin, and script budgets.

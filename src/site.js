@@ -159,16 +159,132 @@ export function wireArticleStrip({ document } = {}) {
 }
 
 /**
+ * The reading-progress ratio for one scroll position, as a pure number clamped between 0 and 1. A
+ * page no taller than its viewport has no distance to travel and reads as 0 rather than dividing by
+ * zero.
+ */
+export function readingProgress(scrolled = 0, total = 0, view = 0) {
+  const distance = Number(total) - Number(view);
+  if (!Number.isFinite(distance) || distance <= 0) return 0;
+  return Math.min(1, Math.max(0, Number(scrolled) / distance));
+}
+
+/**
+ * Wire the 2px article progress rule: the element stays hidden until this function marks it ready,
+ * then a scroll or resize writes the ratio into `--reading-progress` for the sheet's scaleX. It is
+ * decorative and aria-hidden, so a reader without the script loses nothing.
+ */
+export function wireReadingProgress({ document, win } = {}) {
+  if (typeof document?.querySelector !== 'function') return null;
+  const bar = document.querySelector('[data-reading-progress]');
+  if (bar === null || bar === undefined) return null;
+  if (bar.dataset === undefined) bar.dataset = {};
+  bar.dataset.ready = '';
+  const update = () => {
+    const scrolled = Number(win?.scrollY ?? 0);
+    const total = Number(document.documentElement?.scrollHeight ?? 0);
+    const view = Number(win?.innerHeight ?? 0);
+    const ratio = readingProgress(scrolled, total, view);
+    if (typeof bar.style?.setProperty === 'function') bar.style.setProperty('--reading-progress', String(ratio));
+    return ratio;
+  };
+  update();
+  if (typeof win?.addEventListener === 'function') {
+    win.addEventListener('scroll', update, { passive: true });
+    win.addEventListener('resize', update, { passive: true });
+  }
+  return update;
+}
+
+/**
+ * Wire the article contents rail: the link whose section has passed the reading line (120px down
+ * from the viewport top) is the active one, and the rest drop their mark. The links remain normal
+ * fragment links, so a browser with no script still jumps to every section.
+ */
+export function wireContents({ document, win } = {}) {
+  if (typeof document?.querySelector !== 'function') return null;
+  const toc = document.querySelector('.toc');
+  if (toc === null || toc === undefined || typeof toc.querySelectorAll !== 'function') return null;
+  const links = [...toc.querySelectorAll('a[href^="#"]')];
+  if (links.length === 0) return null;
+  const entries = links
+    .map((link) => {
+      const href = typeof link.getAttribute === 'function' ? link.getAttribute('href') : link.href;
+      const id = String(href ?? '').startsWith('#') ? String(href).slice(1) : '';
+      const target =
+        id !== '' && typeof document.getElementById === 'function' ? document.getElementById(id) : null;
+      return { link, id, target };
+    })
+    .filter(({ id }) => id !== '');
+  if (entries.length === 0) return null;
+  const update = () => {
+    let active = entries[0].id;
+    for (const entry of entries) {
+      let top = null;
+      if (typeof entry.target?.getBoundingClientRect === 'function') {
+        top = entry.target.getBoundingClientRect().top;
+      } else if (typeof entry.target?.offsetTop === 'number') {
+        top = entry.target.offsetTop;
+      }
+      if (top !== null && top <= 120) active = entry.id;
+    }
+    for (const entry of entries) {
+      const on = entry.id === active;
+      if (entry.link.dataset !== undefined) {
+        if (on) entry.link.dataset.active = '';
+        else delete entry.link.dataset.active;
+      }
+      if (typeof entry.link.setAttribute === 'function') {
+        if (on) entry.link.setAttribute('aria-current', 'location');
+      }
+      if (!on && typeof entry.link.removeAttribute === 'function') {
+        entry.link.removeAttribute('aria-current');
+      }
+    }
+    return active;
+  };
+  update();
+  if (typeof win?.addEventListener === 'function') {
+    win.addEventListener('scroll', update, { passive: true });
+    win.addEventListener('resize', update, { passive: true });
+  }
+  return { links, update };
+}
+
+/**
+ * Mirror the native `<details>` open state onto `data-open` so the sheet can mark an open work
+ * row's quick look. The element already opens with Enter/Space and needs no script; this only adds
+ * the visual hook and does not hide or reveal any words itself.
+ */
+export function wireDisclosure({ document } = {}) {
+  if (typeof document?.querySelectorAll !== 'function') return null;
+  const items = [...document.querySelectorAll('details.disclosure')];
+  if (items.length === 0) return null;
+  for (const item of items) {
+    if (item.dataset === undefined) item.dataset = {};
+    const mirror = () => {
+      if (item.open) item.dataset.open = '';
+      else delete item.dataset.open;
+    };
+    mirror();
+    if (typeof item.addEventListener === 'function') item.addEventListener('toggle', mirror);
+  }
+  return items;
+}
+
+/**
  * The page-level wiring every route shares. Each piece is additive and each returns nothing a page
- * depends on to be readable: the header condense state, the home work-index preview and the home
- * article strip. Reading progress, the active contents rail and disclosure live here too once the
- * article and work pages carry them.
+ * depends on to be readable: the header condense state, the home work-index preview, the home
+ * article strip, the article progress rule and contents rail, and the work quick-look mirror.
  */
 export function wireSite({ document, win } = {}) {
   return {
     header: wireHeader({ document, win }),
     work: wireWorkIndex({ document }),
     articles: wireArticleStrip({ document }),
+    progress: wireReadingProgress({ document, win }),
+    contents: wireContents({ document, win }),
+    disclosure: wireDisclosure({ document }),
   };
 }
 
