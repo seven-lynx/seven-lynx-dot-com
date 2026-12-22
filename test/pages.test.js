@@ -153,7 +153,7 @@ const SERVED = renderProjectPage(PROJECT, { site: SITE, base: BASE });
 
 /** Every `href` the page carries, in the order it prints them. */
 function links(html) {
-  return [...html.matchAll(/href="([^"]*)"/g)].map((match) => match[1]);
+  return [...html.matchAll(/\shref="([^"]*)"/g)].map((match) => match[1]);
 }
 
 test('the four links are section 5s, in its order, and each route is one it lists', { skip: SKIP }, () => {
@@ -333,6 +333,8 @@ const HOUNDMIND = projectPage('houndmind', {
   type: '"application"',
   accent: '"ochre"',
   version: '"1.0.0"',
+  stack: '[Node.js, SQLite]',
+  platforms: '[Windows, Linux]',
   featured: '"true"',
 });
 const ROAM = projectPage('roam', { accent: '"cobalt"', version: '"0.1.0"' });
@@ -363,115 +365,112 @@ const HOME_SERVED = renderHomePage({
   base: BASE,
 });
 
-test('the hero is the identity, the pitch and the two actions section 6 names', { skip: SKIP }, () => {
+test('the home bench prints the Night Shift index, plate and specimen readout', { skip: SKIP }, () => {
+  assert.ok(HOME.includes('<body class="ns-page">'), 'the home body is not the Night Shift page');
+  assert.ok(HOME.includes('<main id="main" class="ns-home">'), 'the home main is not the scoped home stage');
+  assert.ok(HOME.includes('<div class="ns-scan" aria-hidden="true"></div>'), 'the stage has no scan line');
+  assert.ok(HOME.includes('<h1 id="hero-title">seven-lynx</h1>'), 'the home has no h1 naming the site');
   assert.ok(
-    HOME.includes('<h1 id="hero-title">seven-lynx</h1>'),
-    'the hero prints no h1, so the page has no title in its outline',
+    HOME.includes('<p class="pitch ns-pitch">Software and articles, presented equally well.</p>'),
+    'the home does not state the pitch content/site.md carries',
   );
-  assert.ok(
-    HOME.includes('<p class="pitch">Software and articles, presented equally well.</p>'),
-    'the hero does not state the one line content/site.md carries',
-  );
-  assert.ok(
-    HOME.includes('<a class="action" href="/work/">Explore my work</a><a class="action" href="/articles/">Read the articles</a>'),
-    'the hero does not offer the two actions, in the order section 6 states them',
-  );
-  for (const action of ['**Explore my work**', '**Read the articles**']) {
-    assert.ok(
-      PLAN.includes(action),
-      `the hero prints ${action}, and section 6 names no such action, so the block invented one`,
-    );
-  }
   assert.equal([...HOME.matchAll(/<h1\b/g)].length, 1, 'the page prints two h1s, so its outline has two tops');
-});
-
-test('the hero is the editorial masthead with the counts the arrays derive', () => {
-  const start = HOME.indexOf('<section class="hero"');
-  const end = HOME.indexOf('</section>', start);
-  const hero = HOME.slice(start, end);
-  assert.ok(hero.includes('<div class="hero-copy">'), 'the hero has no copy column for the title, pitch and actions');
-  assert.ok(hero.includes('<p class="kicker">Field Manual / Vol. 01</p>'), 'the masthead carries no field-manual kicker');
-  assert.ok(!hero.includes('signal-map'), 'the masthead still prints the retired Signal Map');
-  const counts = [...hero.matchAll(/<dt>([^<]+)<\/dt><dd>(\d+)<\/dd>/g)].map(([, label, value]) => [label, Number(value)]);
-  assert.deepEqual(
-    counts,
-    [
-      ['Projects', 3],
-      ['Articles', 2],
-      ['Topics', 4],
-    ],
-    'the counts strip is not the numbers the two arrays actually derive',
-  );
-  const positions = ['class="hero-copy"', 'class="hero-counts"'].map((marker) => hero.indexOf(marker));
-  assert.ok(!positions.includes(-1) && positions[0] < positions[1], 'the hero prints its copy and counts out of order');
-  assert.ok(!HOME.includes('class="signal-map"'), 'the home still carries the Signal Map');
-  const tagged = articlePage('tagged', { title: '"Tagged"', tags: '[cli, workflow]' });
-  const masthead = renderHero({ site: SITE, projects: [HOUNDMIND], articles: [tagged] });
-  assert.ok(masthead.includes('<dd>1</dd>'), 'renderHero does not take the arrays passed to it');
-});
-
-test('the home work ledger lists every project as numbered rows beside one preview panel', () => {
-  assert.ok(HOME.includes('<h2 id="work-title">Work</h2>'), 'the ledger has no heading naming the work index');
-  assert.equal(
-    [...HOME.matchAll(/<a class="work-row"/g)].length,
-    3,
-    'the ledger does not list every project the page was handed',
-  );
-  for (const slug of ['houndmind', 'roam', 'skyhook']) {
-    assert.ok(HOME.includes(`data-preview="${slug}"`), `the ledger prints no data-preview row for ${slug}`);
-    assert.ok(HOME.includes(`class="work-row" href="/work/${slug}/"`), `the ledger does not link /work/${slug}/`);
+  assert.equal([...HOME.matchAll(/data-ns-row/g)].length, 3, 'the bench does not list every project it was handed');
+  const rows = [
+    ['houndmind', 'HoundMind', '01', 'released', '1.0.0'],
+    ['roam', 'roam', '02', 'in-development', '0.1.0'],
+    ['skyhook', 'Skyhook', '03', 'released', '0.6.1'],
+  ];
+  for (const [slug, title, number, status, version] of rows) {
+    assert.ok(
+      HOME.includes(`class="ns-row" href="/work/${slug}/" data-ns-row data-preview="${slug}"`),
+      `the index row for ${slug} is not one normal link`,
+    );
+    assert.ok(HOME.includes(`data-ns-number="${number}" data-ns-title="${title}"`), `the ${slug} row carries no hover data`);
+    assert.ok(HOME.includes(`<span class="ns-num" aria-hidden="true">${number}</span>`), `the ${slug} row prints no number`);
+    assert.ok(HOME.includes(`<span class="ns-name">${title}</span>`), `the ${slug} row prints no title`);
+    assert.ok(HOME.includes(`data-ns-status="${status}"`), `the ${slug} row carries no status`);
+    assert.ok(HOME.includes(`data-ns-version="${version}"`), `the ${slug} row carries no version`);
   }
-  assert.ok(HOME.includes('<span class="work-name">HoundMind</span>'), 'a row does not print the project title');
-  assert.ok(HOME.includes('<span class="work-summary">One sentence about houndmind.</span>'), 'a row does not print the summary');
-  assert.ok(HOME.includes('<span class="work-meta">application / released</span>'), 'a row does not print type and status');
-  assert.ok(HOME.includes('data-preview-panel'), 'the page prints no preview panel');
-  assert.ok(HOME.includes('data-preview-item="houndmind"'), 'the preview panel carries no item for the first project');
   assert.ok(
     HOME.indexOf('data-preview="houndmind"') < HOME.indexOf('data-preview="roam"') &&
       HOME.indexOf('data-preview="roam"') < HOME.indexOf('data-preview="skyhook"'),
-    'the ledger re-sorted the work, so its order is not the one the build read',
+    'the bench re-sorted the work, so its order is not the one the build read',
   );
+  assert.equal([...HOME.matchAll(/aria-current="true"/g)].length, 1, 'more than one row claims the current selection');
+  assert.ok(
+    HOME.includes('data-ns-plate-link href="/work/houndmind/" aria-label="Open HoundMind"'),
+    'the plate does not link the selected first project',
+  );
+  assert.ok(HOME.includes('<span data-ns-plate-number>01</span>'), 'the plate prints no serial number');
+  assert.ok(HOME.includes('data-ns-plate-status data-status="released">released</span>'), 'the plate prints no state');
+  assert.ok(HOME.includes('data-ns-plate-version>1.0.0</span>'), 'the plate prints no version');
+  assert.ok(HOME.includes('data-ns-plate-type>application</span>'), 'the plate prints no type');
+  assert.ok(
+    HOME.includes('<span class="ns-plate-initial" data-ns-plate-initial>H</span>'),
+    'a project without a picture has no initial fallback on the plate',
+  );
+  assert.ok(HOME.includes('<span class="ns-ghost" data-ns-ghost aria-hidden="true">HOUNDMIND</span>'), 'the ghost word is not the first project');
+  assert.ok(
+    HOME.includes('<h2 id="ns-readout-title" class="ns-readout-title" data-ns-readout-title>HoundMind</h2>'),
+    'the readout title is not the first project',
+  );
+  assert.ok(HOME.includes('data-ns-readout-index>01 / 03</span>'), 'the readout carries no specimen index');
+  assert.ok(HOME.includes('data-ns-readout-summary>One sentence about houndmind.</p>'), 'the readout carries no summary');
+  assert.ok(HOME.includes('data-ns-readout-state data-status="released">released</dd>'), 'the readout carries no state');
+  assert.ok(HOME.includes('data-ns-readout-version>1.0.0</dd>'), 'the readout carries no version');
+  assert.ok(HOME.includes('data-ns-readout-stack>Node.js / SQLite</dd>'), 'the readout carries no stack');
+  assert.ok(HOME.includes('data-ns-readout-platforms>Windows / Linux</dd>'), 'the readout carries no platforms');
+  assert.ok(HOME.includes('data-ns-open-link href="/work/houndmind/"'), 'the readout does not link the open dossier');
+  assert.ok(!HOME.includes('home-ledger') && !HOME.includes('article-strip'), 'the retired home ledger still prints');
   assert.ok(!HOME.includes('signal-map'), 'the home still prints the Signal Map');
 });
 
-test('the article strip puts featured rows first, then the newest, three at most', () => {
+test('the selected plate uses a real hero image, or its initial when the project has none', () => {
+  const imaged = projectPage('imaged', {
+    title: '"Imaged"',
+    featured: '"true"',
+    'images.1.path': '"images/imaged/hero.webp"',
+    'images.1.alt': '"A picture of the first project."',
+  });
+  const home = renderHomePage({ site: SITE, projects: [imaged], about: ABOUT });
   assert.ok(
-    HOME.includes('<h2 id="articles-title">Selected articles</h2>'),
-    'the article strip has no heading, so the section is unnamed',
-  );
-  assert.ok(
-    HOME.includes('class="strip-row" href="/articles/one-step-one-commit/"'),
-    'an article strip row does not link the title to the article',
-  );
-  assert.ok(
-    HOME.indexOf('One step, one commit') < HOME.indexOf('An article that is newer'),
-    'a featured article did not lead the strip, so the selection ignored the featured word',
-  );
-  assert.ok(
-    HOME.includes('data-article-date="2026-11-02"'),
-    'a strip row carries no publication date, and section 6 asks for the date',
+    home.includes('<img class="ns-plate-img" data-ns-plate-img src="/images/imaged/hero.webp" alt="" width="1200" height="675" decoding="async" aria-hidden="true">'),
+    'a project with a hero picture does not print it as the plate',
   );
   assert.ok(
-    HOME.includes('data-article-time="4"'),
-    'a strip row carries no reading time',
+    home.includes('<span class="ns-plate-initial" data-ns-plate-initial hidden>I</span>'),
+    'the initial fallback is visible beside a real hero image',
   );
   assert.ok(
-    HOME.includes('data-article-note-summary') && HOME.includes('One sentence about one-step-one-commit.'),
-    'the strip note prints no summary for the first article',
+    HOME.includes('<img class="ns-plate-img" data-ns-plate-img alt="" width="1200" height="675" decoding="async" aria-hidden="true" hidden>'),
+    'a project without a picture does not hide the empty plate image',
   );
-  const four = [1, 2, 3, 4].map((day) =>
-    articlePage(`article-${day}`, { title: `"Article ${day}"`, published: `"2026-12-0${day}"` }),
-  );
-  const home = renderHomePage({ site: SITE, projects: [HOUNDMIND], articles: four, about: ABOUT });
-  assert.equal(
-    [...home.matchAll(/<a class="strip-row"/g)].length,
-    3,
-    'the strip printed more than three articles, and section 6 asks for a small set',
-  );
+});
+
+test('the complete fallback list keeps every project readable with no script', () => {
+  assert.ok(HOME.includes('<details class="ns-all" data-ns-all>'), 'the home prints no complete fallback list');
+  assert.ok(HOME.includes('<summary>All work <span>03 projects</span></summary>'), 'the fallback carries no truthful count');
+  for (const [slug, title] of [['houndmind', 'HoundMind'], ['roam', 'roam'], ['skyhook', 'Skyhook']]) {
+    assert.ok(HOME.includes(`<a class="ns-all-name" href="/work/${slug}/">${title}</a>`), `the fallback does not link ${slug}`);
+  }
+  assert.ok(HOME.includes('<p class="ns-all-summary">One sentence about houndmind.</p>'), 'the fallback prints no summary');
+  assert.ok(HOME.includes('<p class="ns-all-meta">application / Node.js / SQLite / Windows / Linux</p>'), 'the fallback prints no type, stack or platforms');
+  assert.ok(HOME.includes('<p class="ns-all-meta">cli / - / -</p>'), 'a project without stack or platforms has no fallback row');
+});
+
+test('the ticker prints real counts and the newest field note', () => {
+  assert.ok(HOME.includes('<span><b>03</b> projects</span>'), 'the ticker does not print the project count');
+  assert.ok(HOME.includes('<span><b>02</b> released</span>'), 'the ticker does not print the released count');
+  assert.ok(HOME.includes('<span><b>01</b> in development</span>'), 'the ticker does not print the in-development count');
+  assert.ok(HOME.includes('<span><b>02</b> field notes</span>'), 'the ticker does not print the article count');
   assert.ok(
-    home.includes('Article 4') && !home.includes('Article 1'),
-    'the three are not the newest ones, so the list is not the recent set it says it is',
+    HOME.includes('Latest note <a href="/articles/a-article-that-is-newer/">An article that is newer</a>'),
+    'the ticker does not link the newest field note',
   );
+  const noArticles = renderHomePage({ site: SITE, projects: [HOUNDMIND], about: ABOUT });
+  assert.ok(noArticles.includes('<span><b>00</b> field notes</span>'), 'a site with no articles prints another count');
+  assert.ok(!noArticles.includes('Latest note'), 'the ticker links a note that does not exist');
 });
 
 test('a site with no article prints no articles block, and still ends on its one next step', () => {
@@ -493,7 +492,7 @@ test('the home page is the three landmarks, and its headings nest', () => {
     HOME.includes('<meta name="description" content="Software and articles, presented equally well.">'),
     'the head carries no description, so a search result prints the URL instead',
   );
-  const order = ['<header class="site-header">', '<main id="main">', '</main>', '<footer class="site-footer">'];
+  const order = ['<header class="site-header">', '<main id="main" class="ns-home">', '</main>', '<footer class="site-footer">'];
   const positions = order.map((part) => HOME.indexOf(part));
   assert.ok(!positions.includes(-1), 'a landmark is missing, so the home page is not the shell every page is');
   assert.deepEqual(
@@ -501,7 +500,7 @@ test('the home page is the three landmarks, and its headings nest', () => {
     positions,
     'the page prints its header, main and footer out of order, so the tab order is not the reading order',
   );
-  const headings = ['<h1 id="hero-title">', '<h2 id="work-title">', '<h2 id="articles-title">', '<h2 id="about-title">'].map(
+  const headings = ['<h1 id="hero-title">', '<h2 id="ns-readout-title"', '<h2 id="about-title">'].map(
     (marker) => HOME.indexOf(marker),
   );
   assert.ok(!headings.includes(-1), 'the home outline is missing a section heading');
@@ -519,13 +518,15 @@ test('every link on the home page is built under the base', () => {
       `${BASE}articles/`,
       `${BASE}about/`,
       `${BASE}contact/`,
-      `${BASE}work/`,
-      `${BASE}articles/`,
       `${BASE}work/houndmind/`,
       `${BASE}work/roam/`,
       `${BASE}work/skyhook/`,
-      `${BASE}articles/one-step-one-commit/`,
+      `${BASE}work/houndmind/`,
+      `${BASE}work/houndmind/`,
       `${BASE}articles/a-article-that-is-newer/`,
+      `${BASE}work/houndmind/`,
+      `${BASE}work/roam/`,
+      `${BASE}work/skyhook/`,
       `${BASE}about/`,
       `${BASE}contact/`,
     ],
@@ -541,13 +542,15 @@ test('every link on the home page is built under the base', () => {
       '/articles/',
       '/about/',
       '/contact/',
-      '/work/',
-      '/articles/',
       '/work/houndmind/',
       '/work/roam/',
       '/work/skyhook/',
-      '/articles/one-step-one-commit/',
+      '/work/houndmind/',
+      '/work/houndmind/',
       '/articles/a-article-that-is-newer/',
+      '/work/houndmind/',
+      '/work/roam/',
+      '/work/skyhook/',
       '/about/',
       '/contact/',
     ],
@@ -562,7 +565,7 @@ test('a card prints a title that is markup as text', () => {
     about: ABOUT,
   });
   assert.ok(
-    home.includes('<span class="work-name">&lt;script&gt;alert(1)&lt;/script&gt;</span>'),
+    home.includes('<span class="ns-name">&lt;script&gt;alert(1)&lt;/script&gt;</span>'),
     'a field is text, so a `<` in it is printed and not parsed',
   );
   assert.ok(!home.includes('<script>alert(1)</script>'), 'a project title reached the page as markup');
@@ -1190,7 +1193,7 @@ test('the About preview is section 6s fourth part, between the articles and the 
     'the preview links no page, so it is a paragraph rather than a preview',
   );
   assert.ok(
-    HOME.indexOf('articles-title') < HOME.indexOf('about-title') &&
+    HOME.indexOf('ns-readout-title') < HOME.indexOf('about-title') &&
       HOME.indexOf('about-title') < HOME.indexOf('<section class="closing">'),
     'the preview is not the fourth of section 6s five parts, in the order the section states them',
   );

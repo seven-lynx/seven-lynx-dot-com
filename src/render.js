@@ -790,6 +790,194 @@ export function renderAboutPreview({ about, base = ROOT } = {}) {
  * page's own name is the site name, so `seven-lynx - seven-lynx` would be that rule applied to a page
  * that has no other name.
  */
+/** A field a project may omit, printed as the empty string instead of a refusal. */
+function optionalScalar(page, key) {
+  const value = page.fields?.get(key);
+  return typeof value === 'string' ? value : '';
+}
+
+/** A list a project may omit, joined the way the readout prints it. */
+function optionalList(page, key) {
+  const value = page.fields?.get(key);
+  return Array.isArray(value) ? value.join(' / ') : '';
+}
+
+/** Two-digit index a row and its plate print. */
+function twoDigit(value) {
+  return String(value).padStart(2, '0');
+}
+
+/** One project as the bench reads it: required fields refused by word(), optional fields blank. */
+function nsView(project, index, base) {
+  const slug = word(project, 'slug', 'the ledger links to the page by it');
+  const title = word(project, 'title', 'the ledger shows the name of the work');
+  const summary = word(project, 'summary', 'the ledger states no description');
+  const status = word(project, 'status', 'the ledger says its status');
+  const type = word(project, 'type', 'the ledger says what kind of work it is');
+  const accent = projectAccent(project);
+  const [picture] = imagesOf(project);
+  const version = optionalScalar(project, 'version');
+  const stack = optionalList(project, 'stack');
+  const platforms = optionalList(project, 'platforms');
+  return {
+    slug,
+    title,
+    summary,
+    status,
+    type,
+    accent,
+    version,
+    stack,
+    platforms,
+    number: twoDigit(index + 1),
+    href: url(`/work/${slug}/`, base),
+    image: picture === undefined ? '' : url(picture.path, base),
+    initial: title.slice(0, 1).toUpperCase(),
+  };
+}
+
+/** One numbered project row: a normal link carrying everything the bench swaps without a server. */
+function renderNsRow(view, index) {
+  const attributes = [
+    'class="ns-row"',
+    `href="${escapeHtml(view.href)}"`,
+    'data-ns-row',
+    `data-preview="${escapeHtml(view.slug)}"`,
+    `data-ns-number="${view.number}"`,
+    `data-ns-title="${escapeHtml(view.title)}"`,
+    `data-ns-summary="${escapeHtml(view.summary)}"`,
+    `data-ns-status="${escapeHtml(view.status)}"`,
+    `data-ns-type="${escapeHtml(view.type)}"`,
+    `data-ns-version="${escapeHtml(view.version)}"`,
+    `data-ns-stack="${escapeHtml(view.stack)}"`,
+    `data-ns-platforms="${escapeHtml(view.platforms)}"`,
+    `data-ns-href="${escapeHtml(view.href)}"`,
+    `data-ns-image="${escapeHtml(view.image)}"`,
+    `data-ns-initial="${escapeHtml(view.initial)}"`,
+  ];
+  if (view.accent !== '') attributes.push(`data-accent="${escapeHtml(view.accent)}"`);
+  if (index === 0) attributes.push('aria-current="true"');
+  return [
+    '<li>',
+    `<a ${attributes.join(' ')}>`,
+    `<span class="ns-num" aria-hidden="true">${view.number}</span>`,
+    `<span class="ns-name">${escapeHtml(view.title)}</span>`,
+    `<span class="ns-state" data-status="${escapeHtml(view.status)}">${escapeHtml(view.status)}</span>`,
+    `<span class="ns-version">${escapeHtml(view.version === '' ? '-' : view.version)}</span>`,
+    '</a>',
+    '</li>',
+  ].join('\n');
+}
+
+/** The selected plate: the first project's hero frame, with its initial when the page has no picture. */
+function renderNsPlate(view) {
+  const image =
+    view.image === ''
+      ? `<img class="ns-plate-img" data-ns-plate-img alt="" width="1200" height="675" decoding="async" aria-hidden="true" hidden>`
+      : `<img class="ns-plate-img" data-ns-plate-img src="${escapeHtml(view.image)}" alt="" width="1200" height="675" decoding="async" aria-hidden="true">`;
+  const initial = `<span class="ns-plate-initial" data-ns-plate-initial${view.image === '' ? '' : ' hidden'}>${escapeHtml(view.initial)}</span>`;
+  return [
+    '<div class="ns-plate-shell" data-ns-plate-shell>',
+    `<a class="ns-plate" data-ns-plate-link href="${escapeHtml(view.href)}" aria-label="Open ${escapeHtml(view.title)}">`,
+    `<span class="ns-plate-corner ns-plate-num">NO. <span data-ns-plate-number>${view.number}</span></span>`,
+    `<span class="ns-plate-corner ns-plate-state" data-ns-plate-status data-status="${escapeHtml(view.status)}">${escapeHtml(view.status)}</span>`,
+    `<span class="ns-plate-media">${image}${initial}</span>`,
+    `<span class="ns-plate-foot"><span data-ns-plate-version>${escapeHtml(view.version === '' ? '-' : view.version)}</span><span data-ns-plate-type>${escapeHtml(view.type)}</span></span>`,
+    '</a>',
+    '</div>',
+  ].join('\n');
+}
+
+/** The specimen readout beside the plate, printed from the first project. */
+function renderNsReadout(view, total) {
+  const fallback = (value) => escapeHtml(value === '' ? '-' : value);
+  return [
+    '<aside class="ns-readout" aria-labelledby="ns-readout-title">',
+    `<p class="ns-eyebrow">Specimen <span data-ns-readout-index>${view.number} / ${twoDigit(total)}</span></p>`,
+    `<h2 id="ns-readout-title" class="ns-readout-title" data-ns-readout-title>${escapeHtml(view.title)}</h2>`,
+    `<p class="ns-readout-summary" data-ns-readout-summary>${escapeHtml(view.summary)}</p>`,
+    '<dl class="ns-readout-list">',
+    `<div><dt>State</dt><dd class="ns-readout-state" data-ns-readout-state data-status="${escapeHtml(view.status)}">${escapeHtml(view.status)}</dd></div>`,
+    `<div><dt>Version</dt><dd data-ns-readout-version>${fallback(view.version)}</dd></div>`,
+    `<div><dt>Stack</dt><dd data-ns-readout-stack>${fallback(view.stack)}</dd></div>`,
+    `<div><dt>Platforms</dt><dd data-ns-readout-platforms>${fallback(view.platforms)}</dd></div>`,
+    '</dl>',
+    `<a class="ns-open" data-ns-open-link href="${escapeHtml(view.href)}">Open dossier <span aria-hidden="true">-&gt;</span></a>`,
+    '</aside>',
+  ].join('\n');
+}
+
+/** The complete list a reader keeps with no script: every project and its facts in plain HTML. */
+function renderNsAll(views) {
+  const items = views
+    .map((view) =>
+      [
+        '<li>',
+        `<a class="ns-all-name" href="${escapeHtml(view.href)}">${escapeHtml(view.title)}</a>`,
+        `<span class="ns-state" data-status="${escapeHtml(view.status)}">${escapeHtml(view.status)}</span>`,
+        `<span class="ns-version">${escapeHtml(view.version === '' ? '-' : view.version)}</span>`,
+        `<p class="ns-all-summary">${escapeHtml(view.summary)}</p>`,
+        `<p class="ns-all-meta">${escapeHtml(view.type)} / ${escapeHtml(view.stack === '' ? '-' : view.stack)} / ${escapeHtml(view.platforms === '' ? '-' : view.platforms)}</p>`,
+        '</li>',
+      ].join('\n'),
+    )
+    .join('\n');
+  return [
+    '<details class="ns-all" data-ns-all>',
+    `<summary>All work <span>${twoDigit(views.length)} projects</span></summary>`,
+    `<ol class="ns-all-list">${items}</ol>`,
+    '</details>',
+  ].join('\n');
+}
+
+/** The thin ticker at the foot of the stage: real counts from the arrays the build read, and the newest note. */
+function renderNsTicker(projects, views, articles, base) {
+  const released = projects.filter((project) => project.fields?.get('status') === 'released').length;
+  const development = projects.length - released;
+  const newest = [...articles].sort((left, right) => published(right).localeCompare(published(left)))[0];
+  const parts = [
+    `<span><b>${twoDigit(views.length)}</b> projects</span>`,
+    `<span><b>${twoDigit(released)}</b> released</span>`,
+    `<span><b>${twoDigit(development)}</b> in development</span>`,
+    `<span><b>${twoDigit(articles.length)}</b> field notes</span>`,
+  ];
+  if (newest !== undefined) {
+    const slug = word(newest, 'slug', 'the ticker links the newest note by it');
+    const title = word(newest, 'title', 'the ticker names the newest note');
+    parts.push(`<span class="ns-latest">Latest note <a href="${escapeHtml(url(`/articles/${slug}/`, base))}">${escapeHtml(title)}</a></span>`);
+  }
+  return `<div class="ns-ticker" aria-label="Site totals">${parts.join('')}</div>`;
+}
+
+/** The Night Shift bench: numbered index, one selected plate and readout, complete fallback list. */
+function renderNightShiftHome({ siteTitle, pitch, projects, articles, base }) {
+  const views = projects.map((project, index) => nsView(project, index, base));
+  const first = views[0];
+  return [
+    '<div class="ns-scan" aria-hidden="true"></div>',
+    '<div class="ns-bench">',
+    '<nav class="ns-index" aria-label="Project index">',
+    '<div class="ns-index-head">',
+    '<p class="ns-eyebrow"><span class="ns-led" aria-hidden="true"></span>Seven Lynx / Workshop</p>',
+    `<div class="ns-wordmark"><h1 id="hero-title">${escapeHtml(siteTitle)}</h1></div>`,
+    `<p class="pitch ns-pitch">${escapeHtml(pitch)}</p>`,
+    '</div>',
+    `<p class="ns-eyebrow">Index <span>${twoDigit(views.length)} machines</span></p>`,
+    `<ol class="ns-list">${views.map((view, index) => renderNsRow(view, index)).join('\n')}</ol>`,
+    '<p class="ns-hint">Hover or focus a machine; arrow keys move selection.</p>',
+    '</nav>',
+    '<section class="ns-stage" aria-label="Selected machine">',
+    `<span class="ns-ghost" data-ns-ghost aria-hidden="true">${escapeHtml(first.title.toUpperCase())}</span>`,
+    renderNsPlate(first),
+    `<p class="ns-caption" data-ns-caption>Specimen ${first.number} / ${escapeHtml(first.summary)}</p>`,
+    '</section>',
+    renderNsReadout(first, views.length),
+    '</div>',
+    renderNsTicker(projects, views, articles, base),
+    renderNsAll(views),
+  ].join('\n');
+}
+
 export function renderHomePage({ site, projects = [], articles = [], about, base = ROOT, origin = '' } = {}) {
   if (site?.file === undefined) {
     throw new RenderError('renderHomePage: no site page was passed (content/site.md), and the home page prints the identity');
@@ -809,19 +997,14 @@ export function renderHomePage({ site, projects = [], articles = [], about, base
     );
   }
 
-  const ledger = renderWorkLedger({ projects, base });
-  const strip = renderArticleStrip({ articles, base });
+  const bench = renderNightShiftHome({ siteTitle, pitch, projects, articles, base });
 
-  const page = [
+  return [
     ...renderHead({ title: siteTitle, description: pitch, base, path: '/', siteName: siteTitle, origin }),
-    '<body>',
+    '<body class="ns-page">',
     renderHeader({ site, base }),
-    '<main id="main">',
-    renderHero({ site, base, projects, articles }),
-    ledger,
-  ];
-  if (strip !== '') page.push(strip);
-  page.push(
+    '<main id="main" class="ns-home">',
+    bench,
     renderAboutPreview({ about, base }),
     '<section class="closing">',
     `<p><a class="action" href="${escapeHtml(url(CLOSING.path, base))}">${escapeHtml(CLOSING.label)}</a></p>`,
@@ -831,8 +1014,7 @@ export function renderHomePage({ site, projects = [], articles = [], about, base
     '</body>',
     '</html>',
     '',
-  );
-  return page.join('\n');
+  ].join('\n');
 }
 
 /**
