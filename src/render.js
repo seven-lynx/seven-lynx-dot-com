@@ -671,26 +671,30 @@ function renderStatusStrip(project, status, type) {
 }
 
 /**
- * The quick-facts strip: `version`, `stack` and `platforms` when the page carries them. A page with
- * none of the three prints nothing, so its current masthead and prose stand unchanged.
+ * The instrument rail beside the dossier sheet: state, version, stack and platforms from the page's own
+ * front matter, then the links the file carries. An optional field the page leaves out reads as `-` so
+ * the rail keeps its shape without inventing a value; the repository link is one of the file's links.
  */
-function renderQuickFacts(page) {
-  const facts = [];
-  const version = page.fields?.get('version');
-  if (typeof version === 'string' && version !== '') facts.push(['Version', version]);
-  for (const [key, label] of [
-    ['stack', 'Stack'],
-    ['platforms', 'Platforms'],
-  ]) {
-    const value = page.fields?.get(key);
-    if (Array.isArray(value) && value.length > 0) facts.push([label, value.join(', ')]);
-  }
-  if (facts.length === 0) return '';
-  return [
-    '<dl class="quick-facts">',
-    ...facts.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`),
+function renderProjectRail(project, status, actions) {
+  const fallback = (value) => escapeHtml(value === '' ? '-' : value);
+  const version = optionalScalar(project, 'version');
+  const stack = optionalList(project, 'stack');
+  const platforms = optionalList(project, 'platforms');
+  const lines = [
+    '<aside class="ns-rail" aria-label="Project instruments">',
+    '<p class="ns-eyebrow"><span class="ns-led" aria-hidden="true"></span>Instruments</p>',
+    '<dl class="ns-instruments">',
+    `<div><dt>State</dt><dd class="ns-state" data-status="${escapeHtml(status)}">${escapeHtml(status)}</dd></div>`,
+    `<div><dt>Version</dt><dd>${fallback(version)}</dd></div>`,
+    `<div><dt>Stack</dt><dd>${fallback(stack)}</dd></div>`,
+    `<div><dt>Platforms</dt><dd>${fallback(platforms)}</dd></div>`,
     '</dl>',
-  ].join('\n');
+  ];
+  if (actions.length > 0) {
+    lines.push('<p class="ns-eyebrow">Links</p>', `<p class="links">${actions.join('')}</p>`);
+  }
+  lines.push('</aside>');
+  return lines.join('\n');
 }
 
 /**
@@ -1467,11 +1471,11 @@ export function renderProjectPage(project, { site, base = ROOT, projects = [], a
   const pictures = imagesOf(project);
   const [heroPicture, ...galleryPictures] = pictures;
   const hero = heroPicture === undefined ? '' : renderProjectHero(heroPicture, { base });
-  const rail = renderProjectContentsRail(sections);
-  const quickFacts = renderQuickFacts(project);
+  const contents = renderProjectContentsRail(sections);
   const statusStrip = renderStatusStrip(project, status, type);
   const figures = galleryPictures.map((picture) => figureOf(picture, base)).join('\n');
   const actions = linkActions(project, base);
+  const instruments = renderProjectRail(project, status, actions);
   const article = [
     `<article class="project"${accent === '' ? '' : ` data-accent="${escapeHtml(accent)}"`}>`,
     '<header>',
@@ -1481,18 +1485,17 @@ export function renderProjectPage(project, { site, base = ROOT, projects = [], a
     `<p class="summary">${escapeHtml(summary)}</p>`,
     statusStrip,
     renderTagList(tags),
+    '</header>',
   ];
-  if (actions.length > 0) article.push(`<p class="links">${actions.join('')}</p>`);
-  article.push('</header>');
   if (hero !== '') article.push(hero);
-  if (quickFacts !== '') article.push(quickFacts);
+  article.push('<div class="ns-dossier-grid">', instruments, '<div class="ns-dossier-main">');
   if (figures !== '') article.push('<div class="gallery">', figures, '</div>');
-  if (rail !== '') {
-    article.push('<div class="project-layout">', rail, '<div class="body">', rendered, '</div>', '</div>');
+  if (contents !== '') {
+    article.push('<div class="project-layout">', contents, '<div class="body">', rendered, '</div>', '</div>');
   } else if (rendered !== '') {
     article.push('<div class="body">', rendered, '</div>');
   }
-  article.push('</article>');
+  article.push('</div>', '</div>', '</article>');
 
   const related = renderRelatedContent(project, { kind: 'work', projects, articles, base });
   // Which address this page is canonical at. Read only when the build was told an origin, so a caller
@@ -1502,11 +1505,14 @@ export function renderProjectPage(project, { site, base = ROOT, projects = [], a
 
   return [
     ...renderHead({ title: `${title} - ${siteTitle}`, description: summary, base, path, siteName: siteTitle, origin, type: 'article' }),
-    '<body>',
+    '<body class="ns-page">',
     renderHeader({ site, base, section: '/work/' }),
     '<main id="main">',
+    '<div class="ns-home ns-dossier">',
+    '<div class="ns-scan" aria-hidden="true"></div>',
     ...article,
     ...(related === '' ? [] : [related]),
+    '</div>',
     '</main>',
     renderFooter({ site }),
     '</body>',

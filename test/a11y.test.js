@@ -57,6 +57,9 @@ function tree() {
         ['featured', '"true"'],
         ['tags', '[cli, tooling]'],
         ['links.repository', '"https://github.com/seven-lynx/calotype"'],
+        ['version', '"0.6.1"'],
+        ['stack', '[Node.js, SQLite]'],
+        ['platforms', '[Windows, Linux]'],
         ['images.1.path', '"images/preview.png"'],
         ['images.1.alt', '"The calotype window, with one edition rendering."'],
       ],
@@ -398,6 +401,29 @@ test('every project page and Work row carries a status stamp of shape and word',
   assert.match(SHEET, /\.status-stamp\[data-status="released"\]\s+\.status-mark\s*\{[^}]*background-color/, 'the released seal is not a solid shape');
   assert.match(SHEET, /\.status-stamp\[data-status="in-development"\]\s+\.status-mark\s*\{[^}]*border-style:\s*dashed/, 'the in-development ring is not dashed');
   assert.ok(project.includes('data-accent="pine"'), 'the project page does not carry the accent ink from front matter');
+});
+
+test('every project page renders the Night Shift dossier shell with its real instrument data', (t) => {
+  const found = built(t);
+  const project = found.find((entry) => entry.path === 'work/calotype/index.html')?.html ?? '';
+  assert.ok(project.includes('<body class="ns-page">'), 'the project page is not on the dark stage');
+  assert.ok(project.includes('<div class="ns-home ns-dossier">'), 'the project page prints no dossier stage');
+  assert.ok(
+    project.includes('<aside class="ns-rail" aria-label="Project instruments">'),
+    'the dossier prints no instrument rail',
+  );
+  for (const piece of [
+    '<div><dt>State</dt><dd class="ns-state" data-status="in-development">in-development</dd></div>',
+    '<div><dt>Version</dt><dd>0.6.1</dd></div>',
+    '<div><dt>Stack</dt><dd>Node.js / SQLite</dd></div>',
+    '<div><dt>Platforms</dt><dd>Windows / Linux</dd></div>',
+    '<a class="link" href="https://github.com/seven-lynx/calotype">Repository</a>',
+  ]) {
+    assert.ok(project.includes(piece), `the instrument rail is missing ${piece}`);
+  }
+  assert.ok(project.includes('<figure class="project-hero">'), 'the break-out hero left the dossier');
+  assert.ok(project.includes('<h2 id="overview">Overview</h2>'), 'the dossier lost its prose body');
+  assert.ok(project.includes('<nav class="contents-rail" aria-label="Contents">'), 'the dossier lost its contents rail');
 });
 
 test('the one boundary that carries a control is the token that clears the ratio', () => {

@@ -1,6 +1,7 @@
-// `20-project-pages/02`: a project page opens on proof - `images.1` as a full-width 16:9 hero and
-// a quick-facts strip from `version`, `stack` and `platforms`. A page with no image or new fields
-// keeps the masthead and prose it had, with no empty frame or blank strip.
+// `26-night-shift-dossier/01`: a project page is the Night Shift machine dossier - a dark stage,
+// a lit bone sheet with an oversized masthead, and a steel instrument rail holding state, version,
+// stack, platforms and the file's links. `images.1` is the break-out hero and the later images are
+// the gallery. A page with no image or optional fields still prints the shell with `-` in the rail.
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -43,6 +44,7 @@ const DOSSIER = projectPage('dossier', {
   'images.1.alt': '"The main dossier screen with one active result."',
   'images.2.path': '"images/dossier/flow.webp"',
   'images.2.alt': '"The flow screen showing one completed run."',
+  'links.repository': '"https://github.com/seven-lynx/dossier"',
 });
 
 const BARE = projectPage('bare');
@@ -67,22 +69,47 @@ test('images.1 is the full-width 16:9 hero, and images.2 and later are the galle
   );
 });
 
-test('the quick-facts strip prints version, stack and platforms when the page carries them', () => {
+test('the Night Shift dossier shell wraps the masthead, sheet and instrument rail', () => {
   const html = renderProjectPage(DOSSIER, { site: SITE });
+  assert.ok(html.includes('<body class="ns-page">'), 'the page is not on the dark stage');
+  assert.ok(html.includes('<div class="ns-home ns-dossier">'), 'the page prints no dossier stage');
+  assert.ok(html.includes('<article class="project"'), 'the dossier sheet is not the project article');
   assert.ok(
-    html.includes(
-      '<dl class="quick-facts">\n<div><dt>Version</dt><dd>0.6.1</dd></div>\n<div><dt>Stack</dt><dd>Node.js, SQLite</dd></div>\n<div><dt>Platforms</dt><dd>Windows, Linux</dd></div>\n</dl>',
-    ),
-    'the quick-facts strip does not print version, stack and platforms',
+    html.includes('<header>\n<span class="dossier-rule" aria-hidden="true"></span>\n<p class="dossier-stamp">'),
+    'the masthead lost its accent rule and status stamp',
   );
 });
 
-test('a page with no image and no new fields keeps its current markup', () => {
+test('the instrument rail prints state, version, stack, platforms and the repository link', () => {
+  const html = renderProjectPage(DOSSIER, { site: SITE });
+  assert.ok(
+    html.includes('<aside class="ns-rail" aria-label="Project instruments">'),
+    'the dossier prints no instrument rail',
+  );
+  for (const piece of [
+    '<div><dt>State</dt><dd class="ns-state" data-status="released">released</dd></div>',
+    '<div><dt>Version</dt><dd>0.6.1</dd></div>',
+    '<div><dt>Stack</dt><dd>Node.js / SQLite</dd></div>',
+    '<div><dt>Platforms</dt><dd>Windows / Linux</dd></div>',
+    '<p class="links"><a class="link" href="https://github.com/seven-lynx/dossier">Repository</a></p>',
+  ]) {
+    assert.ok(html.includes(piece), `the instrument rail is missing ${piece}`);
+  }
+});
+
+test('a page with no image or optional fields still prints the dossier shell', () => {
   const html = renderProjectPage(BARE, { site: SITE });
   assert.ok(!html.includes('project-hero'), 'a page with no image printed a hero frame');
-  assert.ok(!html.includes('quick-facts'), 'a page with no new fields printed a blank quick-facts strip');
   assert.ok(html.includes('<h1>bare</h1>'), 'the page lost its masthead');
   assert.ok(html.includes('<div class="body">'), 'the page lost its prose body');
+  assert.ok(html.includes('<aside class="ns-rail" aria-label="Project instruments">'), 'the rail left the page');
+  for (const piece of [
+    '<div><dt>Version</dt><dd>-</dd></div>',
+    '<div><dt>Stack</dt><dd>-</dd></div>',
+    '<div><dt>Platforms</dt><dd>-</dd></div>',
+  ]) {
+    assert.ok(html.includes(piece), `a page without the field is missing ${piece}`);
+  }
 });
 
 test('the hero src is built by url() under the base the site is served from', () => {
