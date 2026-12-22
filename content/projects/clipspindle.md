@@ -7,6 +7,15 @@ type: "application"
 featured: "false"
 tags: [nodejs, ffmpeg, storyboard, local-first]
 links.repository: "https://github.com/seven-lynx/clipspindle"
+version: "0.0.0"
+stack: [Node.js, FFmpeg]
+platforms: [Windows, Linux, macOS]
+images.1.path: "images/clipspindle/hero.webp"
+images.1.alt: "The ClipSpindle local page showing the Skyhook project settings and job panel."
+images.2.path: "images/clipspindle/step-01.webp"
+images.2.alt: "The project settings table and the job panel with its Generate control."
+images.3.path: "images/clipspindle/step-02.webp"
+images.3.alt: "The scenes table and the timeline strip with six ordered scenes."
 ---
 
 ## Overview

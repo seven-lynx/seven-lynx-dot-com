@@ -8,6 +8,15 @@ featured: "true"
 tags: [pidog, raspberry-pi, hardware, ai]
 links.repository: "https://github.com/seven-lynx/HoundMind"
 links.download: "https://github.com/seven-lynx/HoundMind/releases/tag/v2026.11.16"
+version: "v2026.11.16"
+stack: [Python, PiDog]
+platforms: [Raspberry Pi]
+images.1.path: "images/houndmind/hero.webp"
+images.1.alt: "The HoundMind PiDog robot in dark teal lighting."
+images.2.path: "images/houndmind/step-01.webp"
+images.2.alt: "A three-quarter rendered study of the robot head and ears."
+images.3.path: "images/houndmind/step-02.webp"
+images.3.alt: "A low-angle rendered study of the robot on its feet."
 ---
 
 ## Overview

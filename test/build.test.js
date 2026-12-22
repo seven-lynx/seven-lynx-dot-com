@@ -466,7 +466,7 @@ test('an article body image and video build under the base, and the media they n
   buildSite({ contentRoot, outRoot, base: '/seven-lynx-dot-com/' });
   const html = readFileSync(join(outRoot, 'articles', 'media', 'index.html'), 'utf8');
   assert.ok(
-    html.includes('<img src="/seven-lynx-dot-com/images/diagram.webp" alt="The loop, drawn" loading="lazy" decoding="async">'),
+    html.includes('<img src="/seven-lynx-dot-com/images/diagram.webp" alt="The loop, drawn" width="1280" height="720" loading="lazy" decoding="async">'),
     'the body image in the built article did not move under --base',
   );
   assert.ok(

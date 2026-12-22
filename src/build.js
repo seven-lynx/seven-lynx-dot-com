@@ -93,6 +93,10 @@ export const VIDEO_POLICY = { types: VIDEO_TYPES, bytes: 409600 };
  * `articles/<slug>/index.html` are exempt from the HTML cap but still held to the transfer, image,
  * CSS, JavaScript, font, asset, origin and script rules. `test/performance-budget.test.js` holds the
  * built pages to these numbers, one self-hosted WOFF2 subset included.
+ *
+ * Project pages under `work/<slug>/index.html` get the dossier media allowance - 2 MB of media
+ * per page and a 4 MB hard fail - while the shell pages (home, Work index, Articles index, About,
+ * Contact, 404) keep the strict 300 KB image, 500 KB target and 1 MB hard fail caps.
  */
 export const PERFORMANCE_BUDGETS = Object.freeze({
   html: 25 * 1024,
@@ -102,6 +106,8 @@ export const PERFORMANCE_BUDGETS = Object.freeze({
   images: 300 * 1024,
   page: 500 * 1024,
   pageHardFail: 1024 * 1024,
+  projectMedia: 2 * 1024 * 1024,
+  projectPageHardFail: 4 * 1024 * 1024,
   fontFiles: 1,
 });
 

@@ -21,6 +21,7 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Added
 
+- give project pages the dossier media allowance (2 MB media, 4 MB hard fail) while shell pages keep the strict 300 KB image, 500 KB target and 1 MB hard fail caps, with tests proving both sides; capture a hero, two inline screenshots and an 8-second silent clip for each public product repo, and wire `version`, `stack`, `platforms` and `images.1` into the project pages.
 - print a sticky contents rail on project pages from the `##` heading ids, collapsing above the body below 64rem, and style `.contents-rail`, `.media-row`, `.figure-frame`, `.code-panel`, `.metric-strip` and `.recording-frame`.
 - render `images.1` as the full-width 16:9 project hero and a quick-facts strip from `version`, `stack` and `platforms` in `renderProjectPage`, with `.project-hero` and `.quick-facts` styles; a project with no image or new fields renders unchanged.
 

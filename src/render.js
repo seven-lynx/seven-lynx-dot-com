@@ -560,7 +560,7 @@ export function renderProjectCard(project, { base = ROOT, heading = 3 } = {}) {
   const preview =
     picture === undefined
       ? `<div class="card-preview" data-type="${escapeHtml(type)}" aria-hidden="true"></div>`
-      : `<div class="card-preview" data-type="${escapeHtml(type)}" aria-hidden="true"><img src="${escapeHtml(url(picture.path, base))}" alt="" loading="lazy" decoding="async"></div>`;
+      : `<div class="card-preview" data-type="${escapeHtml(type)}" aria-hidden="true"><img src="${escapeHtml(url(picture.path, base))}" alt="" width="1200" height="675" loading="lazy" decoding="async"></div>`;
   return [
     '<article class="project-card">',
     preview,
@@ -591,7 +591,7 @@ export function renderImageFigure(page, { base = ROOT } = {}) {
 function figureOf(picture, base) {
   return [
     '<figure class="figure">',
-    `<img src="${escapeHtml(url(picture.path, base))}" alt="${escapeHtml(picture.alt)}" loading="lazy" decoding="async">`,
+    `<img src="${escapeHtml(url(picture.path, base))}" alt="${escapeHtml(picture.alt)}" width="1280" height="720" loading="lazy" decoding="async">`,
     '</figure>',
   ].join('\n');
 }
@@ -964,7 +964,7 @@ function renderBody(page, { base = ROOT } = {}) {
           `alt="${escapeHtml(alt)}"`,
         ];
         if (typeof title === 'string' && title !== '') attributes.push(`title="${escapeHtml(title)}"`);
-        attributes.push('loading="lazy"', 'decoding="async"');
+        attributes.push('width="1280"', 'height="720"', 'loading="lazy"', 'decoding="async"');
         return `<img ${attributes.join(' ')}>`;
       } catch (error) {
         if (error instanceof RenderError) return refuse(error);

@@ -57,7 +57,7 @@ test('images.1 is the full-width 16:9 hero, and images.2 and later are the galle
   );
   assert.ok(
     html.includes(
-      '<div class="gallery">\n<figure class="figure">\n<img src="/images/dossier/flow.webp" alt="The flow screen showing one completed run." loading="lazy" decoding="async">\n</figure>',
+      '<div class="gallery">\n<figure class="figure">\n<img src="/images/dossier/flow.webp" alt="The flow screen showing one completed run." width="1280" height="720" loading="lazy" decoding="async">\n</figure>',
     ),
     'the second image is not printed in the gallery',
   );

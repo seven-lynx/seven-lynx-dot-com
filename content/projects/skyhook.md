@@ -8,6 +8,15 @@ featured: "true"
 tags: [self-hosted, url-discovery, llm, database]
 links.repository: "https://github.com/seven-lynx/skyhook"
 links.download: "https://github.com/seven-lynx/skyhook/releases/tag/v0.6.1"
+version: "0.6.1"
+stack: [Node.js, SQLite, Playwright]
+platforms: [Windows, Linux, macOS]
+images.1.path: "images/skyhook/hero.webp"
+images.1.alt: "The Skyhook dashboard showing seeders, scheduled jobs and the Run Due Now action."
+images.2.path: "images/skyhook/step-01.webp"
+images.2.alt: "The Skyhook pipeline screen listing the stages of a seeding run."
+images.3.path: "images/skyhook/step-02.webp"
+images.3.alt: "The Skyhook seeders screen listing configured content sources."
 ---
 
 ## Overview

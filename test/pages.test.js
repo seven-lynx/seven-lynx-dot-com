@@ -751,7 +751,7 @@ test('a picture a page names is a figure, with its description on the img and it
   );
   assert.ok(
     html.includes(
-      '<div class="gallery">\n<figure class="figure">\n<img src="/images/two.webp" alt="One edition rendered into a folder." loading="lazy" decoding="async">\n</figure>',
+      '<div class="gallery">\n<figure class="figure">\n<img src="/images/two.webp" alt="One edition rendered into a folder." width="1280" height="720" loading="lazy" decoding="async">\n</figure>',
     ),
     'the remaining picture is printed as a figure in the gallery',
   );
@@ -794,7 +794,7 @@ test('a picture with no description, or a description with no picture, is refuse
 test('a card fills its preview from the first picture, and keeps the placeholder without one', () => {
   assert.ok(
     renderProjectCard(PICTURED).includes(
-      '<div class="card-preview" data-type="cli" aria-hidden="true"><img src="/images/one.webp" alt="" loading="lazy" decoding="async"></div>',
+      '<div class="card-preview" data-type="cli" aria-hidden="true"><img src="/images/one.webp" alt="" width="1200" height="675" loading="lazy" decoding="async"></div>',
     ),
     'a card with a picture to show prints the empty slot, and section 6 asks for a preview or a designed placeholder',
   );

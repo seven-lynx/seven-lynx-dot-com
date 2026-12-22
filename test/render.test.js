@@ -282,7 +282,7 @@ test('an article body renders an image through url(), and requires alt text and 
   ].join('\n');
   const page = renderArticlePage(articleWithBody(body), { site: SITE });
   assert.ok(
-    page.includes('<img src="/images/loop.webp" alt="The loop, drawn" loading="lazy" decoding="async">'),
+    page.includes('<img src="/images/loop.webp" alt="The loop, drawn" width="1280" height="720" loading="lazy" decoding="async">'),
     'a markdown image in the body is not an img with its alt text and a src built at the root',
   );
   assert.ok(page.includes('<table>'), 'a markdown table in the body is not rendered as a table');
@@ -291,7 +291,7 @@ test('an article body renders an image through url(), and requires alt text and 
 
   const served = renderArticlePage(articleWithBody(body), { site: SITE, base: '/seven-lynx-dot-com/' });
   assert.ok(
-    served.includes('<img src="/seven-lynx-dot-com/images/loop.webp" alt="The loop, drawn" loading="lazy" decoding="async">'),
+    served.includes('<img src="/seven-lynx-dot-com/images/loop.webp" alt="The loop, drawn" width="1280" height="720" loading="lazy" decoding="async">'),
     'a body image did not move under --base with the rest of the page',
   );
   assert.equal(

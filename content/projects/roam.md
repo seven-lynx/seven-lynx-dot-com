@@ -7,6 +7,15 @@ type: "application"
 featured: "false"
 tags: [browser-extension, android, web, discovery]
 links.repository: "https://github.com/seven-lynx/Roam"
+version: "0.1.0"
+stack: [Next.js, Android, Browser Extension]
+platforms: [Web, Android, Browser]
+images.1.path: "images/roam/hero.webp"
+images.1.alt: "The Roam landing page with the Discover heading and this month's pick."
+images.2.path: "images/roam/step-01.webp"
+images.2.alt: "The Roam dashboard showing telemetry, rankings and a monthly pick."
+images.3.path: "images/roam/step-02.webp"
+images.3.alt: "A browser page showing the Roam extension panel with language options."
 ---
 
 ## Overview

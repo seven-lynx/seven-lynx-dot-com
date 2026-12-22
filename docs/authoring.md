@@ -36,6 +36,9 @@ images.1.alt: "The job list, with one clip being cut."
 | `featured` | `"true"` puts the page in the home page's strip; any other value leaves it out |
 | `tags` | lowercase words, dashes for spaces; they decide the related block as well as the filter |
 | `links.demo`, `links.repository`, `links.documentation`, `links.download` | optional, printed as actions in that order; a page with none prints no block |
+| `version` | optional, the release these notes describe, printed in the quick-facts strip |
+| `stack` | optional inline list of the main tools, printed in the quick-facts strip |
+| `platforms` | optional inline list of operating systems, printed in the quick-facts strip |
 | `images.N.path` | optional, and a path from the site root - `images/preview.webp`, never a path beside the file |
 | `images.N.alt` | required beside every path: the description a screen reader reads |
 
