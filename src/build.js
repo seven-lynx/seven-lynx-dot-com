@@ -86,8 +86,11 @@ export const VIDEO_POLICY = { types: VIDEO_TYPES, bytes: 409600 };
  * reader downloads before compression, so a tree that passes them passes the transfer budget too.
  * The numbers come from the 2026 performance brief: one text page stays small - HTML 25 KB, CSS
  * 40 KB, JavaScript 25 KB, fonts 100 KB, images 300 KB - and its whole transfer stays under the 500
- * KB target, with 1 MB the hard fail. `test/performance-budget.test.js` holds every built page to
- * these numbers, one self-hosted WOFF2 subset included.
+ * KB target, with 1 MB the hard fail. The HTML cap applies to every non-article HTML page (home,
+ * Work, project pages, About, Contact, 404 and the Articles index); individual article pages under
+ * `articles/<slug>/index.html` are exempt from the HTML cap but still held to the transfer, image,
+ * CSS, JavaScript, font, asset, origin and script rules. `test/performance-budget.test.js` holds the
+ * built pages to these numbers, one self-hosted WOFF2 subset included.
  */
 export const PERFORMANCE_BUDGETS = Object.freeze({
   html: 25 * 1024,

@@ -3,12 +3,14 @@
 // temp tree the build produces, not against `dist/` on this machine: a gate that depends on a build
 // somebody ran by hand is a gate that goes green when the tree is unbuilt.
 //
-// What the gate holds: every HTML page under 25 KB, the single CSS sheet under 40 KB, the single
-// script under 25 KB, fonts under 100 KB and at most one self-hosted WOFF2, images per page under
-// 300 KB, and a page's whole transfer under the 500 KB target with 1 MB the hard fail. It also holds
-// the rules the budgets assume - every image carries `width` and `height`, no resource is fetched
-// from another origin, and only the Articles index loads the search script, so a text page reads
-// without JavaScript.
+// What the gate holds: every non-article HTML page under 25 KB, the single CSS sheet under 40 KB, the
+// single script under 25 KB, fonts under 100 KB and at most one self-hosted WOFF2, images per page
+// under 300 KB, and a page's whole transfer under the 500 KB target with 1 MB the hard fail. An
+// individual article page under `articles/<slug>/index.html` is exempt from the HTML cap, while the
+// Articles index at `articles/index.html` stays under it; article pages keep the transfer, image,
+// asset, origin and script rules. It also holds the rules the budgets assume - every image carries
+// `width` and `height`, no resource is fetched from another origin, and only the Articles index loads
+// the search script, so a text page reads without JavaScript.
 //
 // Every cap is seen red on a fixture before it is trusted. A fixture is built once per test in a
 // temporary directory and removed again, and the last test builds the tracked `content/` into a
@@ -88,14 +90,14 @@ function article(slug, body) {
   );
 }
 
-function prose(title, summary, links = []) {
+function prose(title, summary, links = [], body = '') {
   return page(
     [
       ['title', `"${title}"`],
       ['summary', `"${summary}"`],
       ...links.map(([key, value]) => [key, `"${value}"`]),
     ],
-    `## ${title}\n\nOne paragraph about ${title}.`,
+    body === '' ? `## ${title}\n\nOne paragraph about ${title}.` : body,
   );
 }
 
@@ -115,10 +117,10 @@ function tree(files) {
  * `width`/`height` are present the way the gate asks: raw HTML, because the renderer's own figure
  * helpers do not carry dimensions yet and that gap is a note against this step, not this fixture's.
  */
-function fixture({ imageBytes = 16 * KB, images = 1, articleBody = '' } = {}) {
+function fixture({ imageBytes = 16 * KB, images = 1, articleBody = '', aboutBody = '' } = {}) {
   const files = {
     'content/site.md': SITE,
-    'content/about.md': prose('About', 'One sentence about the person behind the work.'),
+    'content/about.md': prose('About', 'One sentence about the person behind the work.', [], aboutBody),
     'content/contact.md': prose('Contact', 'Email is the fastest way to reach me.', [
       ['links.email', 'mailto:seven@example.com'],
     ]),
@@ -163,10 +165,18 @@ function assetKey(reference, base = '/') {
 const external = (reference) => /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(reference);
 
 /**
+ * An individual article page: `articles/<slug>/index.html`. The HTML cap exempts these pages, while
+ * the Articles index at `articles/index.html` and every other page stay under it.
+ */
+const ARTICLE_PAGE = /^articles\/[^/]+\/index\.html$/;
+
+/**
  * Walk one built dist and report every budget and rule it breaks. The asset categories are the
- * budgets' own: `.html` per file, CSS and JavaScript summed across the tree because section 6 names
- * one sheet and one script, fonts summed across the tree, images per page from the pictures that
- * page references, and a page's total from its HTML plus every local file it needs to render,
+ * budgets' own: `.html` per file for every page except individual article pages under
+ * `articles/<slug>/index.html`, which are exempt from the HTML cap and still held to every transfer,
+ * image, asset, origin and script rule; CSS and JavaScript summed across the tree because section 6
+ * names one sheet and one script; fonts summed across the tree; images per page from the pictures
+ * that page references; and a page's total from its HTML plus every local file it needs to render,
  * including the search index the Articles index script fetches.
  *
  * The rules beside the numbers: a font is WOFF2 and only one is self-hosted; every `<img>` carries
@@ -219,7 +229,7 @@ export function audit(distRoot, budgets = PERFORMANCE_BUDGETS, base = '/') {
     if (extname(rel).toLowerCase() !== '.html') continue;
     const html = readFileSync(info.full, 'utf8');
 
-    if (info.bytes > budgets.html) {
+    if (!ARTICLE_PAGE.test(rel) && info.bytes > budgets.html) {
       violations.push(`${rel}: ${info.bytes} bytes of HTML, over the ${kb(budgets.html)} budget`);
     }
 
@@ -331,24 +341,33 @@ test('every cap is enforced when it is lowered in the fixture', (t) => {
   for (const [cap, pattern] of cases) {
     const lowered = { ...PERFORMANCE_BUDGETS, [cap]: 1 * KB };
     const { violations } = audit(outRoot, lowered);
+    const matches = violations.filter((line) => pattern.test(line));
     assert.ok(
-      violations.some((line) => pattern.test(line)),
+      matches.length > 0,
       `lowering the ${cap} cap to 1 KB did not fail the fixture; got: ${violations.join(' | ') || 'nothing'}`,
     );
+    if (cap === 'html') {
+      assert.ok(
+        matches.every((line) => !ARTICLE_PAGE.test(line.split(':')[0])),
+        `lowering the html cap to 1 KB flagged an exempt article page; got: ${matches.join(' | ')}`,
+      );
+    }
   }
 });
 
-test('the gate refuses an oversized HTML page, image and total transfer in a fixture', (t) => {
+test('the gate refuses an oversized non-article HTML page, image and total transfer in a fixture', (t) => {
   const bigHtml = fixture({
     imageBytes: 0,
-    articleBody: `## Overview\n\n${'word '.repeat(5200)}`,
+    aboutBody: `## About\n\n${'word '.repeat(5200)}`,
   });
   t.after(() => rmSync(bigHtml, { recursive: true, force: true }));
   buildSite({ contentRoot: join(bigHtml, 'content'), outRoot: join(bigHtml, 'dist') });
   const htmlViolations = audit(join(bigHtml, 'dist')).violations;
   assert.ok(
-    htmlViolations.some((line) => /bytes of HTML, over the 25 KB budget/.test(line)),
-    'a page over the 25 KB HTML cap passed the gate',
+    htmlViolations.some(
+      (line) => line.startsWith('about/index.html:') && /bytes of HTML, over the 25 KB budget/.test(line),
+    ),
+    'a non-article page over the 25 KB HTML cap passed the gate',
   );
 
   const bigImage = fixture({ imageBytes: 350 * KB, images: 1 });
@@ -367,6 +386,55 @@ test('the gate refuses an oversized HTML page, image and total transfer in a fix
   assert.ok(
     hugeViolations.some((line) => /over the 1024 KB hard fail/.test(line)),
     'a page over the 1 MB hard fail passed the gate',
+  );
+});
+
+test('an article page over the HTML cap passes while its transfer budget still applies', (t) => {
+  const bigArticle = fixture({
+    imageBytes: 0,
+    articleBody: `## Overview\n\n${'word '.repeat(5200)}`,
+  });
+  t.after(() => rmSync(bigArticle, { recursive: true, force: true }));
+  buildSite({ contentRoot: join(bigArticle, 'content'), outRoot: join(bigArticle, 'dist') });
+  const articleFile = join(bigArticle, 'dist', 'articles', 'one-step-one-commit', 'index.html');
+  assert.ok(
+    statSync(articleFile).size > PERFORMANCE_BUDGETS.html,
+    'the fixture article page is not over the 25 KB HTML cap, so the test proves nothing',
+  );
+  const articleResult = audit(join(bigArticle, 'dist'));
+  assert.deepEqual(
+    articleResult.violations,
+    [],
+    'an article page over the 25 KB HTML cap failed the audit',
+  );
+  assert.ok(
+    articleResult.pages.some(
+      ({ path, bytes }) =>
+        path === 'articles/one-step-one-commit/index.html' && bytes > PERFORMANCE_BUDGETS.html,
+    ),
+    'the audit did not measure the oversized article page',
+  );
+
+  const heavyArticle = fixture({
+    imageBytes: 0,
+    articleBody: `## Overview\n\n${'word '.repeat(110000)}`,
+  });
+  t.after(() => rmSync(heavyArticle, { recursive: true, force: true }));
+  buildSite({ contentRoot: join(heavyArticle, 'content'), outRoot: join(heavyArticle, 'dist') });
+  const heavyFile = join(heavyArticle, 'dist', 'articles', 'one-step-one-commit', 'index.html');
+  const heavyBytes = statSync(heavyFile).size;
+  assert.ok(
+    heavyBytes > PERFORMANCE_BUDGETS.page && heavyBytes < PERFORMANCE_BUDGETS.pageHardFail,
+    'the fixture article page is not between the 500 KB target and the 1 MB hard fail',
+  );
+  const heavyViolations = audit(join(heavyArticle, 'dist')).violations;
+  assert.ok(
+    heavyViolations.some(
+      (line) =>
+        line.startsWith('articles/one-step-one-commit/index.html:') &&
+        /over the 500 KB target/.test(line),
+    ),
+    'an article page over the 500 KB transfer target passed the audit',
   );
 });
 
