@@ -21,6 +21,8 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Docs
 
+- add the Sonarr, Radarr, and Prowlarr guides.
+- add the JavaScript, TypeScript, Python, Kotlin, Rust, and SQL/PostgreSQL practical guides plus the BrightScript, PowerShell, Raspberry Pi setup, Raspberry Pi robotics, Raspberry Pi OS, and SunFounder PiDog guides.
 - trim the "How to plan and design an app from the ground up" article to fit the 25 KB HTML performance budget: drop three asides and one closing sentence in `content/articles/plan-and-design-an-app.md`, and `dist/articles/plan-and-design-an-app/index.html` now builds to 25426 bytes instead of 26704, bringing `test/performance-budget.test.js`'s tracked-content test back to green and `npm test` to 273 passing.
 - add the article "How to plan and design an app from the ground up": `content/articles/plan-and-design-an-app.md` is the first article written through the guide workflow, from a brief and an evidence pack, and it opens on the one-page plan the method asks a reader to write.
 - give that article more life after the owner's voice read: 68 lines changed across 35 insertions and 33 deletions, cutting formulaic openers and adding first-person asides, with every fact, code block, quote and citation unchanged (style gate 0 hard, 0 flags).
@@ -30,9 +32,14 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Changed
 
+- exempt individual article pages from the 25 KB HTML size cap while keeping their transfer, image, CSS, JavaScript, font, origin, and script budgets.
 - add a performance budget gate to the suite: `src/build.js:92` exports `PERFORMANCE_BUDGETS` - HTML 25 KB, CSS 40 KB, JavaScript 25 KB, fonts 100 KB, images 300 KB per page, a 500 KB page target and 1 MB hard fail, and one self-hosted WOFF2 subset - and `test/performance-budget.test.js` builds a fixture site, audits every page's HTML, CSS, scripts, fonts, images and total transfer, refuses third-party requests, an image without width/height and a script on a text page, proves each cap red when lowered to 1 KB, and builds the tracked content to prove the current site fits; `npm test` reads 268 passing.
 - rank search results and keep work out of the index: `src/search.js:111` now indexes `content/articles/` only because the Articles index is the one page that loads `query.js` and prints article cards, while `src/query.js` matches query tokens at word starts (so "art" no longer hits "start" or "part"), scores title 8, tags 5, summary 3, body 1 with exact tokens doubled, and re-orders the kept cards; measured 2026-12-22, the index falls from 76,510 bytes raw / 27,204 gzip for 13 entries to 68,266 / 24,694 for 7 entries and `src/query.js` grows from 7,065 / 2,879 to 9,392 / 3,648 gzip, while MiniSearch (6,112 gzip) and Lunr (8,414 gzip) were not adopted because each adds a dependency larger than the script; README and `docs/user-guide.md` state the article-only scope and scoring, `test/search.test.js` proves token boundaries, the title-first order and the scope, and `npm test` reads 270 passing.
 - add a scroll offset and an explicit reduced-motion stop to the sheet: `src/styles.css:104` adds `--scroll-offset` (8.5rem narrow, 5rem from 40rem) and `src/styles.css:115` sets `scroll-padding-top: var(--scroll-offset)` on `html` so a contents link or the skip link lands below the sticky header, while the `prefers-reduced-motion: reduce` block sets `animation: none` on `.hero h1`, `.signal-link` and `.hero::before` and the 900ms Signal Map draw and 2400ms hero sweep stay one-shot inside the `no-preference` guard; `test/styles.test.js` proves the offset clears the header height and the reduced-motion stop, `test/a11y.test.js` gates any client-script motion on `prefers-reduced-motion`, and `npm test` reads 273 passing.
+
+### Removed
+
+- remove the six internal HoundMind reference articles that read as notes instead of standalone articles: `a-complete-guide-to-houndmind`, `houndmind-getting-it-on-the-dog`, `houndmind-proving-it-works`, `houndmind-driving-it`, `houndmind-extending-it`, and `houndmind-reading-the-design`.
 
 ## [0.1.0] - 2026-12-20
 
