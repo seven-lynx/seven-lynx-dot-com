@@ -63,6 +63,10 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 - remove the six internal HoundMind reference articles that read as notes instead of standalone articles: `a-complete-guide-to-houndmind`, `houndmind-getting-it-on-the-dog`, `houndmind-proving-it-works`, `houndmind-driving-it`, `houndmind-extending-it`, and `houndmind-reading-the-design`.
 
+### Fixed
+
+- keep the Articles index under the 500 KB page budget with 26 articles: `src/search.js` `entry` now stores `text` as lowercase unique tokens joined by one space (`searchText`), the token set `src/query.js` matches, cutting `dist/search-index.json` from 515,598 bytes of verbatim prose to 167,145 bytes and the Articles index's page assets from 602,436 bytes to 253,983; `plainText` still returns the body's prose for tests, `docs/user-guide.md` and `README.md` state the token shape, `test/search.test.js` proves repeated words, case and punctuation collapse to one token, and `npm test` reads 294 passing.
+
 ## [0.1.0] - 2026-12-20
 
 ### Docs

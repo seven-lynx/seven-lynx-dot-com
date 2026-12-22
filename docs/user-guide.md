@@ -265,7 +265,8 @@ Search index entry shape (src/search.js entry): `kind` is `articles`, because
 the Articles index is the one page that loads the script, so the work stays out
 of the index; `url` is built by `url()` so a result and its card are one
 address; `text` is the body's words with markup gone, code blocks and raw HTML
-excluded (src/search.js plainText).
+excluded, folded to lowercase unique tokens joined by one space
+(src/search.js plainText, searchText).
 
 ## 8. Typical workflows and recipes
 

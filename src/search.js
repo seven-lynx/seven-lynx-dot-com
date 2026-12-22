@@ -16,7 +16,9 @@
 // that strips markdown. A second reader of one body is a second answer to what the page says, and the
 // one that is wrong shows up as a result quoting `##` at a reader. A fenced code block and raw HTML
 // contribute nothing: a result that quotes a program is a result a reader scrolls past, and the prose a
-// article teaches is the part a search can match.
+// article teaches is the part a search can match. The words are folded to lowercase unique tokens
+// joined by one space, because `query.js` reads `text` as a set of tokens and never quotes it; keeping
+// 26 articles' prose verbatim crossed the Articles index's 500 KB transfer target.
 //
 // What this is not, and which step owns it. The rule that decides which entries a query keeps, and the
 // wiring that shows the cards, are `src/query.js` and `03-discovery/02`'s: they read this file's shape
@@ -76,6 +78,17 @@ export function plainText(body) {
 }
 
 /**
+ * A body's words as the tokens `src/query.js` matches: lowercase runs of letters and digits, each kept
+ * once in first-seen order and joined by one space. Search scores a field by the best token for each
+ * query word and never quotes `text`, so case, punctuation, order and repetition are bytes no result
+ * reads. The rule is the same regex `src/query.js` uses in `tokens()`.
+ */
+export function searchText(body) {
+  const tokens = plainText(body).toLowerCase().match(/[a-z0-9]+/g) ?? [];
+  return [...new Set(tokens)].join(' ');
+}
+
+/**
  * One page as one entry. Every field is read through `src/render.js`'s `word` and `list`, so a page the
  * renderer would refuse is refused here in the same words - the build stops before any file is written
  * and the message names the file and the key, whether the page was refused on its way to a card or on
@@ -97,7 +110,7 @@ function entry(page, base) {
     url: url(`/${ARTICLES}/${slug}/`, base),
     summary,
     tags: [...tags],
-    text: plainText(page.body),
+    text: searchText(page.body),
   };
 }
 
