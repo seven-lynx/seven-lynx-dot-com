@@ -19,7 +19,17 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ## [Unreleased]
 
+### Added
+
+- write the full Skyhook dossier: hero and quick facts from front matter, the seven-section contract, captioned walkthrough stills and clip, a real `src/core/seed.js` excerpt, a metric strip with commands and date, limits and try-it commands.
+- add the Skipparr and ShotKit project pages with dossier front matter, captures, code excerpts and measured facts, and list both in the Work index.
+- give project pages the dossier media allowance (2 MB media, 4 MB hard fail) while shell pages keep the strict 300 KB image, 500 KB target and 1 MB hard fail caps, with tests proving both sides; capture a hero, two inline screenshots and an 8-second silent clip for each public product repo, and wire `version`, `stack`, `platforms` and `images.1` into the project pages.
+- print a sticky contents rail on project pages from the `##` heading ids, collapsing above the body below 64rem, and style `.contents-rail`, `.media-row`, `.figure-frame`, `.code-panel`, `.metric-strip` and `.recording-frame`.
+- render `images.1` as the full-width 16:9 project hero and a quick-facts strip from `version`, `stack` and `platforms` in `renderProjectPage`, with `.project-hero` and `.quick-facts` styles; a project with no image or new fields renders unchanged.
+
 ### Docs
+
+- add `docs/project-pages.md` with the project dossier contract - section order, `version`/`stack`/`platforms` fields, `images.1` hero, media sizes and the no-media fallback - and point `docs/authoring.md` at it.
 
 - record the Field Manual direction in `docs/modern-surface.md` with the warm-paper palette, Newsreader/Public Sans/IBM Plex Mono type stacks, editorial grid, imagery rules, interaction model, motion budget, two-script architecture and retired Night Signal rules, and carry the decision and script budgets in plan sections 9 and 19.
 - add the Sonarr, Radarr, and Prowlarr guides.
@@ -30,6 +40,10 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 - correct the user guide's citations and its `docs/plan.md` note: the reproducible-build test is `test/build.test.js:608-616`, origin files are written at `src/build.js:240-249`, and `docs/plan.md` is stated as out of scope rather than local-only.
 - add the user guide: `docs/user-guide.md` covers install, the build, preview, the link check, deploy, errors and limits, and the README tour links it.
 - fold every line the open section held into `0.1.0`: `CHANGELOG.md:20` carried `## [Unreleased]` over six commits that landed at or after the cut - the line the cut itself wrote (`:32`), the preamble's retirement (`:26`), the six articles leaving (`:31`) and the surface slice's two (`:24`, `:30`) - so a tag pressed then would have named a tree whose changelog called its own content unreleased; the three `### Docs` lines and the three `### Changed` lines are folded into their category under `## [0.1.0] - 2026-12-20` in the order they landed, the plan doc going local-only folds in above them so the tag names every line the tree carries, a fresh `## [Unreleased]` opens the file above it holding this line, and the join at `test/changelog.test.js:175` is a live one; the step's own `Verify:` read green before the work, because `indexOf('## [0.1.0] - 2026-12-20')` finds the quote of that heading inside the bullet at `:26` before the heading at `:34`, so it counts the bullet lines between the two headings now - red first at exit 1 with six where the fold asks for one - and `node --test test/changelog.test.js` reads 11 passing.
+
+### Tests
+
+- add the project-pages rollout contract test: all eight public product repositories have a page with `version`, `stack`, `platforms`, `images.1.path`, `images.1.alt`, `links.repository` and an Overview section.
 
 ### Changed
 

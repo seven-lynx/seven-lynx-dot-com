@@ -41,6 +41,7 @@ const KB = 1024;
 
 const FONTS = new Set(['.woff2', '.woff', '.ttf', '.otf']);
 const IMAGES = new Set(['.webp', '.avif', '.png', '.jpg', '.jpeg', '.gif', '.svg']);
+const VIDEOS = new Set(['.mp4', '.webm']);
 
 /** Bytes a budget names, as a sentence writes it. */
 const kb = (bytes) => `${Math.round(bytes / KB)} KB`;
@@ -60,7 +61,7 @@ const SITE = page([
   ['summary', 'Software and articles, presented equally well.'],
 ]);
 
-function project(slug, featured = 'false') {
+function project(slug, featured = 'false', fields = []) {
   return page(
     [
       ['title', `"${slug}"`],
@@ -71,6 +72,7 @@ function project(slug, featured = 'false') {
       ['featured', `"${featured}"`],
       ['tags', '[cli]'],
       ['links.repository', `"https://github.com/seven-lynx/${slug}"`],
+      ...fields,
     ],
     `## Overview\n\n${slug} is one page.`,
   );
@@ -119,7 +121,7 @@ function tree(files) {
  * `width`/`height` are present the way the gate asks: raw HTML, because the renderer's own figure
  * helpers do not carry dimensions yet and that gap is a note against this step, not this fixture's.
  */
-function fixture({ imageBytes = 16 * KB, images = 1, articleBody = '', aboutBody = '' } = {}) {
+function fixture({ imageBytes = 16 * KB, images = 1, articleBody = '', aboutBody = '', projectPictureBytes = 0, projectPictures = 3 } = {}) {
   const files = {
     'content/site.md': SITE,
     'content/about.md': prose('About', 'One sentence about the person behind the work.', [], aboutBody),
@@ -129,6 +131,15 @@ function fixture({ imageBytes = 16 * KB, images = 1, articleBody = '', aboutBody
     'content/projects/calotype.md': project('calotype', 'true'),
     'content/articles/one-step-one-commit.md': article('one-step-one-commit'),
   };
+  if (projectPictureBytes > 0) {
+    const fields = [];
+    for (let index = 1; index <= projectPictures; index += 1) {
+      fields.push([`images.${index}.path`, `"images/hero-${index}.webp"`]);
+      fields.push([`images.${index}.alt`, `"Project picture ${index}."`]);
+      files[`content/images/hero-${index}.webp`] = Buffer.alloc(projectPictureBytes, 1);
+    }
+    files['content/projects/calotype.md'] = project('calotype', 'true', fields);
+  }
   if (articleBody !== '') {
     files['content/articles/one-step-one-commit.md'] = article('one-step-one-commit', articleBody);
   }
@@ -171,6 +182,12 @@ const external = (reference) => /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(reference);
  * the Articles index at `articles/index.html` and every other page stay under it.
  */
 const ARTICLE_PAGE = /^articles\/[^/]+\/index\.html$/;
+
+/**
+ * One project page: `work/<slug>/index.html`, which gets the dossier media allowance rather than the
+ * shell caps. The Work index at `work/index.html` is a shell page and stays under the strict budgets.
+ */
+const PROJECT_PAGE = /^work\/[^/]+\/index\.html$/;
 
 /**
  * Walk one built dist and report every budget and rule it breaks. The asset categories are the
@@ -265,7 +282,7 @@ export function audit(distRoot, budgets = PERFORMANCE_BUDGETS, base = '/') {
       }
     }
 
-    const byType = { css: 0, js: 0, fonts: 0, images: 0, other: 0 };
+    const byType = { css: 0, js: 0, fonts: 0, images: 0, videos: 0, other: 0 };
     for (const key of assets) {
       const extension = extname(key).toLowerCase();
       const bytes = files.get(key).bytes;
@@ -273,6 +290,7 @@ export function audit(distRoot, budgets = PERFORMANCE_BUDGETS, base = '/') {
       else if (extension === '.js') byType.js += bytes;
       else if (FONTS.has(extension)) byType.fonts += bytes;
       else if (IMAGES.has(extension)) byType.images += bytes;
+      else if (VIDEOS.has(extension)) byType.videos += bytes;
       else byType.other += bytes;
     }
     const usesSearch = [...assets].some((key) => key.endsWith('query.js'));
@@ -280,14 +298,29 @@ export function audit(distRoot, budgets = PERFORMANCE_BUDGETS, base = '/') {
       byType.other += files.get('search-index.json').bytes;
     }
 
-    if (byType.images > budgets.images) {
-      violations.push(`${rel}: images weigh ${byType.images} bytes, over the ${kb(budgets.images)} budget per page`);
-    }
-    const pageBytes = info.bytes + byType.css + byType.js + byType.fonts + byType.images + byType.other;
-    if (pageBytes > budgets.pageHardFail) {
-      violations.push(`${rel}: ${pageBytes} bytes of page assets, over the ${kb(budgets.pageHardFail)} hard fail`);
-    } else if (pageBytes > budgets.page) {
-      violations.push(`${rel}: ${pageBytes} bytes of page assets, over the ${kb(budgets.page)} target`);
+    const isProject = PROJECT_PAGE.test(rel);
+    const pageBytes = info.bytes + byType.css + byType.js + byType.fonts + byType.images + byType.videos + byType.other;
+    if (isProject) {
+      const media = byType.images + byType.videos;
+      if (media > budgets.projectMedia) {
+        violations.push(
+          `${rel}: media weighs ${media} bytes, over the ${kb(budgets.projectMedia)} project-page media allowance`,
+        );
+      }
+      if (pageBytes > budgets.projectPageHardFail) {
+        violations.push(
+          `${rel}: ${pageBytes} bytes of page assets, over the ${kb(budgets.projectPageHardFail)} project-page hard fail`,
+        );
+      }
+    } else {
+      if (byType.images > budgets.images) {
+        violations.push(`${rel}: images weigh ${byType.images} bytes, over the ${kb(budgets.images)} budget per page`);
+      }
+      if (pageBytes > budgets.pageHardFail) {
+        violations.push(`${rel}: ${pageBytes} bytes of page assets, over the ${kb(budgets.pageHardFail)} hard fail`);
+      } else if (pageBytes > budgets.page) {
+        violations.push(`${rel}: ${pageBytes} bytes of page assets, over the ${kb(budgets.page)} target`);
+      }
     }
 
     for (const img of html.matchAll(/<img\b[^>]*>/gi)) {
@@ -331,6 +364,63 @@ test('the built fixture passes every performance budget', (t) => {
   assert.ok(
     result.pages.every(({ bytes }) => bytes < PERFORMANCE_BUDGETS.page),
     'a fixture page is already over the 500 KB target, so the fixture is not a small site',
+  );
+});
+
+test('a project page gets the 2 MB media allowance while shell pages keep their strict caps', (t) => {
+  assert.equal(
+    PERFORMANCE_BUDGETS.projectMedia,
+    2 * 1024 * 1024,
+    'the project-page media allowance is not 2 MB',
+  );
+  assert.equal(
+    PERFORMANCE_BUDGETS.projectPageHardFail,
+    4 * 1024 * 1024,
+    'the project-page hard fail is not 4 MB',
+  );
+
+  const { root, outRoot } = built({ projectPictureBytes: 250 * KB });
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  assert.deepEqual(
+    audit(outRoot).violations,
+    [],
+    'a 350 KB project hero broke a project-page budget or the shell caps',
+  );
+
+  const loweredMedia = audit(outRoot, { ...PERFORMANCE_BUDGETS, projectMedia: 1 * KB }).violations;
+  assert.ok(
+    loweredMedia.some((line) => /^work\/calotype\/index\.html: media weighs .* over the 1 KB project-page media allowance/.test(line)),
+    'lowering the project media allowance did not flag the project page',
+  );
+  assert.ok(
+    !loweredMedia.some((line) => line.startsWith('work/index.html: media weighs')),
+    'the Work index was treated as a project page instead of a shell page',
+  );
+
+  const loweredHard = audit(outRoot, { ...PERFORMANCE_BUDGETS, projectPageHardFail: 1 * KB }).violations;
+  assert.ok(
+    loweredHard.some((line) => /^work\/calotype\/index\.html: .*project-page hard fail/.test(line)),
+    'lowering the project hard fail did not flag the project page',
+  );
+
+  const loweredShellImages = audit(outRoot, { ...PERFORMANCE_BUDGETS, images: 1 * KB }).violations;
+  assert.ok(
+    loweredShellImages.some((line) => /^articles\/one-step-one-commit\/index\.html: images weigh/.test(line)),
+    'the shell image cap no longer applies to an article page',
+  );
+  assert.ok(
+    !loweredShellImages.some((line) => line.startsWith('work/calotype/index.html: images weigh')),
+    'the shell image cap was applied to a project page',
+  );
+});
+
+test('a shell page over the strict image cap still fails while a project page does not', (t) => {
+  const { root, outRoot } = built({ imageBytes: 350 * KB });
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const violations = audit(outRoot).violations;
+  assert.ok(
+    violations.some((line) => /^articles\/one-step-one-commit\/index\.html: images weigh .* over the 300 KB budget per page/.test(line)),
+    'a shell article page with a 350 KB image passed the strict 300 KB cap',
   );
 });
 

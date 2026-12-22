@@ -7,6 +7,15 @@ type: "cli"
 featured: "false"
 tags: [cli, image-generation, prompt-templates, local-first]
 links.repository: "https://github.com/seven-lynx/calotype"
+version: "0.1.0"
+stack: [Node.js, FLUX.2, ComfyUI]
+platforms: [Windows, Linux]
+images.1.path: "images/calotype/hero.webp"
+images.1.alt: "The calotype plan output listing two images, seeds and disk use in a terminal."
+images.2.path: "images/calotype/step-01.webp"
+images.2.alt: "The calotype graph output naming the 13 nodes and 11 placeholders in the FLUX.2 workflow."
+images.3.path: "images/calotype/step-02.webp"
+images.3.alt: "The calotype doctor check listing profile, license, engine and disk status."
 ---
 
 ## Overview

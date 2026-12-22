@@ -8,6 +8,15 @@ featured: "true"
 tags: [self-hosted, media, live-tv, on-demand, android-tv, windows, linux]
 links.repository: "https://github.com/seven-lynx/Videodyne"
 links.download: "https://github.com/seven-lynx/Videodyne/releases"
+version: "0.1.7"
+stack: [Node.js, Fastify, HLS]
+platforms: [Windows, Linux, Android TV]
+images.1.path: "images/videodyne/hero.webp"
+images.1.alt: "The Videodyne TV guide showing channels and programmes for the evening."
+images.2.path: "images/videodyne/step-01.webp"
+images.2.alt: "The Videodyne settings screen with playback and guide options."
+images.3.path: "images/videodyne/step-02.webp"
+images.3.alt: "The Videodyne web guide in a modern theme."
 ---
 
 ## Overview

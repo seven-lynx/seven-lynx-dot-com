@@ -229,12 +229,12 @@ test('url() joins the base and the path, and leaves a link that is not this site
 test('every link on the page is built under the base, and there are no others', () => {
   assert.deepEqual(
     links(SERVED),
-    [`${BASE}styles.css`, '#main', `${BASE}`, `${BASE}work/`, `${BASE}articles/`, `${BASE}about/`, `${BASE}contact/`],
+    [`${BASE}styles.css`, '#main', `${BASE}`, `${BASE}work/`, `${BASE}articles/`, `${BASE}about/`, `${BASE}contact/`, '#overview'],
     'a link on the page is not built under the base, so it is a path that breaks on the first deploy',
   );
   assert.deepEqual(
     links(PAGE),
-    ['/styles.css', '#main', '/', '/work/', '/articles/', '/about/', '/contact/'],
+    ['/styles.css', '#main', '/', '/work/', '/articles/', '/about/', '/contact/', '#overview'],
     'at the root the sheet, the skip link and the same five links are written from `/`, and nothing else is printed',
   );
 });
@@ -745,13 +745,19 @@ test('a picture a page names is a figure, with its description on the img and it
   const html = renderProjectPage(PICTURED, { site: SITE });
   assert.ok(
     html.includes(
-      '<div class="gallery">\n<figure class="figure">\n<img src="/images/one.webp" alt="The main window, with one job running." loading="lazy" decoding="async">\n</figure>',
+      '<figure class="project-hero">\n<img src="/images/one.webp" alt="The main window, with one job running." width="1600" height="900" decoding="async">',
     ),
-    'the page does not print the picture the file names as a figure in its gallery',
+    'the first picture the file names is printed as the hero, with its description on the img',
+  );
+  assert.ok(
+    html.includes(
+      '<div class="gallery">\n<figure class="figure">\n<img src="/images/two.webp" alt="One edition rendered into a folder." width="1280" height="720" loading="lazy" decoding="async">\n</figure>',
+    ),
+    'the remaining picture is printed as a figure in the gallery',
   );
   assert.ok(
     html.indexOf('/images/one.webp') < html.indexOf('/images/two.webp'),
-    'the figures are in the order the file wrote them and not the order the numbers say',
+    'the hero comes before the gallery and the numbers order the pictures',
   );
   const served = renderProjectPage(PICTURED, { site: SITE, base: BASE });
   assert.ok(
@@ -788,7 +794,7 @@ test('a picture with no description, or a description with no picture, is refuse
 test('a card fills its preview from the first picture, and keeps the placeholder without one', () => {
   assert.ok(
     renderProjectCard(PICTURED).includes(
-      '<div class="card-preview" data-type="cli" aria-hidden="true"><img src="/images/one.webp" alt="" loading="lazy" decoding="async"></div>',
+      '<div class="card-preview" data-type="cli" aria-hidden="true"><img src="/images/one.webp" alt="" width="1200" height="675" loading="lazy" decoding="async"></div>',
     ),
     'a card with a picture to show prints the empty slot, and section 6 asks for a preview or a designed placeholder',
   );
