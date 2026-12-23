@@ -14,5 +14,9 @@
   "license": "MIT",
   "dependencies": {
     "marked": "18.4.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "three": "0.188.0"
   }
 }

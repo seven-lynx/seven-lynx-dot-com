@@ -152,6 +152,9 @@ a.site-name:hover {color:var(--color-accent);}
 .ns-instruments dd {margin:0;min-width:0;overflow-wrap:anywhere;color:var(--ns-bone);font-family:var(--ns-mono);font-size:.75rem;text-align:right}
 .ns-instruments .ns-state {grid-column:auto;grid-row:auto;justify-self:auto}
 .ns-rail .links {margin:0;gap:var(--space-2)}
+.ns-flagship a {color:var(--ns-signal)}
+.ns-stage-canvas {display:block;width:100%;aspect-ratio:16/9;background-color:var(--ns-void);border:1px solid var(--ns-line)}
+.ns-freeze {cursor:pointer;background-color:transparent}
 .ns-rail .link {border-color:var(--ns-line);color:var(--ns-signal)}
 .ns-rail .link:hover,.ns-rail .link:focus-visible {border-color:var(--ns-ember);color:var(--ns-ember)}
 .ns-dossier .contents-rail {border-radius:0}

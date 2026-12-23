@@ -16,11 +16,18 @@ what was built, what a visitor can do with it, and where to go next.
   line, then the page as markdown. Adding work is adding a file.
 - `content/images/` - the pictures a page names with `images.N.path` and describes with
   `images.N.alt`, copied into `dist/images/` by the build.
-- `src/` - the build. Node 22 or newer, ESM, one dependency (`marked`) pinned exactly.
+- `src/flagship/` - the flagship caustic bench arms: the WebGL2 three.js stage (`caustic.js`), the
+  2D-canvas baseline (`baseline.js`), the shared spring, director, lifecycle and vendored ashima noise.
+- `src/flagship.js` - the server renderer for `/flagship/caustic/` and `/flagship/caustic-2d/`, one
+  bench DOM with one arm script each; `src/build.js` bundles both with pinned `esbuild` and `three`.
+- `tools/measure-flagship.mjs` - headless-Chrome measurement of bundle bytes, frame cost, reduced
+  motion, pause, visibility and network requests for both arms (`--check` gates them).
+- `src/` - the build. Node 22 or newer, ESM, one runtime dependency (`marked`) pinned exactly, plus
+  two pinned build-time devDependencies (`three`, `esbuild`) for the flagship bundles.
 - `src/styles.css` - the one stylesheet: the dark token set, the type and spacing scales,
   the layout, the responsive rules and the motion inside its reduced-motion guard. The build writes it
   to `dist/styles.css` and every page links it through `url()`, so `--base` moves the sheet too.
-- `src/query.js` - the one client script: the rule that decides which entries of the search index a
+- `src/query.js` - the shared shell script: the rule that decides which entries of the search index a
   reader's words keep, and the wiring that hides the cards they do not. The build copies it to
   `dist/query.js` and the Articles index is the one page that loads it.
 - `src/publish.js` - the three files that tell a crawler what the site is: `dist/sitemap.xml`, the articles
@@ -53,6 +60,7 @@ node src/build.js --base /seven-lynx-dot-com/ --origin https://seven-lynx.github
 npm test               # the suite
 node src/links.js      # every internal link in dist/ resolves
 node src/serve.js      # preview dist/ on a local port
+node tools/measure-flagship.mjs --check   # flagship bundle/frame and lifecycle gate (needs Chrome)
 ```
 
 `node src/build.js` writes `dist/index.html`, `dist/work/index.html`, and `dist/work/<slug>/index.html`

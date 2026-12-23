@@ -32,6 +32,7 @@ import { tmpdir } from 'node:os';
 import { dirname, extname, join, sep } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { brotliCompressSync } from 'node:zlib';
 
 import { PERFORMANCE_BUDGETS, buildSite } from '../src/build.js';
 
@@ -189,6 +190,14 @@ const ARTICLE_PAGE = /^articles\/[^/]+\/index\.html$/;
  */
 const PROJECT_PAGE = /^work\/[^/]+\/index\.html$/;
 
+/** The two flagship bench routes, each with the one arm bundle it may load. */
+const FLAGSHIP_PAGE = /^flagship\/(?:caustic|caustic-2d)\/index\.html$/;
+const FLAGSHIP_SCRIPT_FOR_PAGE = Object.freeze({
+  'flagship/caustic/index.html': 'flagship/caustic.js',
+  'flagship/caustic-2d/index.html': 'flagship/caustic-2d.js',
+});
+const FLAGSHIP_SCRIPTS = new Set(Object.values(FLAGSHIP_SCRIPT_FOR_PAGE));
+
 /**
  * Walk one built dist and report every budget and rule it breaks. The asset categories are the
  * budgets' own: `.html` per file for every page except individual article pages under
@@ -213,16 +222,31 @@ export function audit(distRoot, budgets = PERFORMANCE_BUDGETS, base = '/') {
   const violations = [];
   const pages = [];
   const fontFiles = [];
+  const compressed = new Map();
   let cssBytes = 0;
   let jsBytes = 0;
   let fontBytes = 0;
+  const brotliOf = (rel) => {
+    if (!compressed.has(rel)) compressed.set(rel, brotliCompressSync(readFileSync(files.get(rel).full)).length);
+    return compressed.get(rel);
+  };
   for (const [rel, info] of files) {
     const extension = extname(rel).toLowerCase();
     if (extension === '.css') cssBytes += info.bytes;
-    else if (extension === '.js') jsBytes += info.bytes;
-    else if (FONTS.has(extension)) {
+    else if (extension === '.js') {
+      // The flagship arm bundles ride their own route budget and are held out of the 25 KB shell sum.
+      if (!FLAGSHIP_SCRIPTS.has(rel)) jsBytes += info.bytes;
+    } else if (FONTS.has(extension)) {
       fontBytes += info.bytes;
       fontFiles.push(rel);
+    }
+  }
+  for (const rel of FLAGSHIP_SCRIPTS) {
+    if (!files.has(rel)) continue;
+    if (rel === 'flagship/caustic-2d.js' && files.get(rel).bytes > budgets.flagshipBaselineRaw) {
+      violations.push(
+        `${rel}: weighs ${files.get(rel).bytes} bytes, over the ${kb(budgets.flagshipBaselineRaw)} 2D baseline allowance`,
+      );
     }
   }
 
@@ -299,8 +323,22 @@ export function audit(distRoot, budgets = PERFORMANCE_BUDGETS, base = '/') {
     }
 
     const isProject = PROJECT_PAGE.test(rel);
+    const isFlagship = FLAGSHIP_PAGE.test(rel);
     const pageBytes = info.bytes + byType.css + byType.js + byType.fonts + byType.images + byType.videos + byType.other;
-    if (isProject) {
+    if (isFlagship) {
+      const scripts = [...assets].filter((key) => extname(key).toLowerCase() === '.js');
+      const flagshipBrotli = scripts.reduce((sum, key) => sum + brotliOf(key), 0);
+      if (flagshipBrotli > budgets.flagshipJsBrotli) {
+        violations.push(
+          `${rel}: JS weighs ${flagshipBrotli} bytes brotli, over the ${kb(budgets.flagshipJsBrotli)} flagship budget`,
+        );
+      }
+      if (pageBytes > budgets.flagshipPageHardFail) {
+        violations.push(
+          `${rel}: ${pageBytes} bytes of page assets, over the ${kb(budgets.flagshipPageHardFail)} flagship page hard fail`,
+        );
+      }
+    } else if (isProject) {
       const media = byType.images + byType.videos;
       if (media > budgets.projectMedia) {
         violations.push(
@@ -334,15 +372,17 @@ export function audit(distRoot, budgets = PERFORMANCE_BUDGETS, base = '/') {
       const key = assetKey(src, base);
       if (key === 'site.js') continue;
       if (key === 'query.js' && rel === 'articles/index.html') continue;
+      if (FLAGSHIP_SCRIPT_FOR_PAGE[rel] === key) continue;
       violations.push(
-        `${rel}: loads ${src === '' ? 'an inline script' : src}, and only site.js plus the Articles index query.js are served`,
+        `${rel}: loads ${src === '' ? 'an inline script' : src}, and only site.js, the Articles index query.js and the flagship route's own bundle are served`,
       );
     }
 
     pages.push({ path: rel, bytes: pageBytes });
   }
 
-  return { violations, pages, totals: { css: cssBytes, js: jsBytes, fonts: fontBytes } };
+  const flagshipBrotli = Object.fromEntries([...FLAGSHIP_SCRIPTS].filter((rel) => files.has(rel)).map((rel) => [rel, brotliOf(rel)]));
+  return { violations, pages, totals: { css: cssBytes, js: jsBytes, fonts: fontBytes, flagshipBrotli } };
 }
 
 /** Build a fixture and return the dist path and its temporary root. */
@@ -362,8 +402,8 @@ test('the built fixture passes every performance budget', (t) => {
   assert.deepEqual(result.violations, [], 'a small built site broke a performance budget');
   assert.ok(result.pages.length > 0, 'the audit found no built HTML pages, so nothing was measured');
   assert.ok(
-    result.pages.every(({ bytes }) => bytes < PERFORMANCE_BUDGETS.page),
-    'a fixture page is already over the 500 KB target, so the fixture is not a small site',
+    result.pages.filter(({ path }) => !FLAGSHIP_PAGE.test(path)).every(({ bytes }) => bytes < PERFORMANCE_BUDGETS.page),
+    'a fixture shell page is already over the 500 KB target, so the fixture is not a small site',
   );
 });
 
@@ -620,4 +660,56 @@ test('the tracked content builds under every performance budget', (t) => {
     result.pages.length >= 10,
     `the audit measured ${result.pages.length} page(s), and the tracked site has more than that`,
   );
+});
+
+test('the flagship routes load only their own bundle and both flagship caps are seen red', (t) => {
+  const { root, outRoot } = built();
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  const result = audit(outRoot);
+  assert.deepEqual(result.violations, [], 'the flagship fixture broke a budget');
+  assert.ok(
+    result.totals.flagshipBrotli['flagship/caustic.js'] <= PERFORMANCE_BUDGETS.flagshipJsBrotli,
+    'the WebGL bundle is over the flagship brotli budget',
+  );
+  assert.ok(
+    result.totals.flagshipBrotli['flagship/caustic-2d.js'] <= PERFORMANCE_BUDGETS.flagshipJsBrotli,
+    'the 2D baseline bundle is over the flagship brotli budget',
+  );
+
+  const loweredBrotli = audit(outRoot, { ...PERFORMANCE_BUDGETS, flagshipJsBrotli: 1 * KB }).violations;
+  assert.ok(
+    loweredBrotli.some((line) => /^flagship\/caustic\/index\.html: JS weighs .* over the 1 KB flagship budget/.test(line)),
+    'lowering the flagship brotli cap did not flag the WebGL route',
+  );
+  assert.ok(
+    loweredBrotli.some((line) => /^flagship\/caustic-2d\/index\.html: JS weighs .* over the 1 KB flagship budget/.test(line)),
+    'lowering the flagship brotli cap did not flag the baseline route',
+  );
+
+  const loweredBaseline = audit(outRoot, { ...PERFORMANCE_BUDGETS, flagshipBaselineRaw: 1 * KB }).violations;
+  assert.ok(
+    loweredBaseline.some((line) => /^flagship\/caustic-2d\.js: weighs .* over the 1 KB 2D baseline allowance/.test(line)),
+    'lowering the 2D baseline allowance did not flag the baseline bundle',
+  );
+
+  const pagePath = join(outRoot, 'flagship', 'caustic', 'index.html');
+  const page = readFileSync(pagePath, 'utf8');
+  writeFileSync(pagePath, page.replace('/flagship/caustic.js', '/flagship/caustic-2d.js'));
+  const wrongArm = audit(outRoot).violations;
+  assert.ok(
+    wrongArm.some((line) => /^flagship\/caustic\/index\.html: loads \/flagship\/caustic-2d\.js/.test(line)),
+    'the WebGL route was allowed to load the 2D bundle',
+  );
+  writeFileSync(pagePath, page);
+
+  const articlePath = join(outRoot, 'articles', 'one-step-one-commit', 'index.html');
+  const article = readFileSync(articlePath, 'utf8');
+  writeFileSync(articlePath, article.replace('</body>', '<script type="module" src="/flagship/caustic.js"></script></body>'));
+  const injected = audit(outRoot).violations;
+  assert.ok(
+    injected.some((line) => /^articles\/one-step-one-commit\/index\.html: loads \/flagship\/caustic\.js/.test(line)),
+    'an article page was allowed to load the WebGL bundle',
+  );
+  writeFileSync(articlePath, article);
 });
