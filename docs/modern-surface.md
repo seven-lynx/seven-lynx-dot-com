@@ -138,11 +138,21 @@ The site serves exactly two small same-origin ES modules, both plain files in `s
    document, location, history and loader as arguments. Budget: **at most 13 KB raw**.
 
 The combined raw JavaScript ceiling is **25 KB**, the `PERFORMANCE_BUDGETS.js` value in
-`src/build.js`; the stylesheet stays under its 40 KB raw ceiling. There is no bundler, no
-framework, no third-party script, no inline script and no network call beyond the same-origin
-index fetch on `/articles/`. Both scripts are additive: with JavaScript disabled, every route
-still renders a complete readable list or article, and all controls that the script cannot make
-work are hidden rather than presented as dead.
+`src/build.js`; the stylesheet stays under its 40 KB raw ceiling. There is no bundler for the
+shell, no framework, no third-party script, no inline script and no network call beyond the
+same-origin index fetch on `/articles/`. Both scripts are additive: with JavaScript disabled, every
+route still renders a complete readable list or article, and all controls that the script cannot
+make work are hidden rather than presented as dead.
+
+The flagship bench routes are the one route-scoped exception to that raw-byte pair. `src/flagship/`
+holds the WebGL arm and the 2D-canvas baseline; `src/build.js` bundles them with the pinned
+build-time `esbuild` and pinned `three` (MIT) into `dist/flagship/caustic.js` and
+`dist/flagship/caustic-2d.js`. The WebGL bundle loads only on `/flagship/caustic/`, the baseline
+bundle only on `/flagship/caustic-2d/`, and neither is loaded by an article or shell page. The
+flagship route's JavaScript is held to a **220 KB brotli** ceiling (`FLAGSHIP` values in
+`PERFORMANCE_BUDGETS` and `test/performance-budget.test.js`), while `site.js` and `query.js` keep
+their 13 KB raw each and 25 KB combined ceilings. The measured numbers and the bake-off verdict are
+in `docs/flagship-bench.md`.
 
 ## Retired Night Signal rules
 

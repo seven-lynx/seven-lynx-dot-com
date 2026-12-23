@@ -21,6 +21,7 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Added
 
+- add the standalone flagship caustic bench: `/flagship/caustic/` (three.js + ashima noise, three-pass RGB refraction, damped pointer spring, reduced-motion poster, pause/visibility lifecycle) and the shared-DOM 2D-canvas baseline `/flagship/caustic-2d/`, bundled by pinned esbuild under the 220 KB brotli flagship route budget with measured bundle/frame numbers in `docs/flagship-bench.md`.
 - fix the Night Shift dossier visual pass: bound body video to the prose column, keep the project layout track from widening behind long code blocks, drop the mobile hero rotation overflow, and stack the dark header on 390px screens.
 - add the Night Shift project dossier shell: a dark `.ns-page` stage with a lit bone dossier sheet, oversized project masthead, status strip and tags, a steel instrument rail carrying state, version, stack, platforms and project links from front matter, a break-out hero with gallery and contents rail, and an updated 40 KB-budgeted stylesheet.
 - wire the Work floor script: focus and pointer entry mark one bay active and quiet the others, arrow keys plus Home and End move focus across visible bays, and the filter chips reflow bays, hide misses and keep the live count and pressed chip; retire the old preview and article-strip wiring.

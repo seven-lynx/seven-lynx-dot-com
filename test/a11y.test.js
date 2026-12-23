@@ -254,6 +254,8 @@ test('the navigation says which page a reader is on, and which section they are 
   const expected = {
     'index.html': ['', ''],
     '404.html': ['', ''],
+    'flagship/caustic/index.html': ['', ''],
+    'flagship/caustic-2d/index.html': ['', ''],
     'work/index.html': ['Work', 'page'],
     'work/calotype/index.html': ['Work', 'true'],
     'articles/index.html': ['Articles', 'page'],

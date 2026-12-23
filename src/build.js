@@ -41,7 +41,10 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSyn
 import { dirname, extname, join, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { buildSync } from 'esbuild';
+
 import { parseFrontMatter } from './frontmatter.js';
+import { renderFlagshipPage } from './flagship.js';
 import { ORIGIN, feed, robots, sitemap } from './publish.js';
 import {
   IMAGE_TYPES,
@@ -109,6 +112,15 @@ export const PERFORMANCE_BUDGETS = Object.freeze({
   projectMedia: 2 * 1024 * 1024,
   projectPageHardFail: 4 * 1024 * 1024,
   fontFiles: 1,
+  flagshipJsBrotli: 220 * 1024,
+  flagshipPageHardFail: 2 * 1024 * 1024,
+  flagshipBaselineRaw: 6 * 1024,
+});
+
+/** The two flagship bundles, relative to `dist/`, and the entry each is built from. */
+export const FLAGSHIP_BUNDLES = Object.freeze({
+  'flagship/caustic.js': fileURLToPath(new URL('./flagship/caustic.js', import.meta.url)),
+  'flagship/caustic-2d.js': fileURLToPath(new URL('./flagship/baseline.js', import.meta.url)),
 });
 
 /** Section 5's third route: one page rather than a directory of work, and a file the build requires. */
@@ -259,6 +271,14 @@ export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/
       text: renderNotFound({ site, base }),
     },
     {
+      out: join(outRoot, 'flagship', 'caustic', 'index.html'),
+      text: renderFlagshipPage({ arm: 'webgl', site, projects: work, base, origin }),
+    },
+    {
+      out: join(outRoot, 'flagship', 'caustic-2d', 'index.html'),
+      text: renderFlagshipPage({ arm: 'baseline', site, projects: work, base, origin }),
+    },
+    {
       out: join(outRoot, 'search-index.json'),
       text: `${JSON.stringify(searchIndex({ projects: work, articles: library, base }), null, 2)}\n`,
     },
@@ -287,6 +307,7 @@ export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/
   // disk, and a picture the policy refused must not either, or `dist/` is half a site that looks built.
   checkImages(contentRoot);
   checkVideos(contentRoot);
+  const bundles = bundleFlagship();
 
   for (const { out, text } of rendered) {
     mkdirSync(dirname(out), { recursive: true });
@@ -298,7 +319,44 @@ export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/
     ...copyVideos(contentRoot, outRoot),
     ...copyStylesheet(outRoot),
     ...copyScript(outRoot),
+    ...writeFlagship(outRoot, bundles),
   ];
+}
+
+/** One tree-shaken, minified bundle per arm, built once per process and reused for every build. */
+let BUNDLED = null;
+function bundleFlagship() {
+  if (BUNDLED !== null) return BUNDLED;
+  BUNDLED = {};
+  for (const [name, entry] of Object.entries(FLAGSHIP_BUNDLES)) {
+    const result = buildSync({
+      entryPoints: [entry],
+      bundle: true,
+      format: 'esm',
+      target: ['es2020'],
+      minify: true,
+      write: false,
+      treeShaking: true,
+      legalComments: 'none',
+      charset: 'ascii',
+      logLevel: 'silent',
+    });
+    BUNDLED[name] = result.outputFiles[0].text;
+  }
+  return BUNDLED;
+}
+
+/** Write the two flagship bundles under `dist/flagship/`, refusing a missing one by name. */
+function writeFlagship(outRoot, bundles) {
+  return Object.entries(bundles).map(([name, text]) => {
+    if (typeof text !== 'string' || text === '') {
+      throw new BuildError(`dist/${name}: the flagship bundle wrote no bytes, so the bench page would load nothing`);
+    }
+    const out = join(outRoot, name);
+    mkdirSync(dirname(out), { recursive: true });
+    writeFileSync(out, text);
+    return slash(out);
+  });
 }
 
 /**
