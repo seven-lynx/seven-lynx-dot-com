@@ -42,6 +42,7 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Docs
 
+- date the Segment 27 section in `docs/plan.md` as closed on 2026-12-22, the day its last step landed, so the doctor's closed-section check reads the slice as dated.
 - add the GitHub repository setup, workflow, and tips guides.
 - add the XREAL One Pro, Docker Compose, and ComfyUI guides.
 - add the Raspberry Pi 3, Raspberry Pi 4, and Raspberry Pi 5 overclocking guides.
