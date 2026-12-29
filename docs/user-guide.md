@@ -200,7 +200,7 @@ scripts.hooks).
 
 `node rundown.mjs <verb>` delegates to the sibling `rundown` repo's `src/cli.js`,
 pinning `RUNDOWN_ROOT` to this repository; the `RUNDOWN_CLI` env var overrides
-the CLI path; it exits 2 if that CLI is missing (rundown.mjs:1-55). The
+the CLI path; it exits 2 if that CLI is missing (rundown.mjs:1-50). The
 step-record verbs themselves live in the `rundown` repo, which is a separate
 guide, not this one.
 
@@ -224,7 +224,7 @@ read-only and never write. There is no `--dry-run` flag anywhere.
 - There is no config file and no `.env`. All behavior is configured by flags
   plus the content files themselves (README.md; src/*.js read no process.env).
 - The site identity (title plus one-line pitch) lives in `content/site.md`, not
-  in code (README.md:7; src/render.js word(site,...)).
+  in code (README.md:11; src/render.js word(site,...)).
 - The deploy address is two flags, not a file: `--base` (path) and `--origin`
   (host), typed identically in the local build and in pages.yml:41
   (`--base /seven-lynx-dot-com/ --origin https://seven-lynx.github.io`).
