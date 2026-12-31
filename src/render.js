@@ -1506,9 +1506,13 @@ export function renderProjectPage(project, { site, base = ROOT, projects = [], a
   // that passes none gets the page it got before rather than a new refusal from the head.
   const path =
     origin === '' ? '' : `/work/${word(project, 'slug', 'the page is served at the slug its file carries')}/`;
+  // The picture the card names is the hero this page already prints: one file, read once, so a card and
+  // a hero cannot disagree. Absolute for the reason the canonical is - a crawler fetches the picture from
+  // a host, and a build told none has no host to name.
+  const image = heroPicture === undefined || origin === '' ? '' : absoluteUrl(heroPicture.path, base, origin);
 
   return [
-    ...renderHead({ title: `${title} - ${siteTitle}`, description: summary, base, path, siteName: siteTitle, origin, type: 'article' }),
+    ...renderHead({ title: `${title} - ${siteTitle}`, description: summary, base, path, siteName: siteTitle, origin, type: 'article', image }),
     '<body class="ns-page">',
     renderHeader({ site, base, section: '/work/' }),
     '<main id="main">',
