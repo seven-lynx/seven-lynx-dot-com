@@ -21,6 +21,8 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Added
 
+- name the flagship bench on the Work index: `renderWorkLedger` prints one labelled navigation at the two routes `FLAGSHIP` names, so a reader who reaches `/work/` meets the bench instead of being handed its address, and the block's words say what the two pages are.
+
 - list the two flagship benches in `dist/sitemap.xml`: `src/publish.js` builds each `<loc>` from the route `FLAGSHIP` names, so `/flagship/caustic/` and `/flagship/caustic-2d/` are addresses a crawler is told about instead of two pages only each other linked to.
 
 - re-read the Videodyne row in the plan's inventory: `docs/plan.md:196` cites `desktop-v0.8.0` as the published release read on 2026-12-31 instead of `desktop-v0.1.7` as a prerelease, and the section dates the re-read beside the 2026-12-05 list.
