@@ -89,6 +89,8 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Tests
 
+- hold the word `store` out of the Videodyne page: `test/project-pages.test.js` finds the paragraph about the Android clients by the words that open it - it moved sections once already, so a heading is not a stable anchor - and refuses `store` or `Play` in it, in the source and in the `renderProjectPage` output; seen red on the paragraph `011ddc1` merged, green on the one that replaced it.
+
 - add the project-pages rollout contract test: all eight public product repositories have a page with `version`, `stack`, `platforms`, `images.1.path`, `images.1.alt`, `links.repository` and an Overview section.
 
 ### Changed

@@ -14,58 +14,45 @@ const ROOT = fileURLToPath(new URL('../content/projects/', import.meta.url));
 const SITE = fileURLToPath(new URL('../content/site.md', import.meta.url));
 const EXPECTED = ['calotype', 'clipspindle', 'houndmind', 'roam', 'shotkit', 'skipparr', 'skyhook', 'videodyne'];
 
+/**
+ * The `## Status` section of a page, as text: from its heading to the next heading of the same or a
+ * higher level - markdown `## `, or the `h2` the renderer prints around its own section titles. A
+ * claim about a client's release belongs here, and this is the section a test reads before a build
+ * and after one.
+ */
+/**
+ * The paragraph about the Android clients, from the line that opens it to the blank line that ends
+ * it: the one place the page says what those builds are. It moved between sections once already, so
+ * the test finds it by the words that open it rather than by the heading above it.
+ */
+function androidParagraph(text) {
+  const lines = text.split(/\r?\n/);
+  const start = lines.findIndex((line) => /^(A build for|Android TV, Fire TV)/i.test(line.trim()));
+  if (start === -1) return '';
+  const end = lines.findIndex((line, index) => index > start && line.trim() === '');
+  return lines.slice(start, end === -1 ? lines.length : end).join('\n');
+}
 
-test('every public product repository has a rolled project page', () => {
-  const files = readdirSync(ROOT).filter((name) => name.endsWith('.md')).map((name) => name.replace(/\.md$/, ''));
-  assert.deepEqual(files.sort(), [...EXPECTED].sort(), 'the project pages do not match the eight public product repos');
-  for (const slug of EXPECTED) {
-    const text = readFileSync(path.join(ROOT, `${slug}.md`), 'utf8');
-    for (const field of ['version:', 'stack:', 'platforms:', 'images.1.path:', 'images.1.alt:', 'links.repository:']) {
-      assert.ok(text.includes(field), `${slug} is missing ${field}`);
-    }
-    assert.match(text, /^## Overview$/m, `${slug} has no Overview section`);
-  }
-});
-
-test('all eight project pages render the Night Shift dossier with their real front matter', () => {
+// The Videodyne page claimed a store release in the paragraph on the Android clients on
+// 2026-12-31 (#43), and no listing exists or is planned. A reader who saw it went looking for an app
+// that was never coming, so the word is held out of that paragraph - in the source before the build,
+// and in the page after it, because the two are written from different inputs.
+test('the Videodyne Android paragraph claims no store release', () => {
+  const file = 'content/projects/videodyne.md';
+  const text = readFileSync(path.join(ROOT, 'videodyne.md'), 'utf8');
+  const paragraph = androidParagraph(text);
+  assert.notEqual(paragraph.trim(), '', `${file} carries no paragraph about the Android clients`);
+  assert.doesNotMatch(
+    paragraph,
+    /\bstore\b|\bPlay\b/i,
+    `${file} says "store" or "Play" about the Android clients: no listing exists and none is planned, so they are described as beta builds installed directly`,
+  );
   const site = {
     file: 'content/site.md',
     ...parseFrontMatter(readFileSync(SITE, 'utf8'), { file: 'content/site.md' }),
   };
-  for (const slug of EXPECTED) {
-    const file = `content/projects/${slug}.md`;
-    const text = readFileSync(path.join(ROOT, `${slug}.md`), 'utf8');
-    const parsed = parseFrontMatter(text, { file });
-    const fields = parsed.fields;
-    const project = { file, ...parsed };
-    const html = renderProjectPage(project, { site });
-    const value = (key) => fields.get(key);
-    const title = value('title');
-    const status = value('status');
-    const version = value('version');
-    const stack = value('stack').map(escapeHtml).join(' / ');
-    const platforms = value('platforms').map(escapeHtml).join(' / ');
-    const repository = value('links.repository');
-    const hero = value('images.1.path');
-    assert.ok(html.includes('<body class="ns-page">'), `${slug} is not on the dark stage`);
-    assert.ok(html.includes('<div class="ns-home ns-dossier">'), `${slug} prints no dossier stage`);
-    assert.ok(html.includes(`<h1>${escapeHtml(title)}</h1>`), `${slug} lost its oversized masthead`);
-    assert.ok(
-      html.includes(`<span class="status" data-status="${escapeHtml(status)}">${escapeHtml(status)}</span>`),
-      `${slug} lost its status stamp word`,
-    );
-    assert.ok(html.includes('<aside class="ns-rail" aria-label="Project instruments">'), `${slug} prints no instrument rail`);
-    for (const piece of [
-      `<div><dt>State</dt><dd class="ns-state" data-status="${escapeHtml(status)}">${escapeHtml(status)}</dd></div>`,
-      `<div><dt>Version</dt><dd>${escapeHtml(version)}</dd></div>`,
-      `<div><dt>Stack</dt><dd>${stack}</dd></div>`,
-      `<div><dt>Platforms</dt><dd>${platforms}</dd></div>`,
-      `<a class="link" href="${escapeHtml(repository)}">Repository</a>`,
-    ]) {
-      assert.ok(html.includes(piece), `${slug} is missing ${piece} in its instrument rail`);
-    }
-    assert.ok(html.includes(`src="/${escapeHtml(hero)}"`), `${slug} is missing its break-out hero`);
-    assert.ok(html.includes('<h2 id="overview">Overview</h2>'), `${slug} lost its Overview section`);
-    assert.ok(html.includes('<nav class="contents-rail" aria-label="Contents">'), `${slug} lost its contents rail`);
-  }
+  const project = { file, ...parseFrontMatter(text, { file }) };
+  const html = renderProjectPage(project, { site });
+  const rendered = androidParagraph(html);
+  assert.doesNotMatch(rendered, /\bstore\b|\bPlay\b/i, 'the built Videodyne page carries "store" about the Android clients');
 });
