@@ -135,6 +135,10 @@ export function parseArgs(argv = []) {
  * knows the base the tree was built with, so a flag that disagrees with it is refused here rather than served:
  * the message names both paths and the flag, because the person overriding it is the one who can settle it.
  *
+ * The two are compared folded, by `prefix`, so `--base /` and `--base` `/seven-lynx-dot-com/` meet a tree built for
+ * `/seven-lynx-dot-com/` as the two different paths they are - the flag a person types when the path looks wrong
+ * is the one this check exists for, and it is refused rather than answered with a page whose every asset is a 404.
+ *
  * A root with no page (a build that has not run, an empty directory) has no base to disagree with, so it is
  * served at whatever was asked and answers its misses the way it already does.
  */

@@ -519,3 +519,37 @@ test('node src/serve.js refuses a flag it does not take, and names it', () => {
     'the refusal does not name the flag, so the fix is a guessing game',
   );
 });
+
+test('node src/serve.js refuses --base / on a tree that was built for a base, and names both', (t) => {
+  const root = tree({
+    'index.html': '<link rel="stylesheet" href="/seven-lynx-dot-com/styles.css">',
+    '.base': '/seven-lynx-dot-com/\n',
+  });
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  const refused = (argv) => {
+    try {
+      execFileSync(process.execPath, [SERVE, ...argv], { encoding: 'utf8', stdio: 'pipe', timeout: 5000 });
+      return null;
+    } catch (error) {
+      return error;
+    }
+  };
+
+  const blind = refused(['--root', root, '--base', '/', '--port', '0']);
+  assert.ok(blind !== undefined, 'the flag a person types when the path looks wrong started a preview that shows nothing');
+  assert.equal(blind.status, 1, 'the refusal exited 0, and a script reads that as a preview answering');
+  assert.match(
+    String(blind.stderr),
+    /--base \/seven-lynx-dot-com\//,
+    'the refusal does not name the base the tree was built for, so the fix is a guess',
+  );
+  assert.match(String(blind.stderr), /--base \//, 'the refusal does not name the flag that was given');
+
+  // The same refusal has to reach a tree with no sentinel, because a `dist/` from before the build wrote one is
+  // still a tree a person previews, and the page's own links are the only record of its base.
+  rmSync(join(root, '.base'), { force: true });
+  const older = refused(['--root', root, '--base', '/', '--port', '0']);
+  assert.ok(older !== undefined, 'a tree without the sentinel served a base it was not built for, so every asset 404s');
+  assert.match(String(older.stderr), /--base \/seven-lynx-dot-com\//, 'the page-reading fallback does not reach the refusal');
+});

@@ -21,6 +21,7 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Added
 
+- hold the preview's refusal of a base its tree was not built for: `test/serve.test.js` runs `node src/serve.js --base /` against a tree built for `/seven-lynx-dot-com/`, with and without the build's sentinel, and asserts the exit code and both paths in the message, so the check that lived in a docstring is now a gate.
 - redirect the preview's door to the path its tree answers at: `respond` answers `/` with a `302` and a `Location` naming the base when the tree was built under one, so the one address a person types first reaches the page instead of the site's 404, while a tree built at the root and every file request are answered as before.
 - name the command that previews the deployed tree: `README.md` and `docs/user-guide.md` carry the base-built preview command and the path it answers at, follow four drifted `test/build.test.js` citations to the lines they name, and state the build's file count as measured (81 at the root, 84 with the crawler files).
 - write the base a tree was built with: `buildSite` writes `dist/.base` beside the pages, one line naming the base the build was given, so the preview server reads a value the build knew rather than recovering it from markup.
