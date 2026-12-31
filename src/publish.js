@@ -20,6 +20,7 @@
 // second rendering of markdown in the feed would be a second answer to what the page says.
 
 import { PRIMARY, RenderError, absoluteUrl, escapeHtml, list, word } from './render.js';
+import { FLAGSHIP } from './flagship.js';
 
 /** Section 5's four routes a sitemap lists, as the paths they are served at. */
 const WORK = '/work/';
@@ -88,9 +89,13 @@ function entry(path, lastmod, base, origin) {
 
 /**
  * `dist/sitemap.xml`: every route the site serves, in the order the navigation and the build agree on -
- * home, the Work index and its pages, the Articles index and its pages, About, Contact. `/404.html` is not
- * listed, because a miss is not a page to index, and `/search/` is not listed, because `03-discovery/02`
- * decided the site does not serve it.
+ * home, the Work index and its pages, the two flagship benches, the Articles index and its pages, About,
+ * Contact. `/404.html` is not listed, because a miss is not a page to index, and `/search/` is not listed,
+ * because `03-discovery/02` decided the site does not serve it.
+ *
+ * An arm is listed at the route `FLAGSHIP` names rather than at a path written here, so the sitemap and
+ * the page that loads the bundle are one address. Neither arm carries a `<lastmod>`: a bench page is a
+ * route this build renders, not a file with a day in it, and the date rule below is the same one.
  *
  * `<lastmod>` is an article's `updated` and then its `published`, in the file's own `YYYY-MM-DD`: a sitemap
  * that named the first date of a revised page would be a crawler told the wrong one.
@@ -101,6 +106,7 @@ export function sitemap({ projects = [], articles = [], base = '/', origin = '' 
     entry('/', '', base, where),
     entry(WORK, '', base, where),
     ...projects.map((page) => entry(route(page, 'work'), '', base, where)),
+    ...Object.values(FLAGSHIP).map((arm) => entry(arm.route, '', base, where)),
     entry(ARTICLES, '', base, where),
     ...articles.map((page) => entry(route(page, 'articles'), dated(page), base, where)),
     entry(ABOUT, '', base, where),

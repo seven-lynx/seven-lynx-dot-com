@@ -21,6 +21,8 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Added
 
+- list the two flagship benches in `dist/sitemap.xml`: `src/publish.js` builds each `<loc>` from the route `FLAGSHIP` names, so `/flagship/caustic/` and `/flagship/caustic-2d/` are addresses a crawler is told about instead of two pages only each other linked to.
+
 - re-read the Videodyne row in the plan's inventory: `docs/plan.md:196` cites `desktop-v0.8.0` as the published release read on 2026-12-31 instead of `desktop-v0.1.7` as a prerelease, and the section dates the re-read beside the 2026-12-05 list.
 
 - describe the Android build without claiming it shipped: `content/projects/videodyne.md` says the Android TV, Fire TV and phone build is in preparation for the store, lists what it carries since the last beta, and adds `Fire TV` and `Android` to the platforms line, printing no store link because there is no listing yet.

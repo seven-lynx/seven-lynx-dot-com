@@ -144,6 +144,8 @@ test('the sitemap lists every route once, in the order the navigation reads, and
       `${SITE_URL}work/`,
       `${SITE_URL}work/calotype/`,
       `${SITE_URL}work/roam/`,
+      `${SITE_URL}flagship/caustic/`,
+      `${SITE_URL}flagship/caustic-2d/`,
       `${SITE_URL}articles/`,
       `${SITE_URL}articles/one-step-one-commit/`,
       `${SITE_URL}about/`,
