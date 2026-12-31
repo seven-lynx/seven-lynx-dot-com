@@ -5,7 +5,7 @@ summary: "Flash Raspberry Pi OS, log in headless, and build LED, button, and cam
 published: "2026-12-22"
 featured: "false"
 tags: [raspberry-pi, python, hardware]
-reading_time: "18"
+reading_time: "16"
 table_of_contents: "true"
 ---
 

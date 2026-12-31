@@ -5,7 +5,7 @@ summary: "Learn Kotlin basics, null safety and coroutines, then choose an Androi
 published: "2026-12-22"
 featured: "false"
 tags: [kotlin, android, desktop, gradle]
-reading_time: "18"
+reading_time: "17"
 table_of_contents: "true"
 ---
 

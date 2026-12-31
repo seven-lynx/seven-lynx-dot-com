@@ -5,7 +5,7 @@ summary: "Configure a Pi as early as possible: Imager preconfiguration, raspi-co
 published: "2026-12-22"
 featured: "false"
 tags: [raspberry-pi, raspberry-pi-os, linux]
-reading_time: "17"
+reading_time: "15"
 table_of_contents: "true"
 ---
 

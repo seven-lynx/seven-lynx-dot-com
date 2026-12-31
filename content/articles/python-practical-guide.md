@@ -5,7 +5,7 @@ summary: "Turn repetitive tasks into tested Python scripts, isolate dependencies
 published: "2026-12-22"
 featured: "false"
 tags: [python, automation, hardware]
-reading_time: "18"
+reading_time: "19"
 table_of_contents: "true"
 ---
 

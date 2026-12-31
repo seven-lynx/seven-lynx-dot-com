@@ -5,7 +5,7 @@ summary: "Check which official clock your Pi 4 revision already runs, then tune 
 published: "2026-12-22"
 featured: "false"
 tags: [raspberry-pi, overclocking, hardware]
-reading_time: "20"
+reading_time: "18"
 table_of_contents: "true"
 ---
 

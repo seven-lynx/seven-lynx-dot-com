@@ -5,7 +5,7 @@ summary: "Overclock a Raspberry Pi 5 through config.txt, with the Active Cooler,
 published: "2026-12-22"
 featured: "false"
 tags: [raspberry-pi, overclocking, hardware]
-reading_time: "18"
+reading_time: "16"
 table_of_contents: "true"
 ---
 

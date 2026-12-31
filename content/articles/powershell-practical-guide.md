@@ -5,7 +5,7 @@ summary: "Use PowerShell objects, functions, scheduled tasks, PSScriptAnalyzer, 
 published: "2026-12-22"
 featured: "false"
 tags: [powershell, windows, automation]
-reading_time: "17"
+reading_time: "15"
 table_of_contents: "true"
 ---
 

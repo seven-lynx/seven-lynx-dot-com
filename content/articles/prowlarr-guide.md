@@ -5,7 +5,7 @@ summary: "Add indexers once in Prowlarr, define a sync profile, and push them in
 published: "2026-12-22"
 featured: "false"
 tags: [prowlarr, self-hosted, tutorial]
-reading_time: "18"
+reading_time: "14"
 table_of_contents: "true"
 ---
 

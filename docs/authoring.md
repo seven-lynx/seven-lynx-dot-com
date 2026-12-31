@@ -84,7 +84,7 @@ table_of_contents: "true"
 | `updated` | optional, the day it was revised, printed beside the first date when it is there |
 | `featured` | `"true"` sorts it first on the Articles index and in the home page's selection |
 | `tags` | as on a project |
-| `reading_time` | a stated number of minutes, not a measured one: an article that grows past it gets the number corrected in the same edit |
+| `reading_time` | measured, not written by hand: the build counts the body at 238 words a minute, leaves listings, pictures and players out, and stamps the number in the same edit, so a page that grows carries the minutes the new text earns |
 | `table_of_contents` | `"true"` prints the contents list, and is refused on an article with fewer than two `##` sections, because a list of one entry is not a list |
 | `series` | optional: the `slug` of the page the set starts at, so two articles print as one tree |
 | `series.part` | required beside every `series`: the page's place in the order, a whole number from `1` |

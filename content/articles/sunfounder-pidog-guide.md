@@ -5,7 +5,7 @@ summary: "Assemble, calibrate, and program the SunFounder PiDog: version compati
 published: "2026-12-22"
 featured: "false"
 tags: [pidog, sunfounder, robotics]
-reading_time: "18"
+reading_time: "14"
 table_of_contents: "true"
 ---
 

@@ -5,7 +5,7 @@ summary: "Install ComfyUI locally, run the seven-node Stable Diffusion workflow,
 published: "2026-12-22"
 featured: "false"
 tags: [comfyui, image-generation, local-ai, tutorial]
-reading_time: "18"
+reading_time: "15"
 table_of_contents: "true"
 ---
 

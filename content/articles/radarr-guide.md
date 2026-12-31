@@ -5,7 +5,7 @@ summary: "Install Radarr, fix the paths, pick a quality profile and availability
 published: "2026-12-22"
 featured: "false"
 tags: [radarr, self-hosted, tutorial]
-reading_time: "18"
+reading_time: "14"
 table_of_contents: "true"
 ---
 

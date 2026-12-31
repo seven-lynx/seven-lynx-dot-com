@@ -5,7 +5,7 @@ summary: "Use Docker Compose to define, start, update, and back up a small self-
 published: "2026-12-22"
 featured: "false"
 tags: [docker, self-hosting, compose]
-reading_time: "18"
+reading_time: "14"
 table_of_contents: "true"
 ---
 

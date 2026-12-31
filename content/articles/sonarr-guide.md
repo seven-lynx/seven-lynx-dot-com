@@ -5,7 +5,7 @@ summary: "Install Sonarr, lay out paths once, set a quality profile, and let it 
 published: "2026-12-22"
 featured: "false"
 tags: [sonarr, self-hosted, tutorial]
-reading_time: "18"
+reading_time: "15"
 table_of_contents: "true"
 ---
 
