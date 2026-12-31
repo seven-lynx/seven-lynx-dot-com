@@ -126,3 +126,25 @@ test('the image policy is one set of numbers, and both pages state them', (t) =>
     'docs/plan.md states no byte ceiling, so the build refuses a picture the plan does not limit',
   );
 });
+
+const GUIDE = readFileSync(new URL('../docs/user-guide.md', import.meta.url), 'utf8');
+
+// A citation is a promise that the cited file's line says what the sentence says it says. Bosun's
+// doctor holds the live docs; CI checks out the repository and not that tool, so this holds the one
+// form a plain reader can follow - `path:line` or `path:line,line` - against the tracked file itself.
+test('every single-line citation in the user guide lands on a line that is not blank', () => {
+  const pattern = /\b((?:src|test)\/[\w.-]+\.js|rundown\.mjs):(\d+)(?:,(\d+))?/g;
+  const misses = [];
+  for (const match of GUIDE.matchAll(pattern)) {
+    const [, file, first, second] = match;
+    const lines = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8').split(/\r?\n/);
+    for (const number of [first, second]) {
+      if (number === undefined) continue;
+      const line = lines[Number(number) - 1];
+      if (line === undefined || line.trim() === '') {
+        misses.push(`${file}:${number} is ${line === undefined ? 'past the end' : 'blank'}`);
+      }
+    }
+  }
+  assert.deepEqual(misses, [], `the user guide cites a line that says nothing: ${misses.join('; ')}`);
+});
