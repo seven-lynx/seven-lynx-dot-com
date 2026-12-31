@@ -21,6 +21,10 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Added
 
+- name the command that previews the deployed tree: `README.md` and `docs/user-guide.md` carry the base-built preview command and the path it answers at, follow four drifted `test/build.test.js` citations to the lines they name, and state the build's file count as measured (81 at the root, 84 with the crawler files).
+- write the base a tree was built with: `buildSite` writes `dist/.base` beside the pages, one line naming the base the build was given, so the preview server reads a value the build knew rather than recovering it from markup.
+- refuse a preview the tree was not built for: `--base` that disagrees with the base `resolveBase` reads refuses by name, printing both paths and the flag, where it used to serve a page whose stylesheet and script 404ed.
+- let the preview server read the base a tree was built with: `resolveBase` takes the prefix the build wrote from `dist/.base` or the page's own links, so `node src/serve.js --root dist` against a tree built for GitHub Pages answers at `/seven-lynx-dot-com/` and serves its stylesheet and script instead of 404ing them, and `--base` still overrides.
 - let a page's head carry its own picture: `renderHead` takes an absolute `image` and prints it as `og:image` beside the rest of the card, and prints no line when it is given none, so a page with no picture keeps a `summary` card.
 - name a project page's own hero in its share card: the first picture the file lists is printed as an absolute `og:image`, so all eight project pages now carry card art while a project with no picture, and every build told no origin, still prints none.
 - add the standalone flagship caustic bench: `/flagship/caustic/` (three.js + ashima noise, three-pass RGB refraction, damped pointer spring, reduced-motion poster, pause/visibility lifecycle) and the shared-DOM 2D-canvas baseline `/flagship/caustic-2d/`, bundled by pinned esbuild under the 220 KB brotli flagship route budget with measured bundle/frame numbers in `docs/flagship-bench.md`.
@@ -44,6 +48,7 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Docs
 
+- name Segment 31 in the plan: the preview server reads the base the build wrote, refuses a tree it would serve blind, and is named in the guide, with the commands' output and its date.
 - date the Segment 27 section in `docs/plan.md` as closed on 2026-12-22, the day its last step landed, so the doctor's closed-section check reads the slice as dated.
 - add the GitHub repository setup, workflow, and tips guides.
 - add the XREAL One Pro, Docker Compose, and ComfyUI guides.

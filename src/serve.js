@@ -33,6 +33,7 @@ const HOST = '127.0.0.1';
 const OUT = 'dist';
 const INDEX = 'index.html';
 const MISS = '/404.html';
+const SENTINEL = '.base';
 
 /** The path with nothing in front of it: `dist/` served at `/`, and what `url()` calls the root. */
 const AT_ROOT = '/';
@@ -86,7 +87,7 @@ const slash = (path) => String(path).split(sep).join('/');
  * ignored, because a preview that quietly dropped `--port` answers somewhere a person is not looking.
  */
 export function parseArgs(argv = []) {
-  const args = { root: OUT, port: PORT, base: AT_ROOT };
+  const args = { root: OUT, port: PORT, base: null };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === '--root') {
@@ -120,7 +121,65 @@ export function parseArgs(argv = []) {
       `${arg}: is not an argument this command takes, and --root, --port and --base are the three it has`,
     );
   }
+  if (args.base === null) {
+    args.base = resolveBase(args.root);
+  } else {
+    refuseBlindTree(args.root, args.base);
+  }
   return args;
+}
+
+/**
+ * A `--base` the tree was not built for is a preview of nothing: the page loads, and every stylesheet and script
+ * beside it 404s, so the browser shows unstyled text and a person calls the site broken. `resolveBase` already
+ * knows the base the tree was built with, so a flag that disagrees with it is refused here rather than served:
+ * the message names both paths and the flag, because the person overriding it is the one who can settle it.
+ *
+ * A root with no page (a build that has not run, an empty directory) has no base to disagree with, so it is
+ * served at whatever was asked and answers its misses the way it already does.
+ */
+function refuseBlindTree(root, asked) {
+  const built = resolveBase(root);
+  if (prefix(built) === prefix(asked)) return;
+  if (built === AT_ROOT && !existsSync(join(String(root), INDEX)) && !existsSync(join(String(root), SENTINEL))) {
+    return;
+  }
+  throw new ServeError(
+    `--base ${asked}: the tree at ${slash(String(root))} was built for ${built}, so serving it at ${asked} answers every stylesheet and script with a 404 - pass --base ${built}, or the base it was built with`,
+  );
+}
+
+/**
+ * The base a tree was built with, read from the pages the build wrote: the one prefix every `href` and `src` on
+ * its `index.html` starts with. A tree built with `--base /seven-lynx-dot-com/` links
+ * `/seven-lynx-dot-com/styles.css`, so serving it at `/` answers every asset with a 404 and shows the browser an
+ * unstyled page - the failure this reading exists to prevent.
+ *
+ * `dist/.base` is written by the build and answers first, because a line the build wrote is not a guess about
+ * markup. The page is the fallback so a `dist/` from before the sentinel still previews. A root with no
+ * `index.html` (or one not built yet) is `/`, which is what the command answered before and is the only base a
+ * tree nobody can read is served at.
+ */
+export function resolveBase(root = OUT) {
+  const sentinel = join(String(root), SENTINEL);
+  try {
+    const written = prefix(readFileSync(sentinel, 'utf8').trim());
+    return written;
+  } catch {
+    // No sentinel: a tree written before the build recorded one, so the page is read instead.
+  }
+  const page = join(String(root), INDEX);
+  try {
+    const html = readFileSync(page, 'utf8');
+    const first = /(?:href|src)="(\/[^"]*\/[^"]*)"/.exec(html);
+    if (!first) return AT_ROOT;
+    const asset = first[1];
+    const cut = asset.lastIndexOf('/');
+    if (cut <= 0) return AT_ROOT;
+    return prefix(asset.slice(0, cut + 1));
+  } catch {
+    return AT_ROOT;
+  }
 }
 
 /** The value after a flag, or a refusal - a value swallowed by the next flag is the same mistake as none. */

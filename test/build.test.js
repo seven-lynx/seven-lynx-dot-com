@@ -139,6 +139,29 @@ function site(files = {}) {
   });
 }
 
+test('the build writes the base it was built with, so a preview does not have to guess it', (t) => {
+  const root = site();
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  const contentRoot = join(root, 'content');
+  const outRoot = join(root, 'dist');
+  buildSite({ contentRoot, outRoot, base: '/seven-lynx-dot-com/' });
+  assert.equal(
+    readFileSync(join(outRoot, '.base'), 'utf8').trim(),
+    '/seven-lynx-dot-com/',
+    'a tree built for Pages records the path its links were written with',
+  );
+
+  const flat = site();
+  t.after(() => rmSync(flat, { recursive: true, force: true }));
+  buildSite({ contentRoot: join(flat, 'content'), outRoot: join(flat, 'dist') });
+  assert.equal(
+    readFileSync(join(flat, 'dist', '.base'), 'utf8').trim(),
+    '/',
+    'a tree built at the root records /, because that is the base it was built with',
+  );
+});
+
 test('the tree becomes the home page, the Work index, the project pages, the Articles index, the articles, the two prose pages, the 404 and the search index', (t) => {
   const root = site({ 'content/projects/notes.txt': 'not a page, and not a slug\n' });
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -150,6 +173,7 @@ test('the tree becomes the home page, the Work index, the project pages, the Art
   assert.deepEqual(
     written,
     [
+      slash(join(outRoot, '.base')),
       slash(join(outRoot, 'index.html')),
       slash(join(outRoot, 'work', 'index.html')),
       ...['calotype', 'roam'].map((slug) => slash(join(outRoot, 'work', slug, 'index.html'))),
@@ -642,7 +666,7 @@ test('node src/build.js writes the tree it is run in', (t) => {
   const stdout = execFileSync(process.execPath, [BUILD], { cwd: root, encoding: 'utf8' });
   assert.match(stdout, /^dist\/index\.html$/m, 'the command did not name the home page it wrote');
   assert.match(stdout, /^dist\/work\/calotype\/index\.html$/m, 'the command did not name the file it wrote');
-  assert.match(stdout, /^17 files written to dist$/m, 'the command did not say how many files it wrote');
+  assert.match(stdout, /^18 files written to dist$/m, 'the command did not say how many files it wrote');
   assert.ok(
     existsSync(join(root, 'dist', 'work', 'roam', 'index.html')),
     'run from a tree, the command wrote nothing into it',
@@ -724,7 +748,8 @@ test('node src/build.js --base writes every link under the path the site is serv
     cwd: root,
     encoding: 'utf8',
   });
-  assert.match(stdout, /^17 files written to dist$/m, 'the flag cost the command its printout');
+  assert.match(stdout, /^18 files written to dist$/m, 'the flag cost the command its printout');
+  assert.match(stdout, /^dist\/\.base$/m, 'the base the tree was built with is written beside the pages');
   const html = readFileSync(join(root, 'dist', 'work', 'calotype', 'index.html'), 'utf8');
   assert.ok(
     html.includes('href="/seven-lynx-dot-com/work/"'),

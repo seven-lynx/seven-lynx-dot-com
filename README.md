@@ -59,9 +59,14 @@ node src/build.js      # content/ -> dist/
 node src/build.js --base /seven-lynx-dot-com/ --origin https://seven-lynx.github.io   # the deployed tree
 npm test               # the suite
 node src/links.js      # every internal link in dist/ resolves
-node src/serve.js      # preview dist/ on a local port
+node src/serve.js      # preview dist/ on a local port, at the base the build wrote
 node tools/measure-flagship.mjs --check   # flagship bundle/frame and lifecycle gate (needs Chrome)
 ```
+
+`node src/serve.js` reads the base from `dist/.base`, the line the build writes, so a tree built with
+`--base /seven-lynx-dot-com/` previews at `http://127.0.0.1:8000/seven-lynx-dot-com/` and its
+stylesheet and script are served instead of answering 404. `--base` still overrides, and a value that
+disagrees with the tree is refused by name rather than served.
 
 `node src/build.js` writes `dist/index.html`, `dist/work/index.html`, and `dist/work/<slug>/index.html`
 for every page in `content/projects/`, then `dist/articles/index.html` and

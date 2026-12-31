@@ -28,6 +28,7 @@ import {
   parseArgs,
   prefix,
   requestPath,
+  resolveBase,
   respond,
   start,
   target,
@@ -72,21 +73,32 @@ function recorder() {
 
 
 test('parseArgs reads a root, a port and a base, in both forms, and refuses what it does not take', () => {
+  const deployed = tree({ 'index.html': '<link rel="stylesheet" href="/seven-lynx-dot-com/styles.css">' });
+  const flat = tree({ 'index.html': '<link rel="stylesheet" href="/styles.css">' });
   assert.deepEqual(
-    parseArgs([]),
-    { root: 'dist', port: 8000, base: '/' },
-    'with no flag the preview serves dist/, the tree the build writes, on 8000 at the root',
+    parseArgs(['--root', flat]),
+    { root: flat, port: 8000, base: '/' },
+    'a tree built at the root is served on 8000 at the root',
   );
-  assert.deepEqual(parseArgs(['--root', 'public']), { root: 'public', port: 8000, base: '/' });
+  assert.deepEqual(parseArgs(['--root', 'public']), { root: 'public', port: 8000, base: '/' }, 'a root with no page yet is served at / while the build has not run');
   assert.deepEqual(parseArgs(['--root=public']), { root: 'public', port: 8000, base: '/' });
-  assert.deepEqual(parseArgs(['--port', '0']), { root: 'dist', port: 0, base: '/' }, '0 is the value that lets the machine pick');
-  assert.deepEqual(parseArgs(['--port=8123']), { root: 'dist', port: 8123, base: '/' });
+  assert.deepEqual(parseArgs(['--root', flat, '--port', '0']), { root: flat, port: 0, base: '/' }, '0 is the value that lets the machine pick');
+  assert.deepEqual(parseArgs(['--root', flat, '--port=8123']), { root: flat, port: 8123, base: '/' });
   assert.deepEqual(
-    parseArgs(['--base', '/seven-lynx-dot-com/', '--port', '0']),
-    { root: 'dist', port: 0, base: '/seven-lynx-dot-com/' },
-    'the deployed tree previews at the path it is served from',
+    parseArgs(['--root', deployed, '--port', '0']),
+    { root: deployed, port: 0, base: '/seven-lynx-dot-com/' },
+    'the deployed tree previews at the path its links were written with',
   );
-  assert.deepEqual(parseArgs(['--base=seven-lynx-dot-com']), { root: 'dist', port: 8000, base: 'seven-lynx-dot-com' });
+  assert.deepEqual(
+    parseArgs(['--root', deployed, '--base', '/seven-lynx-dot-com/', '--port', '0']),
+    { root: deployed, port: 0, base: '/seven-lynx-dot-com/' },
+    'the flag is read before the tree, so an explicit base that agrees is the one the preview answers at',
+  );
+  assert.deepEqual(parseArgs(['--root', deployed, '--base=seven-lynx-dot-com']), {
+    root: deployed,
+    port: 8000,
+    base: 'seven-lynx-dot-com',
+  });
 
   for (const [argv, message] of [
     [['--root'], /^--root: nothing follows it/],
@@ -108,6 +120,63 @@ test('parseArgs reads a root, a port and a base, in both forms, and refuses what
       `--port ${value} was accepted, and a machine cannot bind it`,
     );
   }
+});
+
+test('resolveBase reads the prefix the tree was built with, and / for a tree built at the root', () => {
+  const deployed = tree({
+    'index.html': '<link rel="stylesheet" href="/seven-lynx-dot-com/styles.css">',
+    'work/index.html': '<a href="/seven-lynx-dot-com/work/calotype/">calotype</a>',
+  });
+  assert.equal(
+    resolveBase(deployed),
+    '/seven-lynx-dot-com/',
+    'a tree whose pages link /seven-lynx-dot-com/styles.css was built for that base, not for /',
+  );
+
+  const flat = tree({ 'index.html': '<link rel="stylesheet" href="/styles.css">' });
+  assert.equal(resolveBase(flat), '/', 'a tree built at the root links /styles.css, so its base is /');
+});
+
+test('parseArgs takes the base the tree was built with when no --base was given', () => {
+  const deployed = tree({ 'index.html': '<link rel="stylesheet" href="/seven-lynx-dot-com/styles.css">' });
+  assert.deepEqual(
+    parseArgs(['--root', deployed]),
+    { root: deployed, port: 8000, base: '/seven-lynx-dot-com/' },
+    'a preview of the deployed tree has to answer at the path its links were written with',
+  );
+  assert.equal(
+    parseArgs(['--root', deployed, '--base', '/seven-lynx-dot-com/']).base,
+    '/seven-lynx-dot-com/',
+    'the flag still wins when it agrees, because a person overriding it is the one who knows',
+  );
+});
+
+test('a --base that disagrees with the tree it reads refuses, because that preview shows nothing', () => {
+  const deployed = tree({ 'index.html': '<link rel="stylesheet" href="/seven-lynx-dot-com/styles.css">' });
+  assert.throws(
+    () => parseArgs(['--root', deployed, '--base', '/']),
+    { name: 'ServeError', message: /\/seven-lynx-dot-com\// },
+    'a tree built for /seven-lynx-dot-com/ served at / answers every asset with a 404 and shows an unstyled page',
+  );
+  assert.match(
+    String(
+      (() => {
+        try {
+          parseArgs(['--root', deployed, '--base', '/']);
+          return '';
+        } catch (error) {
+          return error.message;
+        }
+      })(),
+    ),
+    /--base/,
+    'the refusal names the flag that settles it, so the person knows what to type',
+  );
+  assert.equal(
+    parseArgs(['--root', deployed, '--base', '/seven-lynx-dot-com/']).base,
+    '/seven-lynx-dot-com/',
+    'a --base that agrees with the tree is the one it previews at',
+  );
 });
 
 test('prefix folds a base the way url() folds it, and refuses one that is not a path', () => {
