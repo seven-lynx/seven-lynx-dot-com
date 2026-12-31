@@ -21,6 +21,7 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Added
 
+- let the preview server read the base a tree was built with: `resolveBase` takes the prefix the build wrote from `dist/.base` or the page's own links, so `node src/serve.js --root dist` against a tree built for GitHub Pages answers at `/seven-lynx-dot-com/` and serves its stylesheet and script instead of 404ing them, and `--base` still overrides.
 - let a page's head carry its own picture: `renderHead` takes an absolute `image` and prints it as `og:image` beside the rest of the card, and prints no line when it is given none, so a page with no picture keeps a `summary` card.
 - name a project page's own hero in its share card: the first picture the file lists is printed as an absolute `og:image`, so all eight project pages now carry card art while a project with no picture, and every build told no origin, still prints none.
 - add the standalone flagship caustic bench: `/flagship/caustic/` (three.js + ashima noise, three-pass RGB refraction, damped pointer spring, reduced-motion poster, pause/visibility lifecycle) and the shared-DOM 2D-canvas baseline `/flagship/caustic-2d/`, bundled by pinned esbuild under the 220 KB brotli flagship route budget with measured bundle/frame numbers in `docs/flagship-bench.md`.
