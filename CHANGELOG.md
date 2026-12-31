@@ -19,6 +19,10 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ## [Unreleased]
 
+### Docs
+
+- state the two dated fields on a Work page: `docs/plan.md` section 11 lists `published` and `updated` as a project's fields, section 15 dates every sitemap route from them or from the tree's own file day, section 19 refuses an inferred date rather than a project date, and `docs/authoring.md` tells a writer to add `updated` on the edit that earns it.
+
 ### Added
 
 - state the reachability rule where the sitemap is specified: `docs/plan.md` names the two benches among the routes the sitemap lists, says a built page is reachable from a page a reader meets or the suite fails naming it, and quotes the 41-pages-against-39-locations reading that the omission cost.

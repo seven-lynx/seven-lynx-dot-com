@@ -31,6 +31,8 @@ images.1.alt: "The job list, with one clip being cut."
 | `title` | the name the card and the page's `h1` print |
 | `slug` | the route, `/work/<slug>/`, and it matches the file's name |
 | `summary` | one sentence, printed on the card and in the page's `description` |
+| `published` | the day the page was written, as `YYYY-MM-DD` |
+| `updated` | optional, the day the summary or the body was changed after that; add it on the edit that earns it, and leave it out of a page written once |
 | `status` | one of the four words below |
 | `type` | one of the four words below |
 | `featured` | `"true"` puts the page in the home page's strip; any other value leaves it out |
