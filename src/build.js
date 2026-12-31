@@ -44,6 +44,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildSync } from 'esbuild';
 
 import { parseFrontMatter } from './frontmatter.js';
+import { wordsIn, readingMinutes } from './reading-time.js';
 import { renderFlagshipPage } from './flagship.js';
 import { ORIGIN, feed, robots, sitemap } from './publish.js';
 import {
@@ -222,6 +223,16 @@ function single(contentRoot, name) {
  * missing rather than by a directory, and `/404.html` is written last among the pages because it is the
  * one route with no content behind it.
  */
+/**
+ * One article page with the reading time its own body earns, written onto the page the build read so every
+ * caller the array reaches - the home page, the Articles index, the article itself and the search index -
+ * prints the one number instead of four readings of the same text. Section 11 says the measurement is the
+ * build's, and this is the place the build takes it: once per page, before any renderer sees the page.
+ */
+function measure(page) {
+  return { ...page, readingTime: readingMinutes(page.body) };
+}
+
 export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/', origin = '' } = {}) {
   const sitePath = join(contentRoot, SITE);
   if (!existsSync(sitePath)) {
@@ -232,7 +243,7 @@ export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/
   const contact = single(contentRoot, CONTACT);
 
   const projects = pages(contentRoot, PROJECTS).map(({ slug, path }) => ({ slug, page: readPage(path) }));
-  const articles = pages(contentRoot, ARTICLES).map(({ slug, path }) => ({ slug, page: readPage(path) }));
+  const articles = pages(contentRoot, ARTICLES).map(({ slug, path }) => ({ slug, page: measure(readPage(path)) }));
 
   // The pages themselves, in the order the directories were read. Three callers want them - the
   // rendered files, the two indexes and the search index - and one array is why they cannot disagree
@@ -240,6 +251,11 @@ export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/
   const work = projects.map(({ page }) => page);
   const library = articles.map(({ page }) => page);
 
+  // The minutes are printed because a measurement nobody can read is a number a reader has to trust. One
+  // line per article, in the order the directory was read, beside the files the build says it wrote.
+  for (const { page } of articles) {
+    console.log(`article ${page.fields.get('slug')}: ${page.readingTime} min (${wordsIn(page.body)} words)`);
+  }
   const rendered = [
     {
       out: join(outRoot, 'index.html'),

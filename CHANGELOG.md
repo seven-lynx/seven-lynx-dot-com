@@ -21,6 +21,8 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Added
 
+- state the reading time the build measured, and print it: `buildSite` stamps every article with the minutes `readingMinutes` takes over its own body and prints one line per article, `renderArticleCard` and `renderArticlePage` print the number they are handed, and the `reading_time` field is read only by a caller with no build behind it, so a card and its page cannot disagree.
+
 - count the words a reader reads: `src/reading-time.js` holds the one measurement the card, the page and the suite ask for - the prose of an article body at the 238 words a minute section 11 states, with listings, pictures, players and link addresses out of the count and headings, inline code and a link's own words in - rounding up so a page is never given zero minutes, and `test/reading-time.test.js` proves it on a fixture somebody counted by hand.
 - (plan, clone-local) state that `reading_time` is measured rather than stated: the plan names `src/reading-time.js`, the 238 words a minute it counts with, and what the count leaves out, replacing the sentence that left the number to an edit somebody remembers to make.
 - (plan, clone-local) record Segment 32 in `docs/plan.md`: the `/` 302, the measured refusal, and the gate the docstring was missing, with the commands' printed output.

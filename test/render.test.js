@@ -12,7 +12,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import { parseFrontMatter } from '../src/frontmatter.js';
-import { RenderError, escapeHtml, renderArticlePage, renderHead, renderProjectPage } from '../src/render.js';
+import { RenderError, escapeHtml, renderArticleCard, renderArticlePage, renderHead, renderProjectPage } from '../src/render.js';
 
 /** The plan as one line: a sentence it states is wrapped where the page wraps, and this reads the words. */
 const PLAN_URL = new URL('../docs/plan.md', import.meta.url);
@@ -425,3 +425,25 @@ test('a head carries the picture a page owns, and prints no og:image without one
   }).join('\n');
   assert.ok(!bare.includes('og:image'), 'a page with no picture prints no og:image, because a card with none is its summary');
 });
+// Section 11 says the reading time is measured rather than stated, so the two renderers that print it take
+// the measurement and read the field only when no build handed them one. The fixture states `reading_time:
+// "4"` and a body of one word, which is one minute: a card or a page that printed four is a page printing a
+// number the text does not earn, and a suite that passed it would be a suite holding the old contract.
+test('a card prints the measured reading time, and the field only when no measurement was handed over', () => {
+  const measured = renderArticleCard(ARTICLE, { readingTime: 1 });
+  assert.ok(measured.includes('<span class="reading-time">1 min read</span>'), 'the card prints the number it was handed');
+  assert.ok(!measured.includes('4 min read'), 'the card prints the field the page states rather than the number the text earns');
+
+  const bare = renderArticleCard(ARTICLE);
+  assert.ok(bare.includes('<span class="reading-time">4 min read</span>'), 'a caller with no build behind it falls back to the field');
+});
+
+test('an article page prints the measured reading time, and the field only when no measurement was handed over', () => {
+  const measured = renderArticlePage(ARTICLE, { site: SITE, readingTime: 1 });
+  assert.ok(measured.includes('<span class="reading-time">1 min read</span>'), 'the page prints the number it was handed');
+  assert.ok(!measured.includes('4 min read'), 'the page and the card print one number for one article');
+
+  const bare = renderArticlePage(ARTICLE, { site: SITE });
+  assert.ok(bare.includes('<span class="reading-time">4 min read</span>'), 'a caller with no build behind it falls back to the field');
+});
+

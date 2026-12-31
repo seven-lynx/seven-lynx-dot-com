@@ -704,14 +704,18 @@ function renderProjectRail(project, status, actions) {
 /**
  * One article as the card the home page and the Articles index print. Section 9 asks an article card to
  * emphasise the title and the summary rather than a picture, so it carries the date the article was
- * published and its reading time - a stated number the build may format, which is what
- * `src/frontmatter.js` says `reading_time` is, and not a measurement taken here.
+ * published and its reading time - the minutes the build measured from the article's own body, which is
+ * what section 11 says the number is, and not a measurement this function takes.
+ *
+ * `readingTime` is the number the build measured; the `reading_time` field is read only as a fallback, for
+ * a caller that renders one page without a build behind it (a test, or a preview of one file). A card that
+ * took the field when a measurement was in hand would print a number the page it labels contradicts.
  *
  * `heading` is the level the page nests the card at, for the reason `renderProjectCard` takes it: the
  * home page's articles block sits under an `h2` and prints `h3`, and the Articles index opens on its `h1`
  * and prints `h2`.
  */
-export function renderArticleCard(article, { base = ROOT, heading = 3 } = {}) {
+export function renderArticleCard(article, { base = ROOT, heading = 3, readingTime } = {}) {
   if (article?.file === undefined) {
     throw new RenderError('renderArticleCard: the article page carries no `file`, and a refusal has to say where to fix it');
   }
@@ -722,8 +726,7 @@ export function renderArticleCard(article, { base = ROOT, heading = 3 } = {}) {
   const title = word(article, 'title', 'the card shows the name of the article');
   const summary = word(article, 'summary', 'the card states no description');
   const published = word(article, 'published', 'the card says when the article was published');
-  const minutes = word(article, 'reading_time', 'the card says how long the article takes to read');
-  const tags = list(article, 'tags', 'the card lists the topics the article is found by');
+  const minutes = readingTime ?? word(article, 'reading_time', 'the card says how long the article takes to read');  const tags = list(article, 'tags', 'the card lists the topics the article is found by');
   return [
     '<article class="article-card">',
     `<h${heading}><a href="${escapeHtml(url(`/articles/${slug}/`, base))}">${escapeHtml(title)}</a></h${heading}>`,
@@ -1435,7 +1438,9 @@ export function renderRelatedContent(page, { kind = 'work', projects = [], artic
     .filter((group) => listed[group].length > 0)
     .map((group) => {
       const { id, label, card } = RELATED_GROUPS[group];
-      const cards = listed[group].map((related) => `<li>${card(related, { base, heading })}</li>`).join('');
+      const cards = listed[group]
+        .map((related) => `<li>${card(related, { base, heading, readingTime: related.readingTime })}</li>`)
+        .join('');
       return [
         `<section class="related" aria-labelledby="${id}">`,
         `<h2 id="${id}">${escapeHtml(label)}</h2>`,
@@ -1764,7 +1769,7 @@ export function renderArticlesPage({ site, articles = [], base = ROOT, origin = 
   const cards = orderedArticles(articles)
     .map((article) => {
       const slug = word(article, 'slug', 'the card links to the article by it');
-      return `<li data-url="${escapeHtml(url(`/articles/${slug}/`, base))}">${renderArticleCard(article, { base, heading: 2 })}</li>`;
+      return `<li data-url="${escapeHtml(url(`/articles/${slug}/`, base))}">${renderArticleCard(article, { base, heading: 2, readingTime: article.readingTime })}</li>`;
     })
     .join('');
   const tags = [...new Set(articles.flatMap((article) => list(article, 'tags', 'the filter offers the topics the articles carry')))].sort();
@@ -1798,6 +1803,11 @@ export function renderArticlesPage({ site, articles = [], base = ROOT, origin = 
  * `published`, and when the file carries `updated` the revision is printed beside it - a revised article
  * whose page shows only the first date is a reader told the wrong one.
  *
+ * `readingTime` is the number the build measured from the body under this front matter, and the page prints
+ * it rather than the `reading_time` field, which is the fallback for a caller with no build behind it. The
+ * card and the page take the same argument for the reason `test/pages.test.js` holds one field to one
+ * rendering: a page whose minutes disagreed with the card that led to it is a reader told two numbers.
+ *
  * `table_of_contents` is read here rather than trusted. The two words are `true` and `false`, and
  * `"true"` on an article with fewer than two `##` sections is refused rather than printed: section 11 says
  * the list names a page's own sections, and a list of one entry is not a list. An article that is one
@@ -1809,7 +1819,7 @@ export function renderArticlesPage({ site, articles = [], base = ROOT, origin = 
  * is `renderRelatedContent`, which `03-discovery/03` wrote: `articles` and `projects` are the other pages the
  * build read, and a caller that passes neither gets the page this function printed without them.
  */
-export function renderArticlePage(article, { site, base = ROOT, projects = [], articles = [], origin = '' } = {}) {
+export function renderArticlePage(article, { site, base = ROOT, projects = [], articles = [], origin = '', readingTime } = {}) {
   if (article?.file === undefined) {
     throw new RenderError('renderArticlePage: the article page carries no `file`, and a refusal has to say where to fix it');
   }
@@ -1820,7 +1830,7 @@ export function renderArticlePage(article, { site, base = ROOT, projects = [], a
   const title = word(article, 'title', 'the page has no name to print at its top');
   const summary = word(article, 'summary', 'the page states no description');
   const issued = word(article, 'published', 'a card and its page say when the article was published');
-  const minutes = word(article, 'reading_time', 'the page says how long the article takes to read');
+  const minutes = readingTime ?? word(article, 'reading_time', 'the page says how long the article takes to read');
   const tags = list(article, 'tags', 'the page lists the topics the article is found by');
   const contents = word(article, 'table_of_contents', 'the page says whether the article carries a contents list');
   if (contents !== 'true' && contents !== 'false') {
