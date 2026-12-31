@@ -19,6 +19,10 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ## [Unreleased]
 
+### Docs
+
+- record Segment 37 in the plan: the 41 `<loc>` against 26 `<lastmod>` reading from 2026-12-31, the eight undated Work pages and the 26 articles naming a publication day that was also their revision day, the module and the suite, and the output each command printed.
+
 ### Changed
 
 - say the day the library was revised: all 26 pages in `content/articles/` carry `updated: "2026-12-22"` beside their `published` line, the day `d38fc0f` rewrote every one of them, so the sitemap and the feed name the revision instead of the first day.
