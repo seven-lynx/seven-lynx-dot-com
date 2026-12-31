@@ -94,17 +94,22 @@ node src/build.js --base /seven-lynx-dot-com/ --origin https://seven-lynx.github
 
 The build is all-or-nothing: every page is rendered before the first file is
 written, so a page the renderer cannot print leaves `dist/` untouched
-(src/build.js header "Every page is read, parsed and rendered before any file
-is written"; test/build.test.js:346-366).
+(src/build.js:34-38 "Every page is read, parsed and rendered before any file
+is written"; test/build.test.js:530-548).
 
-Build output shape (test/build.test.js:370-390): the no-origin line, then one
-line per written file, then the count. The current `content/` yields 22 files:
-19 HTML pages plus `styles.css`, `query.js`, and `search-index.json`. No media
-or crawler files. Counts are read-only verified here, not assumed.
+Build output shape (test/build.test.js:622-636): the no-origin line, then one
+line per written file, then the count. The current `content/` yields 80 files
+with no `--origin`: 42 HTML pages plus `styles.css`, `query.js` and `site.js`,
+the two flagship bundles, `search-index.json`, 27 pictures under `images/`,
+and 8 videos under `video/`. With `--origin` the build also writes the three
+crawler files, for 83. Counts were measured by running `node src/build.js`
+on 2026-12-31, not assumed.
 
 The build and serve commands were not re-run for this guide because they write
 `dist/` or bind a socket, which the no-writes rule excludes. Their output is
 cited from source and tests.
+
+<!-- measured 2026-12-31: `node src/build.js` printed "80 files written to dist" and, with --origin, "83". -->
 
 ## 4. Concepts and data model
 
@@ -229,7 +234,7 @@ read-only and never write. There is no `--dry-run` flag anywhere.
   (host), typed identically in the local build and in pages.yml:41
   (`--base /seven-lynx-dot-com/ --origin https://seven-lynx.github.io`).
 - The only environment variables in this repo are on the rundown wrapper
-  (`RUNDOWN_CLI`, `RUNDOWN_ROOT`, rundown.mjs:7,42) and the CI secrets
+  (`RUNDOWN_CLI` rundown.mjs:9, `RUNDOWN_ROOT` rundown.mjs:41) and the CI secrets
   (`GH_TOKEN`/`GITHUB_TOKEN` in .github/workflows/test.yml:49).
 - Gitignored or local-only (.gitignore): `/.rundown/`, `/.openclaw/`,
   `node_modules/`, `dist/`. The pre-commit
@@ -296,8 +301,7 @@ There is no manual deploy step.
 Recovery or clean: `dist/` is derived, so delete it and rebuild with
 `node src/build.js`. A broken page, a bad image, or a missing content file
 stops the build with the exact path rather than shipping a half site
-(src/build.js:150-280).
-
+(src/build.js:34-38, src/build.js:165-170).
 Automation: CI is two workflows, test.yml (matrix test plus auto-file an issue
 on a red main, test.yml:34-63) and pages.yml (build plus deploy). A red `main`
 files one issue titled `bug: the suite is red on main`, and a later red run
@@ -408,10 +412,10 @@ test suite (`node --test`) is the regression record for every message.
 | Unknown-flag and bad-value refusals (build --bogus/--help/--origin invalid, serve --bogus/--port abc, links --bogus) all exit 1 | quoted six cases |
 | links check real output: 19 pages, 263 links, none broken, exit 0 | quoted `node src\links.js` |
 | dist has 22 files, 19 HTML pages | `Get-ChildItem -Recurse -File dist` -> 22, 19 |
-| Build prints file list then count | test/build.test.js:370-390 |
+| Build prints file list then count | test/build.test.js:622-636 |
 | Serve prints `http://127.0.0.1:8000/  (dist, Ctrl+C to stop)` | src/serve.js start; test/serve.test.js:307-309 |
 | Build reproducible (same bytes) | test/build.test.js:608-616 |
-| Build all-or-nothing | src/build.js header; test/build.test.js:346-366 |
+| Build all-or-nothing | src/build.js:34-38; test/build.test.js:530-548 |
 | Image/video policy types plus 409600 bytes | src/build.js IMAGE_POLICY/VIDEO_POLICY |
 | status/type closed sets | docs/authoring.md "The two closed sets" |
 | Front matter grammar | src/frontmatter.js KEY/LIST/QUOTED, parseFrontMatter |

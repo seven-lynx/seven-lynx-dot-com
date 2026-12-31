@@ -65,6 +65,7 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Changed
 
+- name the line each environment variable lives on in the user guide, so its `RUNDOWN_CLI`/`RUNDOWN_ROOT` citation reads `rundown.mjs:9,41` rather than a blank comment line.
 - sharpen the voice across all 26 existing articles: irreverent, combative and absurdist, with mock-serious scrutiny, exaggerated comparisons and punchlines; prose only, front matter, code, commands and links unchanged; style gate 0 hard 0 flags on all 26, npm test 302 passing.
 - roll the Field Manual surface across every route and finish its motion and budget gates: page-title reveals run one-shot at 240ms, work/strip rows carry 180ms state feedback and a 4px arrow move, the reduced-motion override stops the reveals and view transitions, retired Signal Map CSS is removed, the performance audit allows `site.js` on every page and `query.js` only on `/articles/`, and per-script 13 KB / combined 25 KB budgets are stated in docs and tests; npm test 285 passing, build writes 33 files.
 - give the library live state: the Articles index reads `q` and `tag` from the URL and writes them with replaceState/pushState plus popstate restore, article pages carry a 2px reading-progress rule and a sticky contents rail with active-section tracking, and the Work index becomes a numbered catalogue with native `<details>` quick-look facts; no-JS lists remain complete and `test/interactions.test.js` proves URL, progress, rail and disclosure.
