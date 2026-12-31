@@ -135,6 +135,10 @@ export function parseArgs(argv = []) {
  * knows the base the tree was built with, so a flag that disagrees with it is refused here rather than served:
  * the message names both paths and the flag, because the person overriding it is the one who can settle it.
  *
+ * The two are compared folded, by `prefix`, so `--base /` and `--base` `/seven-lynx-dot-com/` meet a tree built for
+ * `/seven-lynx-dot-com/` as the two different paths they are - the flag a person types when the path looks wrong
+ * is the one this check exists for, and it is refused rather than answered with a page whose every asset is a 404.
+ *
  * A root with no page (a build that has not run, an empty directory) has no base to disagree with, so it is
  * served at whatever was asked and answers its misses the way it already does.
  */
@@ -281,7 +285,7 @@ export function contentType(file) {
  */
 export function respond({ root = OUT, base = AT_ROOT, url = AT_ROOT } = {}) {
   const path = requestPath(url, base);
-  if (path === null) return refused(String(url), root);
+  if (path === null) return arrived(String(url), base, root);
   const file = target(root, path);
   if (file !== null && existsSync(file) && statSync(file).isFile()) {
     return { status: 200, path, file, type: contentType(file), body: readFileSync(file) };
@@ -291,6 +295,20 @@ export function respond({ root = OUT, base = AT_ROOT, url = AT_ROOT } = {}) {
     return { status: 404, path, file: miss, type: contentType(miss), body: readFileSync(miss) };
   }
   return refused(path, root);
+}
+
+/**
+ * The answer for a request that landed at the root of a tree built under a base: a redirect to the base, because
+ * `/` is the one address a person types and every page the tree holds is written under a path it does not name.
+ * A tree built at the root is not redirected - its `/` is its home page - and nothing but `/` exactly is, so a
+ * file request and a real miss are answered the way they were before.
+ */
+function arrived(url, base, root) {
+  const path = String(url ?? AT_ROOT).split('?')[0].split('#')[0];
+  if (path === AT_ROOT && prefix(base) !== AT_ROOT) {
+    return { status: 302, path: AT_ROOT, file: '', type: PLAIN, body: '', location: prefix(base) };
+  }
+  return refused(String(url), root);
 }
 
 /** The answer for a path this preview does not serve: a 404, and one line saying what is served instead. */
@@ -317,6 +335,7 @@ export function handle({ root = OUT, base = AT_ROOT, req, res, log = console.log
     'content-length': Buffer.byteLength(response.body),
     'cache-control': 'no-store',
     'x-content-type-options': 'nosniff',
+    ...(response.location ? { location: response.location } : {}),
   });
   if (req.method === 'HEAD') res.end();
   else res.end(response.body);

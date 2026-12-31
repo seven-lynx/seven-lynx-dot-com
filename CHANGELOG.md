@@ -21,6 +21,10 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Added
 
+- (plan, clone-local) record Segment 32 in `docs/plan.md`: the `/` 302, the measured refusal, and the gate the docstring was missing, with the commands' printed output.
+- name the preview's door in the docs: the README's serve bullet, the guide's quick start and its command reference say that the startup line prints the address and that `/` answers 302 to it, and that a `--base` of `/` is refused like any other value that disagrees with the tree.
+- hold the preview's refusal of a base its tree was not built for: `test/serve.test.js` runs `node src/serve.js --base /` against a tree built for `/seven-lynx-dot-com/`, with and without the build's sentinel, and asserts the exit code and both paths in the message, so the check that lived in a docstring is now a gate.
+- redirect the preview's door to the path its tree answers at: `respond` answers `/` with a `302` and a `Location` naming the base when the tree was built under one, so the one address a person types first reaches the page instead of the site's 404, while a tree built at the root and every file request are answered as before.
 - name the command that previews the deployed tree: `README.md` and `docs/user-guide.md` carry the base-built preview command and the path it answers at, follow four drifted `test/build.test.js` citations to the lines they name, and state the build's file count as measured (81 at the root, 84 with the crawler files).
 - write the base a tree was built with: `buildSite` writes `dist/.base` beside the pages, one line naming the base the build was given, so the preview server reads a value the build knew rather than recovering it from markup.
 - refuse a preview the tree was not built for: `--base` that disagrees with the base `resolveBase` reads refuses by name, printing both paths and the flag, where it used to serve a page whose stylesheet and script 404ed.

@@ -358,6 +358,37 @@ test('handle writes the status, the type and the body, and a HEAD writes no body
   assert.equal(missing.written.headers['content-type'], 'text/plain; charset=utf-8');
 });
 
+test('the root redirects to the base a tree was built for, and a tree at the root still answers it', (t) => {
+  const root = tree({
+    'index.html': '<link rel="stylesheet" href="/seven-lynx-dot-com/styles.css">',
+    'styles.css': 'body { color: black; }',
+  });
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  const door = respond({ root, base: '/seven-lynx-dot-com/', url: '/' });
+  assert.equal(door.status, 302, 'the one address a person types first answered 404, so the preview looked broken at the door');
+  assert.equal(door.location, '/seven-lynx-dot-com/', 'the redirect does not name the path the tree answers at');
+  assert.equal(String(door.body), '', 'a redirect carried a body, which a client reads as a page that exists');
+
+  const answer = recorder();
+  handle({ root, base: '/seven-lynx-dot-com/', req: { method: 'GET', url: '/' }, res: answer.res, log: () => {} });
+  assert.equal(answer.written.status, 302);
+  assert.equal(answer.written.headers.location, '/seven-lynx-dot-com/');
+
+  const flat = tree({ 'index.html': 'home' });
+  t.after(() => rmSync(flat, { recursive: true, force: true }));
+  const home = respond({ root: flat, url: '/' });
+  assert.equal(home.status, 200, 'a tree built at the root was redirected away from its own home page');
+  assert.equal(String(home.body), 'home');
+
+  const asset = respond({ root, base: '/seven-lynx-dot-com/', url: '/seven-lynx-dot-com/styles.css' });
+  assert.equal(asset.status, 200, 'a request for a file the tree holds was redirected, so nothing would ever load');
+  assert.equal(asset.type, 'text/css; charset=utf-8');
+
+  const inside = respond({ root, base: '/seven-lynx-dot-com/', url: '/seven-lynx-dot-com/nope/' });
+  assert.equal(inside.status, 404, 'a miss under the base was answered as a redirect rather than as a miss');
+});
+
 test('createServer is built and never listening, and refuses a tree that is not there', (t) => {
   const root = tree({ 'index.html': 'home' });
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -487,4 +518,38 @@ test('node src/serve.js refuses a flag it does not take, and names it', () => {
     'serve: --prt: is not an argument this command takes, and --root, --port and --base are the three it has\n',
     'the refusal does not name the flag, so the fix is a guessing game',
   );
+});
+
+test('node src/serve.js refuses --base / on a tree that was built for a base, and names both', (t) => {
+  const root = tree({
+    'index.html': '<link rel="stylesheet" href="/seven-lynx-dot-com/styles.css">',
+    '.base': '/seven-lynx-dot-com/\n',
+  });
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  const refused = (argv) => {
+    try {
+      execFileSync(process.execPath, [SERVE, ...argv], { encoding: 'utf8', stdio: 'pipe', timeout: 5000 });
+      return null;
+    } catch (error) {
+      return error;
+    }
+  };
+
+  const blind = refused(['--root', root, '--base', '/', '--port', '0']);
+  assert.ok(blind !== undefined, 'the flag a person types when the path looks wrong started a preview that shows nothing');
+  assert.equal(blind.status, 1, 'the refusal exited 0, and a script reads that as a preview answering');
+  assert.match(
+    String(blind.stderr),
+    /--base \/seven-lynx-dot-com\//,
+    'the refusal does not name the base the tree was built for, so the fix is a guess',
+  );
+  assert.match(String(blind.stderr), /--base \//, 'the refusal does not name the flag that was given');
+
+  // The same refusal has to reach a tree with no sentinel, because a `dist/` from before the build wrote one is
+  // still a tree a person previews, and the page's own links are the only record of its base.
+  rmSync(join(root, '.base'), { force: true });
+  const older = refused(['--root', root, '--base', '/', '--port', '0']);
+  assert.ok(older !== undefined, 'a tree without the sentinel served a base it was not built for, so every asset 404s');
+  assert.match(String(older.stderr), /--base \/seven-lynx-dot-com\//, 'the page-reading fallback does not reach the refusal');
 });
