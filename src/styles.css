@@ -101,7 +101,7 @@ a.site-name:hover {color:var(--color-accent);}
 .ns-all-summary,.ns-all-meta {flex-basis:100%;margin:0}
 .ns-all-summary {color:rgba(240,233,219,.76);font-family:var(--font-display);font-size:var(--text-sm)}
 .ns-all-meta {color:var(--ns-muted);text-transform:uppercase}
-.ns-lab {margin:0 0 var(--space-4);border-top:1px solid var(--ns-line-soft)}
+.ns-lab {margin:0 var(--gutter) var(--space-4);border-top:1px solid var(--ns-line-soft)}
 .ns-lab-title {margin:0;color:var(--ns-bone);text-transform:uppercase}
 .ns-lab-note {margin:0;color:var(--ns-muted);font-size:var(--text-sm)}
 .ns-lab-arms {display:flex;gap:var(--space-3);margin:0;padding:0;list-style:none}

@@ -19,6 +19,10 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ## [Unreleased]
 
+### Fixed
+
+- inset the Flagship bench block by the page's gutter: `.ns-lab` carries `margin:0 var(--gutter)`, so the heading and its two links line up with the summary above them instead of reading as a strip against the viewport edge.
+
 ### Added
 
 - state the reachability rule where the sitemap is specified: `docs/plan.md` names the two benches among the routes the sitemap lists, says a built page is reachable from a page a reader meets or the suite fails naming it, and quotes the 41-pages-against-39-locations reading that the omission cost.
