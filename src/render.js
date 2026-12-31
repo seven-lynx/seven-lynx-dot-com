@@ -233,9 +233,12 @@ const FEED = '/feed.xml';
  * where the feed is, all of them absolute; with no origin it prints exactly the head it printed before,
  * because a `canonical` under a base and no host names nothing a crawler can fetch. `type` is `article`
  * for an article and a project page and `website` for the rest - a page that is one piece of writing says
- * so. There is no `og:image`: this tree holds no picture, and a card with none is `summary`.
+ * so. `image` is the one picture the page owns, already absolute, and it is printed as `og:image` only
+ * when it is not empty and only beside the rest of the card: a card naming a picture a crawler cannot
+ * fetch is the same claim as a canonical under no host. A page with no picture prints no line, and the
+ * card is its `summary`.
  */
-export function renderHead({ title, description, base = ROOT, path = '', siteName = '', origin = '', type = 'website' } = {}) {
+export function renderHead({ title, description, base = ROOT, path = '', siteName = '', origin = '', type = 'website', image = '' } = {}) {
   const canonical = path === '' || origin === '' ? '' : absoluteUrl(path, base, origin);
   const head = [
     '<!doctype html>',
@@ -254,6 +257,7 @@ export function renderHead({ title, description, base = ROOT, path = '', siteNam
       `<meta property="og:description" content="${escapeHtml(description)}">`,
       `<meta property="og:url" content="${escapeHtml(canonical)}">`,
     );
+    if (image !== '') head.push(`<meta property="og:image" content="${escapeHtml(image)}">`);
     if (siteName !== '') head.push(`<meta property="og:site_name" content="${escapeHtml(siteName)}">`);
     head.push(
       `<link rel="alternate" type="application/atom+xml" href="${escapeHtml(url(FEED, base))}" title="${escapeHtml(title)}">`,
@@ -1502,9 +1506,13 @@ export function renderProjectPage(project, { site, base = ROOT, projects = [], a
   // that passes none gets the page it got before rather than a new refusal from the head.
   const path =
     origin === '' ? '' : `/work/${word(project, 'slug', 'the page is served at the slug its file carries')}/`;
+  // The picture the card names is the hero this page already prints: one file, read once, so a card and
+  // a hero cannot disagree. Absolute for the reason the canonical is - a crawler fetches the picture from
+  // a host, and a build told none has no host to name.
+  const image = heroPicture === undefined || origin === '' ? '' : absoluteUrl(heroPicture.path, base, origin);
 
   return [
-    ...renderHead({ title: `${title} - ${siteTitle}`, description: summary, base, path, siteName: siteTitle, origin, type: 'article' }),
+    ...renderHead({ title: `${title} - ${siteTitle}`, description: summary, base, path, siteName: siteTitle, origin, type: 'article', image }),
     '<body class="ns-page">',
     renderHeader({ site, base, section: '/work/' }),
     '<main id="main">',

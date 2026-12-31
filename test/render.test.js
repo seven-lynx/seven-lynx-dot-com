@@ -12,13 +12,16 @@ import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import { parseFrontMatter } from '../src/frontmatter.js';
-import { RenderError, escapeHtml, renderArticlePage, renderProjectPage } from '../src/render.js';
+import { RenderError, escapeHtml, renderArticlePage, renderHead, renderProjectPage } from '../src/render.js';
 
 /** The plan as one line: a sentence it states is wrapped where the page wraps, and this reads the words. */
 const PLAN_URL = new URL('../docs/plan.md', import.meta.url);
 const PLAN_PRESENT = existsSync(PLAN_URL);
 const PLAN = PLAN_PRESENT ? readFileSync(PLAN_URL, 'utf8').replace(/\s+/g, ' ') : '';
 const SKIP = PLAN_PRESENT ? false : 'docs/plan.md is local-only and not present in this checkout';
+
+/** The path the site is served under until a `CNAME` names a domain. */
+const BASE = '/seven-lynx-dot-com/';
 
 /** The site's own page: the identity a page title carries beside the page's name. */
 const SITE = {
@@ -385,4 +388,40 @@ test('a body video block renders through url() with controls, poster, alt text a
     articleRefusal('## Overview\n\n<video controls src="video/clip.mp4" poster="images/poster.gif" aria-label="Clip"></video>'),
     /body video poster "images\/poster\.gif" is not a picture the policy allows/,
   );
+});
+
+// `30-og-image/01`: a head carries the picture a page owns, or no `og:image` line at all. The card is
+// the one place a reader meets a page before the page loads, and a card with no picture is a claim the
+// tree backs - so the tag is printed only when an absolute address was handed in, which is what a
+// crawler can fetch. A call that passes none prints the head it printed before, byte for byte.
+test('a head carries the picture a page owns, and prints no og:image without one', () => {
+  const head = renderHead({
+    title: 'calotype - seven-lynx',
+    description: 'Batch render local image models.',
+    base: BASE,
+    path: '/work/calotype/',
+    siteName: 'seven-lynx',
+    origin: 'https://seven-lynx.github.io',
+    image: 'https://seven-lynx.github.io/seven-lynx-dot-com/images/calotype/hero.webp',
+  }).join('\n');
+  assert.match(
+    head,
+    /<meta property="og:image" content="https:\/\/seven-lynx\.github\.io\/seven-lynx-dot-com\/images\/calotype\/hero\.webp">/,
+    'the head prints the picture at the address the page was given',
+  );
+  assert.equal(
+    head.match(/og:image/g).length,
+    1,
+    'a card names one picture, so the tag is written once rather than once per `og:` line',
+  );
+
+  const bare = renderHead({
+    title: 'calotype - seven-lynx',
+    description: 'Batch render local image models.',
+    base: BASE,
+    path: '/work/calotype/',
+    siteName: 'seven-lynx',
+    origin: 'https://seven-lynx.github.io',
+  }).join('\n');
+  assert.ok(!bare.includes('og:image'), 'a page with no picture prints no og:image, because a card with none is its summary');
 });

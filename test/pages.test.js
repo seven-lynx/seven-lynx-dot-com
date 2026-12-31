@@ -1645,3 +1645,28 @@ test('the tree refuses a series that is not a tree', () => {
   );
 });
 
+
+// `30-og-image/02`: the picture a project page already prints as its hero is the one its share card
+// names. The address is absolute because a crawler fetches it from a host, not from the page: under
+// `--base` alone there is no host to fetch from, so a build told no origin prints no line, and the
+// card stays the page's summary.
+test('a project page hands its own first picture to the head as an absolute og:image', () => {
+  const served = renderProjectPage(PICTURED, {
+    site: SITE,
+    base: BASE,
+    origin: 'https://seven-lynx.github.io',
+  });
+  assert.ok(
+    served.includes(
+      '<meta property="og:image" content="https://seven-lynx.github.io/seven-lynx-dot-com/images/one.webp">',
+    ),
+    'the hero the page prints is the picture its card names, at the address a crawler fetches it from',
+  );
+  assert.equal(served.match(/og:image/g).length, 1, 'a card names one picture, not the whole gallery');
+
+  const bare = renderProjectPage(PICTURED, { site: SITE, base: BASE });
+  assert.ok(!bare.includes('og:image'), 'a build told no origin prints no og:image, because no host serves it');
+
+  const unpictured = renderProjectPage(PROJECT, { site: SITE, base: BASE, origin: 'https://seven-lynx.github.io' });
+  assert.ok(!unpictured.includes('og:image'), 'a project with no picture prints no og:image, and its card is its summary');
+});
