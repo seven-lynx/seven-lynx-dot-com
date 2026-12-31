@@ -21,6 +21,8 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Changed
 
+- say the day the library was revised: all 26 pages in `content/articles/` carry `updated: "2026-12-22"` beside their `published` line, the day `d38fc0f` rewrote every one of them, so the sitemap and the feed name the revision instead of the first day.
+
 - date every Work page from its own files: `content/projects/` states `published` on all eight pages and `updated` on the five whose summary or body a later commit changed, so the sitemap names a day the page's file carries rather than nothing.
 
 ### Docs

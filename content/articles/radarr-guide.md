@@ -3,6 +3,7 @@ title: "Radarr library automation"
 slug: "radarr-guide"
 summary: "Install Radarr, fix the paths, pick a quality profile and availability rule, and let it watch for new movies."
 published: "2026-12-22"
+updated: "2026-12-22"
 featured: "false"
 tags: [radarr, self-hosted, tutorial]
 reading_time: "14"

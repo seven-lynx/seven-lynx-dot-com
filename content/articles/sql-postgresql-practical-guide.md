@@ -3,6 +3,7 @@ title: "SQL and PostgreSQL for application data: a practical guide"
 slug: "sql-postgresql-practical-guide"
 summary: "Design a small schema with constraints, write joins and an atomic upsert, choose the right index, and read EXPLAIN output to see what PostgreSQL actually did."
 published: "2026-12-22"
+updated: "2026-12-22"
 featured: "false"
 tags: [sql, postgresql, databases]
 reading_time: "20"

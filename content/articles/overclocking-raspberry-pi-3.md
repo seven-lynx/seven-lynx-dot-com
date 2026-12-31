@@ -3,6 +3,7 @@ title: "Overclocking Raspberry Pi 3"
 slug: "overclocking-raspberry-pi-3"
 summary: "Raise the CPU and GPU clocks on a Raspberry Pi 3 through config.txt, with cooling, voltage, verification, and a rollback that survives a bad boot."
 published: "2026-12-22"
+updated: "2026-12-22"
 featured: "false"
 tags: [raspberry-pi, overclocking, hardware]
 reading_time: "18"

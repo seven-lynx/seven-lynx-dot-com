@@ -3,6 +3,7 @@ title: "Sonarr library automation"
 slug: "sonarr-guide"
 summary: "Install Sonarr, lay out paths once, set a quality profile, and let it watch indexers for new TV episodes."
 published: "2026-12-22"
+updated: "2026-12-22"
 featured: "false"
 tags: [sonarr, self-hosted, tutorial]
 reading_time: "15"

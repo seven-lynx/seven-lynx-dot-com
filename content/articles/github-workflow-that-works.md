@@ -3,6 +3,7 @@ title: "A GitHub workflow for solo builders and small teams"
 slug: "github-workflow-that-works"
 summary: "Run one pull-request loop that fits a solo builder and a small team: branch, open a pull request, require one check, prefer squash merges, and let auto-merge handle the waiting."
 published: "2026-12-22"
+updated: "2026-12-22"
 featured: "false"
 tags: [github, git, workflow]
 reading_time: "16"

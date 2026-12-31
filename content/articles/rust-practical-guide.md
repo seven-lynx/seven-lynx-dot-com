@@ -3,6 +3,7 @@ title: "Rust for tooling and systems work: a practical guide"
 slug: "rust-practical-guide"
 summary: "Create a Cargo project, understand ownership and borrowing, handle errors with Result, add tests, and use editions and tooling without fighting the compiler."
 published: "2026-12-22"
+updated: "2026-12-22"
 featured: "false"
 tags: [rust, cargo, systems, cli]
 reading_time: "18"

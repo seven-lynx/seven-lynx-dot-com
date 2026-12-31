@@ -3,6 +3,7 @@ title: "TypeScript from types to real projects"
 slug: "typescript-practical-guide"
 summary: "Add types to a real JavaScript project, configure strict checks, and choose between Node type stripping and a full compiler."
 published: "2026-12-22"
+updated: "2026-12-22"
 featured: "false"
 tags: [typescript, javascript, tutorial]
 reading_time: "18"

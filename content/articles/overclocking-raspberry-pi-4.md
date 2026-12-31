@@ -3,6 +3,7 @@ title: "Overclocking Raspberry Pi 4"
 slug: "overclocking-raspberry-pi-4"
 summary: "Check which official clock your Pi 4 revision already runs, then tune clock domains and voltage delta in config.txt with cooling, verification, and a safe rollback."
 published: "2026-12-22"
+updated: "2026-12-22"
 featured: "false"
 tags: [raspberry-pi, overclocking, hardware]
 reading_time: "18"

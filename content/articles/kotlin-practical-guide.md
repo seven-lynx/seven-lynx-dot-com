@@ -3,6 +3,7 @@ title: "Kotlin for Android and desktop apps: a practical guide"
 slug: "kotlin-practical-guide"
 summary: "Learn Kotlin basics, null safety and coroutines, then choose an Android, JVM desktop or Compose Multiplatform project and configure the build correctly."
 published: "2026-12-22"
+updated: "2026-12-22"
 featured: "false"
 tags: [kotlin, android, desktop, gradle]
 reading_time: "17"

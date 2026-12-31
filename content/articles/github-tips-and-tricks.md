@@ -3,6 +3,7 @@ title: "GitHub tips and tricks"
 slug: "github-tips-and-tricks"
 summary: "Documented GitHub habits that remove repeated work: keyboard shortcuts, precise search queries, issue and pull request templates, saved replies, sub-issues, issue links, auto-merge, and a few CLI aliases."
 published: "2026-12-22"
+updated: "2026-12-22"
 featured: "false"
 tags: [github, productivity, cli]
 reading_time: "17"

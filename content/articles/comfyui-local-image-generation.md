@@ -3,6 +3,7 @@ title: "Local image generation with ComfyUI"
 slug: "comfyui-local-image-generation"
 summary: "Install ComfyUI locally, run the seven-node Stable Diffusion workflow, find the right model folders, and know when to move to the API."
 published: "2026-12-22"
+updated: "2026-12-22"
 featured: "false"
 tags: [comfyui, image-generation, local-ai, tutorial]
 reading_time: "15"

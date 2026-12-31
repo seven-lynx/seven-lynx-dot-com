@@ -3,6 +3,7 @@ title: "Raspberry Pi robotics: motors, sensors, power, safety"
 slug: "raspberry-pi-robotics"
 summary: "How to budget power, drive motors, read sensors safely, add control-loop deadlines, and design a real stop before a Pi robot moves on its own."
 published: "2026-12-22"
+updated: "2026-12-22"
 featured: "false"
 tags: [robotics, raspberry-pi, gpiozero]
 reading_time: "16"

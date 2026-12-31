@@ -3,6 +3,7 @@ title: "Self-hosted first"
 slug: "self-hosted-first"
 summary: "Two tags, one question: whether the machine that holds your data is a machine you run."
 published: "2026-12-05"
+updated: "2026-12-22"
 featured: "false"
 tags: [self-hosted, local-first]
 reading_time: "5"

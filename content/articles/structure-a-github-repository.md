@@ -3,6 +3,7 @@ title: "How to set up and structure a GitHub repository"
 slug: "structure-a-github-repository"
 summary: "Set up a GitHub repository that answers a newcomer's first questions: creation defaults, a README, a license, a .gitignore, special files in the right folders, security settings, and a clean first commit."
 published: "2026-12-22"
+updated: "2026-12-22"
 featured: "false"
 tags: [github, git, tutorial]
 reading_time: "17"

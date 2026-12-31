@@ -3,6 +3,7 @@ title: "Customizing Raspberry Pi OS"
 slug: "customizing-raspberry-pi-os"
 summary: "Configure a Pi as early as possible: Imager preconfiguration, raspi-config and Control Centre, boot files, a Trixie desktop restyle, and when to build with pi-gen."
 published: "2026-12-22"
+updated: "2026-12-22"
 featured: "false"
 tags: [raspberry-pi, raspberry-pi-os, linux]
 reading_time: "15"

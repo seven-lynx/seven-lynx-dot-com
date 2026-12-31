@@ -3,6 +3,7 @@ title: "Python for automation and hardware"
 slug: "python-practical-guide"
 summary: "Turn repetitive tasks into tested Python scripts, isolate dependencies, and drive GPIO pins or serial devices."
 published: "2026-12-22"
+updated: "2026-12-22"
 featured: "false"
 tags: [python, automation, hardware]
 reading_time: "19"

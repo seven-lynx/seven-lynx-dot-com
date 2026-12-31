@@ -3,6 +3,7 @@ title: "BrightScript for Roku channels"
 slug: "brightscript-roku-guide"
 summary: "Build, sideload, debug, and package a Roku channel with BrightScript and SceneGraph."
 published: "2026-12-22"
+updated: "2026-12-22"
 featured: "false"
 tags: [brightscript, roku, tutorial]
 reading_time: "17"
