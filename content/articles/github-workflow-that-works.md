@@ -5,7 +5,7 @@ summary: "Run one pull-request loop that fits a solo builder and a small team: b
 published: "2026-12-22"
 featured: "false"
 tags: [github, git, workflow]
-reading_time: "21"
+reading_time: "16"
 table_of_contents: "true"
 ---
 

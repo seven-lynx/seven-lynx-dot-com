@@ -5,7 +5,7 @@ summary: "Set up a GitHub repository that answers a newcomer's first questions: 
 published: "2026-12-22"
 featured: "false"
 tags: [github, git, tutorial]
-reading_time: "19"
+reading_time: "17"
 table_of_contents: "true"
 ---
 

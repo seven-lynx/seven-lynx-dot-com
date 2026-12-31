@@ -5,7 +5,7 @@ summary: "Design a small schema with constraints, write joins and an atomic upse
 published: "2026-12-22"
 featured: "false"
 tags: [sql, postgresql, databases]
-reading_time: "18"
+reading_time: "20"
 table_of_contents: "true"
 ---
 

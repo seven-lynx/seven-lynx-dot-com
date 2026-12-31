@@ -5,7 +5,7 @@ summary: "Documented GitHub habits that remove repeated work: keyboard shortcuts
 published: "2026-12-22"
 featured: "false"
 tags: [github, productivity, cli]
-reading_time: "19"
+reading_time: "17"
 table_of_contents: "true"
 ---
 

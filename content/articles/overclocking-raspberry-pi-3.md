@@ -5,7 +5,7 @@ summary: "Raise the CPU and GPU clocks on a Raspberry Pi 3 through config.txt, w
 published: "2026-12-22"
 featured: "false"
 tags: [raspberry-pi, overclocking, hardware]
-reading_time: "17"
+reading_time: "18"
 table_of_contents: "true"
 ---
 

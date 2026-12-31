@@ -5,7 +5,7 @@ summary: "Two tags, one question: whether the machine that holds your data is a 
 published: "2026-12-05"
 featured: "false"
 tags: [self-hosted, local-first]
-reading_time: "4"
+reading_time: "5"
 table_of_contents: "true"
 ---
 

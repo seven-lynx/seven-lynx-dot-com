@@ -5,7 +5,7 @@ summary: "What the XREAL One Pro and its siblings actually are, how they connect
 published: "2026-12-22"
 featured: "false"
 tags: [ar, xreal, hardware, unity]
-reading_time: "18"
+reading_time: "15"
 table_of_contents: "true"
 ---
 

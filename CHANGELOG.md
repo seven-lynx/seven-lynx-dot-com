@@ -21,6 +21,8 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Added
 
+- restate every article's reading time to the number its text earns: 22 of the 26 pages in `content/articles/` carried a number the measurement disagreed with, and each now states the minutes `readingMinutes` gives its own body.
+
 - state the reading time the build measured, and print it: `buildSite` stamps every article with the minutes `readingMinutes` takes over its own body and prints one line per article, `renderArticleCard` and `renderArticlePage` print the number they are handed, and the `reading_time` field is read only by a caller with no build behind it, so a card and its page cannot disagree.
 
 - count the words a reader reads: `src/reading-time.js` holds the one measurement the card, the page and the suite ask for - the prose of an article body at the 238 words a minute section 11 states, with listings, pictures, players and link addresses out of the count and headings, inline code and a link's own words in - rounding up so a page is never given zero minutes, and `test/reading-time.test.js` proves it on a fixture somebody counted by hand.

@@ -5,7 +5,7 @@ summary: "Turn an app idea into a one-page plan, a scoped design and a first ver
 published: "2026-12-20"
 featured: "false"
 tags: [planning, design, process]
-reading_time: "20"
+reading_time: "15"
 table_of_contents: "true"
 ---
 
