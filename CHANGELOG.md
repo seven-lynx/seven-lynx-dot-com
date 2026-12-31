@@ -21,6 +21,8 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Added
 
+- count the words a reader reads: `src/reading-time.js` holds the one measurement the card, the page and the suite ask for - the prose of an article body at the 238 words a minute section 11 states, with listings, pictures, players and link addresses out of the count and headings, inline code and a link's own words in - rounding up so a page is never given zero minutes, and `test/reading-time.test.js` proves it on a fixture somebody counted by hand.
+- (plan, clone-local) state that `reading_time` is measured rather than stated: the plan names `src/reading-time.js`, the 238 words a minute it counts with, and what the count leaves out, replacing the sentence that left the number to an edit somebody remembers to make.
 - (plan, clone-local) record Segment 32 in `docs/plan.md`: the `/` 302, the measured refusal, and the gate the docstring was missing, with the commands' printed output.
 - name the preview's door in the docs: the README's serve bullet, the guide's quick start and its command reference say that the startup line prints the address and that `/` answers 302 to it, and that a `--base` of `/` is refused like any other value that disagrees with the tree.
 - hold the preview's refusal of a base its tree was not built for: `test/serve.test.js` runs `node src/serve.js --base /` against a tree built for `/seven-lynx-dot-com/`, with and without the build's sentinel, and asserts the exit code and both paths in the message, so the check that lived in a docstring is now a gate.
