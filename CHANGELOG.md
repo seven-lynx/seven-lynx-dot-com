@@ -48,6 +48,7 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Docs
 
+- name Segment 31 in the plan: the preview server reads the base the build wrote, refuses a tree it would serve blind, and is named in the guide, with the commands' output and its date.
 - date the Segment 27 section in `docs/plan.md` as closed on 2026-12-22, the day its last step landed, so the doctor's closed-section check reads the slice as dated.
 - add the GitHub repository setup, workflow, and tips guides.
 - add the XREAL One Pro, Docker Compose, and ComfyUI guides.
