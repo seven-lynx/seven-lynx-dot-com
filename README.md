@@ -32,7 +32,10 @@ what was built, what a visitor can do with it, and where to go next.
   `dist/query.js` and the Articles index is the one page that loads it.
 - `src/publish.js` - the three files that tell a crawler what the site is: `dist/sitemap.xml`, the articles
   as `dist/feed.xml` (Atom, newest first), and `dist/robots.txt` naming the sitemap. Built from the pages
-  the build already read, and written only when the command is told the origin the site answers at.
+  the build already read, and written only when the command is told the origin the site answers at. Every
+  route the site serves is a `<loc>`, the two flagship benches included, and
+  `test/flagship-reachable.test.js` holds the other half: a page is reachable from a page a reader meets, or
+  the suite fails naming it.
 - `src/serve.js` - the preview server: `node src/serve.js` serves `dist/` on `127.0.0.1`, mapping `/` and
   `/dir/` to their `index.html` and a miss to the site's own `404.html`. `--root` names the tree, `--port`
   the port (`0` for one the machine picks), and `--base` the path it is served from, so the deployed tree

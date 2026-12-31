@@ -21,6 +21,8 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Added
 
+- state the reachability rule where the sitemap is specified: `docs/plan.md` names the two benches among the routes the sitemap lists, says a built page is reachable from a page a reader meets or the suite fails naming it, and quotes the 41-pages-against-39-locations reading that the omission cost.
+
 - hold reachability as a gate: `test/flagship-reachable.test.js` builds the tracked content and fails naming any page that is neither one hop from the home page nor a `<loc>` in the sitemap, which is the defect that left `/flagship/caustic/` and `/flagship/caustic-2d/` reachable only by typing the address.
 
 - name the flagship bench on the Work index: `renderWorkLedger` prints one labelled navigation at the two routes `FLAGSHIP` names, so a reader who reaches `/work/` meets the bench instead of being handed its address, and the block's words say what the two pages are.
