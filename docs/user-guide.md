@@ -83,7 +83,7 @@ Build the site, check its links, and preview it (README.md:47-53):
 ```
 node src/build.js      # content/ -> dist/, prints each file then the count
 node src/links.js      # every internal link in dist/ resolves (exit 0 above)
-node src/serve.js      # previews dist/ on http://127.0.0.1:8000/ (Ctrl+C to stop)
+node src/serve.js      # previews dist/ at the base the build wrote (Ctrl+C to stop; / redirects there)
 ```
 
 The deployed tree (both halves of the address) is built with:
@@ -101,6 +101,8 @@ node src/serve.js --base /seven-lynx-dot-com/   # previews the deployed tree at 
 `src/serve.js` reads the base from `dist/.base`, the line the build writes, so it answers at
 `/seven-lynx-dot-com/` without the flag. A `--base` that disagrees with the tree is refused rather than
 served, because a deployed tree previewed at `/` loads a page whose stylesheet and script both answer 404.
+`/` itself answers `302` with a `Location` naming the base, so the address a person types first reaches the
+page rather than the site's 404; a tree built at the root still answers `/` with its home page.
 
 The build is all-or-nothing: every page is rendered before the first file is
 written, so a page the renderer cannot print leaves `dist/` untouched
@@ -291,7 +293,7 @@ First use (from a clone):
 npm ci                 # install the one pinned dependency
 node src/build.js      # content/ -> dist/
 node src/links.js      # prove the links resolve (exit 0)
-node src/serve.js      # open http://127.0.0.1:8000/
+node src/serve.js      # open the address the startup line prints (Ctrl+C to stop)
 ```
 
 Add a project: create `content/projects/<slug>.md` with the fields in section 7

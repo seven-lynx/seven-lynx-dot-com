@@ -65,8 +65,9 @@ node tools/measure-flagship.mjs --check   # flagship bundle/frame and lifecycle 
 
 `node src/serve.js` reads the base from `dist/.base`, the line the build writes, so a tree built with
 `--base /seven-lynx-dot-com/` previews at `http://127.0.0.1:8000/seven-lynx-dot-com/` and its
-stylesheet and script are served instead of answering 404. `--base` still overrides, and a value that
-disagrees with the tree is refused by name rather than served.
+stylesheet and script are served instead of answering 404. The startup line prints that address, and `/` -
+the one a person types first - answers 302 to it rather than the site's 404. `--base` still overrides, and
+a value that disagrees with the tree, `/` included, is refused by name rather than served.
 
 `node src/build.js` writes `dist/index.html`, `dist/work/index.html`, and `dist/work/<slug>/index.html`
 for every page in `content/projects/`, then `dist/articles/index.html` and
