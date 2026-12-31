@@ -11,7 +11,7 @@ links.repository: "https://github.com/seven-lynx/Videodyne"
 links.download: "https://github.com/seven-lynx/Videodyne/releases"
 version: "0.8.0"
 stack: [Node.js, Fastify, HLS]
-platforms: [Windows, Linux, Android TV, Fire TV, Android]
+platforms: [Windows, Linux, Android TV]
 images.1.path: "images/videodyne/hero.webp"
 images.1.alt: "The Videodyne TV guide showing channels and programmes for the evening."
 images.2.path: "images/videodyne/step-01.webp"
@@ -44,13 +44,14 @@ stays `in-development` rather than presenting software mid-flight as finished.
 - Ships clients for the television, the desktop and the web, so a browser tab is one way in rather
   than the only one.
 
-A build for Android TV, Fire TV and the phone is in preparation for the store and is not published
-yet: no listing, no version to install from one, and no link to one on this page. It is a separate
-line from the desktop releases, so its version numbers do not share the `desktop-v` tags above. What
-that build carries since the last beta: a launch opens the guide instead of the last channel, the
-guide keeps the chip a viewer chose after a trip to On demand, the page keeps the top margin the
-safe area asks for, the phone transport waits for the picture while tuning, the Fire TV live player
-seeks from the remote, and the music page's boxes keep their time line.
+Android TV, Fire TV and phone clients are built and tested as beta builds, installed directly on the
+device rather than downloaded from this page: nothing is published for them, there is no download
+link here, and no version of them is out as an app. They sit on a separate line from the desktop
+releases, so their version numbers do not share the `desktop-v` tags above. What the beta carries: a
+launch opens the guide instead of the last channel, the guide keeps the chip a viewer chose after a
+trip to On demand, the page keeps the top margin the safe area asks for, the phone transport waits
+for the picture while tuning, the Fire TV live player seeks from the remote, and the music page's
+boxes keep their time line.
 
 ## How to try it
 

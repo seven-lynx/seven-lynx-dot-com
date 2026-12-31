@@ -89,6 +89,8 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Tests
 
+- hold the word `store` out of the Videodyne page: `test/project-pages.test.js` finds the paragraph about the Android clients by the words that open it - it moved sections once already, so a heading is not a stable anchor - and refuses `store` or `Play` in it, in the source and in the `renderProjectPage` output; seen red on the paragraph `011ddc1` merged, green on the one that replaced it.
+
 - add the project-pages rollout contract test: all eight public product repositories have a page with `version`, `stack`, `platforms`, `images.1.path`, `images.1.alt`, `links.repository` and an Overview section.
 
 ### Changed
@@ -109,6 +111,8 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 - remove the six internal HoundMind reference articles that read as notes instead of standalone articles: `a-complete-guide-to-houndmind`, `houndmind-getting-it-on-the-dog`, `houndmind-proving-it-works`, `houndmind-driving-it`, `houndmind-extending-it`, and `houndmind-reading-the-design`.
 
 ### Fixed
+
+- withdraw the store release the Videodyne page promised: `content/projects/videodyne.md` no longer says the Android TV, Fire TV and phone build is in preparation for the store - there is no listing and none planned, as the sentence `011ddc1` merged had wrong - and says instead that the clients are built and tested as beta builds installed directly, published nowhere, with the six items the latest beta carries kept and `platforms` back to `[Windows, Linux, Android TV]`, the one client seen running; `test/project-pages.test.js` refuses the word `store` in the page's Status section so the sentence cannot come back.
 
 - keep the Work floor project count on one left-aligned line at desktop and phone widths: the live count paragraph carries `.ns-count` (`display: block`) so `projects: 8 of 8` no longer spreads across four spaced flex items, with the pages markup assertion and a styles test holding the rule after `.ns-eyebrow`; headless Chrome check of `dist/work/` at 1440x900 and 390x844 reads zero horizontal overflow, zero overlaps and zero clipped text.
 - keep the Night Shift home index and specimen readout inside the viewport: the bench row stacks state and version under each project name, the readout title scales to its column with wrapping, the desktop readout column widens to 18rem, and a new styles test holds the layout against the old overlap.
