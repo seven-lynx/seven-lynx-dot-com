@@ -21,6 +21,8 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Added
 
+- hold the measurement in the suite: `test/content.test.js` refuses a `content/articles/*.md` whose `reading_time` disagrees with the minutes its own body earns, so a page that grows without its number following is a red run naming the file and both numbers.
+
 - restate every article's reading time to the number its text earns: 22 of the 26 pages in `content/articles/` carried a number the measurement disagreed with, and each now states the minutes `readingMinutes` gives its own body.
 
 - state the reading time the build measured, and print it: `buildSite` stamps every article with the minutes `readingMinutes` takes over its own body and prints one line per article, `renderArticleCard` and `renderArticlePage` print the number they are handed, and the `reading_time` field is read only by a caller with no build behind it, so a card and its page cannot disagree.

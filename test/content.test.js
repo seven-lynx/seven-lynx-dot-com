@@ -20,6 +20,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { parseFrontMatter } from '../src/frontmatter.js';
+import { readingMinutes } from '../src/reading-time.js';
 import { PRIMARY } from '../src/render.js';
 
 const SITE = readFileSync(new URL('../content/site.md', import.meta.url), 'utf8');
@@ -276,7 +277,7 @@ test('the plan states the fields an article page carries, and the articles carry
   const named = [...required.map((key) => new RegExp(`^${key}$`)), ...optionalKeys('article')];
   const found = articles();
   assert.notEqual(found.length, 0, 'content/articles/ holds no markdown, so the writing is not inventoried');
-  for (const { file, fields } of found) {
+  for (const { file, text, fields } of found) {
     for (const key of required) {
       assert.ok(
         fields.get(key) !== undefined && fields.get(key) !== '',
@@ -297,6 +298,11 @@ test('the plan states the fields an article page carries, and the articles carry
       fields.get('reading_time'),
       /^\d+$/,
       `content/articles/${file} says \`reading_time: ${fields.get('reading_time')}\`, and a reading time is a number of minutes`,
+    );
+    assert.equal(
+      fields.get('reading_time'),
+      String(readingMinutes(parseFrontMatter(text, { file: `content/articles/${file}` }).body)),
+      `content/articles/${file} says \`reading_time: ${fields.get('reading_time')}\` and its own body measures ${readingMinutes(parseFrontMatter(text, { file: `content/articles/${file}` }).body)} minutes, and section 11 says the number is measured rather than stated`,
     );
     assert.match(
       fields.get('table_of_contents'),
