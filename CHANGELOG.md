@@ -19,10 +19,6 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ## [Unreleased]
 
-### Docs
-
-- record Segment 37 in the plan: the 41 `<loc>` against 26 `<lastmod>` reading from 2026-12-31, the eight undated Work pages and the 26 articles naming a publication day that was also their revision day, the module and the suite, and the output each command printed.
-
 ### Changed
 
 - say the day the library was revised: all 26 pages in `content/articles/` carry `updated: "2026-12-22"` beside their `published` line, the day `d38fc0f` rewrote every one of them, so the sitemap and the feed name the revision instead of the first day.
@@ -32,6 +28,8 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 - date every route in the sitemap: `src/publish.js`'s `dated()` reads a page's `updated` then its `published` and refuses a page carrying neither by name, a route no content file stands behind takes the day the build wrote the tree (`buildSite`'s new `today`, printed nowhere and defaulting to the clock), and `test/sitemap-dates.test.js` holds all 41 `<loc>` to a `YYYY-MM-DD` `<lastmod>`, seen red naming the 15 undated routes first.
 
 ### Docs
+
+- record Segment 37 in the plan: the 41 `<loc>` against 26 `<lastmod>` reading from 2026-12-31, the eight undated Work pages and the 26 articles naming a publication day that was also their revision day, the module and the suite, and the output each command printed.
 
 - state the two dated fields on a Work page: `docs/plan.md` section 11 lists `published` and `updated` as a project's fields, section 15 dates every sitemap route from them or from the tree's own file day, section 19 refuses an inferred date rather than a project date, and `docs/authoring.md` tells a writer to add `updated` on the edit that earns it.
 
