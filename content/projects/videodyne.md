@@ -9,9 +9,9 @@ featured: "true"
 tags: [self-hosted, media, live-tv, on-demand, android-tv, windows, linux]
 links.repository: "https://github.com/seven-lynx/Videodyne"
 links.download: "https://github.com/seven-lynx/Videodyne/releases"
-version: "0.1.7"
+version: "0.8.0"
 stack: [Node.js, Fastify, HLS]
-platforms: [Windows, Linux, Android TV]
+platforms: [Windows, Linux, Android TV, Fire TV, Android]
 images.1.path: "images/videodyne/hero.webp"
 images.1.alt: "The Videodyne TV guide showing channels and programmes for the evening."
 images.2.path: "images/videodyne/step-01.webp"
@@ -30,9 +30,10 @@ to run it, not the way.
 
 ## Status
 
-In development. The newest release is `desktop-v0.1.7`, published as a prerelease, and a prerelease
-is not a release: the project is still being built, and the page says so rather than presenting a
-first cut as finished software.
+In development. The newest release is `desktop-v0.8.0`, published on 30 December 2026 at
+https://github.com/seven-lynx/Videodyne/releases/tag/desktop-v0.8.0, and the release page names it
+a release rather than a prerelease. The project is still being built, so the word above the title
+stays `in-development` rather than presenting software mid-flight as finished.
 
 ## What it does
 
@@ -42,6 +43,14 @@ first cut as finished software.
 - Plays the same library on demand, from a poster home screen that resumes where a viewer stopped.
 - Ships clients for the television, the desktop and the web, so a browser tab is one way in rather
   than the only one.
+
+A build for Android TV, Fire TV and the phone is in preparation for the store and is not published
+yet: no listing, no version to install from one, and no link to one on this page. It is a separate
+line from the desktop releases, so its version numbers do not share the `desktop-v` tags above. What
+that build carries since the last beta: a launch opens the guide instead of the last channel, the
+guide keeps the chip a viewer chose after a trip to On demand, the page keeps the top margin the
+safe area asks for, the phone transport waits for the picture while tuning, the Fire TV live player
+seeks from the remote, and the music page's boxes keep their time line.
 
 ## How to try it
 
