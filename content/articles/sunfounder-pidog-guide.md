@@ -3,6 +3,7 @@ title: "SunFounder PiDog assembly and behaviors"
 slug: "sunfounder-pidog-guide"
 summary: "Assemble, calibrate, and program the SunFounder PiDog: version compatibility, servo zeroing, the vendor Python API, sensors, and safe power habits."
 published: "2026-12-22"
+updated: "2026-12-22"
 featured: "false"
 tags: [pidog, sunfounder, robotics]
 reading_time: "14"

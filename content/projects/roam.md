@@ -2,6 +2,8 @@
 title: "Roam"
 slug: "roam"
 summary: "A web discovery platform: press one button, land on a real page, with no feed and no engagement engine."
+published: "2026-12-04"
+updated: "2026-12-22"
 status: "in-development"
 type: "application"
 accent: "cobalt"

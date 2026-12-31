@@ -3,6 +3,7 @@ title: "PowerShell for Windows automation"
 slug: "powershell-practical-guide"
 summary: "Use PowerShell objects, functions, scheduled tasks, PSScriptAnalyzer, and Pester to automate Windows tasks safely."
 published: "2026-12-22"
+updated: "2026-12-22"
 featured: "false"
 tags: [powershell, windows, automation]
 reading_time: "15"

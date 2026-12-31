@@ -2,6 +2,7 @@
 title: "ShotKit"
 slug: "shotkit"
 summary: "A cross-platform screenshot and recording CLI for agents and CI, returning one JSON manifest."
+published: "2026-12-22"
 status: "released"
 type: "cli"
 accent: "teal"

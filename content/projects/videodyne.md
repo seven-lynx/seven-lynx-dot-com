@@ -2,6 +2,8 @@
 title: "Videodyne"
 slug: "videodyne"
 summary: "Your own media library, broadcast as live TV or watched on demand, with channels built from your own tags."
+published: "2026-12-04"
+updated: "2026-12-31"
 status: "in-development"
 type: "application"
 accent: "moss"

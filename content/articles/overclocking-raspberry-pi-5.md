@@ -3,6 +3,7 @@ title: "Overclocking Raspberry Pi 5"
 slug: "overclocking-raspberry-pi-5"
 summary: "Overclock a Raspberry Pi 5 through config.txt, with the Active Cooler, a microvolt voltage delta, PMIC power readings, and a rollback for a bad boot."
 published: "2026-12-22"
+updated: "2026-12-22"
 featured: "false"
 tags: [raspberry-pi, overclocking, hardware]
 reading_time: "16"

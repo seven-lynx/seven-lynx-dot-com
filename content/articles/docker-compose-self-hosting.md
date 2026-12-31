@@ -3,6 +3,7 @@ title: "Docker Compose for self-hosting"
 slug: "docker-compose-self-hosting"
 summary: "Use Docker Compose to define, start, update, and back up a small self-hosted service stack from one YAML file."
 published: "2026-12-22"
+updated: "2026-12-22"
 featured: "false"
 tags: [docker, self-hosting, compose]
 reading_time: "14"

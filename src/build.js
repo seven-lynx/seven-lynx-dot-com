@@ -233,7 +233,14 @@ function measure(page) {
   return { ...page, readingTime: readingMinutes(page.body) };
 }
 
-export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/', origin = '' } = {}) {
+export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/', origin = '', today = '' } = {}) {
+  // The day this tree was written, for the routes no content file stands behind: the home page, both
+  // indexes, the two benches, About and Contact. It is read once, from the caller or from the clock, so every
+  // route `dist/sitemap.xml` dates shares one day and a test can name it.
+  const built = today === '' ? new Date().toISOString().slice(0, 10) : today;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(built)) {
+    throw new BuildError(`--today was given \`${built}\`, and a day is \`YYYY-MM-DD\``);
+  }
   const sitePath = join(contentRoot, SITE);
   if (!existsSync(sitePath)) {
     throw new BuildError(`${slash(sitePath)}: is not there, and no page title can carry the site name`);
@@ -309,7 +316,7 @@ export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/
       : [
           {
             out: join(outRoot, SITEMAP_NAME),
-            text: sitemap({ projects: work, articles: library, base, origin }),
+            text: sitemap({ projects: work, articles: library, base, origin, built }),
           },
           {
             out: join(outRoot, FEED_NAME),

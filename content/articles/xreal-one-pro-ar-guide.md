@@ -3,6 +3,7 @@ title: "XREAL One Pro, AR glasses, and custom software"
 slug: "xreal-one-pro-ar-guide"
 summary: "What the XREAL One Pro and its siblings actually are, how they connect to phones and computers, and which software path fits the app you want to run or write."
 published: "2026-12-22"
+updated: "2026-12-22"
 featured: "false"
 tags: [ar, xreal, hardware, unity]
 reading_time: "15"

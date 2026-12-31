@@ -117,8 +117,23 @@ function article(slug, { published = '2026-12-04', updated = '', title = slug } 
   return parsed(page(fields, `## Overview\n\n${slug} is an article.`), `content/articles/${slug}.md`);
 }
 
+/** One project page: the fields a card prints, and the day its own file states. */
+function datedProject(slug, day = '2026-12-22') {
+  const fields = [
+    ['title', `"${slug}"`],
+    ['slug', `"${slug}"`],
+    ['summary', `"One sentence about ${slug}."`],
+    ['published', `"${day}"`],
+    ['status', '"in-development"'],
+    ['type', '"cli"'],
+    ['featured', '"false"'],
+    ['tags', '[cli, tooling]'],
+  ];
+  return parsed(page(fields, `## Overview\n\n${slug} is one page.`), `content/projects/${slug}.md`);
+}
+
 /** The work the sitemap lists, in the order a directory listing hands it over. */
-const WORK = [project('calotype'), project('roam')];
+const WORK = [datedProject('calotype'), datedProject('roam')];
 
 /** The library it lists beside them. */
 const LIBRARY = [article('one-step-one-commit')];
@@ -135,7 +150,7 @@ function lastmods(xml) {
 const entryTitles = (xml) => [...xml.matchAll(/<entry>\n\s*<title>([^<]+)<\/title>/g)].map(([, title]) => title);
 
 test('the sitemap lists every route once, in the order the navigation reads, and no page a miss serves', () => {
-  const xml = sitemap({ projects: WORK, articles: LIBRARY, base: BASE, origin: ORIGIN });
+  const xml = sitemap({ projects: WORK, articles: LIBRARY, base: BASE, origin: ORIGIN, built: '2026-12-31' });
 
   assert.deepEqual(
     locs(xml),
@@ -163,7 +178,8 @@ test('the sitemap lists every route once, in the order the navigation reads, and
   assert.ok(xml.endsWith('</urlset>\n'), 'the sitemap is not closed, so a crawler reads half of it');
 });
 
-test('an article dates its entry by its revision and then its first day, and a project carries no date', () => {
+test('an article dates its entry by its revision and then its first day, and a project by its own day', () => {
+  const BUILD_DAY = '2026-12-31';
   const xml = sitemap({
     projects: WORK,
     articles: [
@@ -172,16 +188,25 @@ test('an article dates its entry by its revision and then its first day, and a p
     ],
     base: BASE,
     origin: ORIGIN,
+    built: BUILD_DAY,
   });
 
   assert.deepEqual(
     lastmods(xml),
-    [`${SITE_URL}articles/first/ 2026-12-01`, `${SITE_URL}articles/revised/ 2026-12-05`],
-    'a sitemap names a first date where the file carries a revision, or invents a date for a page that has none',
-  );
-  assert.ok(
-    !xml.includes(`work/calotype/</loc>\n    <lastmod>`),
-    'a project page was given a modification date no file backs',
+    [
+      `${SITE_URL} ${BUILD_DAY}`,
+      `${SITE_URL}work/ ${BUILD_DAY}`,
+      `${SITE_URL}work/calotype/ 2026-12-22`,
+      `${SITE_URL}work/roam/ 2026-12-22`,
+      `${SITE_URL}flagship/caustic/ ${BUILD_DAY}`,
+      `${SITE_URL}flagship/caustic-2d/ ${BUILD_DAY}`,
+      `${SITE_URL}articles/ ${BUILD_DAY}`,
+      `${SITE_URL}articles/first/ 2026-12-01`,
+      `${SITE_URL}articles/revised/ 2026-12-05`,
+      `${SITE_URL}about/ ${BUILD_DAY}`,
+      `${SITE_URL}contact/ ${BUILD_DAY}`,
+    ],
+    'a sitemap names a first date where the file carries a revision, invents a date for a page that has none, or dates a route no file stands behind by anything but the day the build wrote it',
   );
 });
 
@@ -294,7 +319,7 @@ test('the feed refuses what it cannot name, fill or stamp', () => {
     () => feed({ site: SITE, articles: [article('undated', { published: 'December 2026' })], base: BASE, origin: ORIGIN }),
     {
       name: 'RenderError',
-      message: /content\/articles\/undated\.md: says `published: December 2026`, and a feed carries an RFC 3339 stamp from a `YYYY-MM-DD` day/,
+      message: /content\/articles\/undated\.md: says `published: December 2026`, and a day is `YYYY-MM-DD`/,
     },
     'a date the feed cannot stamp was printed as a stamp',
   );
@@ -367,6 +392,7 @@ function tree() {
         ['title', '"calotype"'],
         ['slug', '"calotype"'],
         ['summary', '"One sentence about calotype."'],
+        ['published', '"2026-12-22"'],
         ['status', '"in-development"'],
         ['type', '"cli"'],
         ['featured', '"true"'],

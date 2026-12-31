@@ -3,6 +3,7 @@ title: "Prowlarr indexer and app setup"
 slug: "prowlarr-guide"
 summary: "Add indexers once in Prowlarr, define a sync profile, and push them into Sonarr and Radarr without retyping API keys."
 published: "2026-12-22"
+updated: "2026-12-22"
 featured: "false"
 tags: [prowlarr, self-hosted, tutorial]
 reading_time: "14"

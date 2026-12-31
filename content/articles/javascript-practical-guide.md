@@ -3,6 +3,7 @@ title: "JavaScript from syntax to shipped features"
 slug: "javascript-practical-guide"
 summary: "Learn the JavaScript core that browsers and Node.js share, then test and ship a small feature in either runtime."
 published: "2026-12-22"
+updated: "2026-12-22"
 featured: "false"
 tags: [javascript, nodejs, tutorial]
 reading_time: "19"

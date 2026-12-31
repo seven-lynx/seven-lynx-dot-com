@@ -2,6 +2,7 @@
 title: "calotype"
 slug: "calotype"
 summary: "Batch render local image models from prompt templates, one edition at a time, reproducible from the log."
+published: "2026-12-22"
 status: "in-development"
 type: "cli"
 accent: "pine"

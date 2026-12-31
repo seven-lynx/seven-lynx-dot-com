@@ -3,6 +3,7 @@ title: "How to plan and design an app from the ground up"
 slug: "plan-and-design-an-app"
 summary: "Turn an app idea into a one-page plan, a scoped design and a first vertical slice you can build."
 published: "2026-12-20"
+updated: "2026-12-22"
 featured: "false"
 tags: [planning, design, process]
 reading_time: "15"

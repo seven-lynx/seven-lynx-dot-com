@@ -2,6 +2,8 @@
 title: "Skyhook"
 slug: "skyhook"
 summary: "A self-hosted content seeder that discovers, enriches and curates URLs with no cloud required."
+published: "2026-12-04"
+updated: "2026-12-22"
 status: "released"
 type: "application"
 accent: "plum"

@@ -3,6 +3,7 @@ title: "Raspberry Pi setup and first projects"
 slug: "raspberry-pi-first-projects"
 summary: "Flash Raspberry Pi OS, log in headless, and build LED, button, and camera projects with the current command-line stack."
 published: "2026-12-22"
+updated: "2026-12-22"
 featured: "false"
 tags: [raspberry-pi, python, hardware]
 reading_time: "16"

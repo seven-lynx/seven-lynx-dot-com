@@ -63,6 +63,7 @@ function tree() {
         ['title', '"calotype"'],
         ['slug', '"calotype"'],
         ['summary', '"One sentence about calotype."'],
+        ['published', '"2026-12-22"'],
         ['status', '"in-development"'],
         ['type', '"cli"'],
         ['featured', '"true"'],
