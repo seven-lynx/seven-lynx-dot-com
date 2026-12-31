@@ -2,6 +2,8 @@
 title: "ClipSpindle"
 slug: "clipspindle"
 summary: "Local-first video production: a brief and a set of assets become a storyboard, a rough cut and an export."
+published: "2026-12-04"
+updated: "2026-12-22"
 status: "in-development"
 type: "application"
 accent: "vermilion"

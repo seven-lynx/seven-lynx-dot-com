@@ -2,6 +2,8 @@
 title: "HoundMind"
 slug: "houndmind"
 summary: "A unified AI control framework for the SunFounder PiDog, built for real hardware rather than simulation."
+published: "2026-12-04"
+updated: "2026-12-22"
 status: "released"
 type: "application"
 accent: "ochre"

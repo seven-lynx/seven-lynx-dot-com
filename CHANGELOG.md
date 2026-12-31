@@ -19,6 +19,10 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ## [Unreleased]
 
+### Changed
+
+- date every Work page from its own files: `content/projects/` states `published` on all eight pages and `updated` on the five whose summary or body a later commit changed, so the sitemap names a day the page's file carries rather than nothing.
+
 ### Docs
 
 - state the two dated fields on a Work page: `docs/plan.md` section 11 lists `published` and `updated` as a project's fields, section 15 dates every sitemap route from them or from the tree's own file day, section 19 refuses an inferred date rather than a project date, and `docs/authoring.md` tells a writer to add `updated` on the edit that earns it.

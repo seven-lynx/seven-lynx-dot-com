@@ -2,6 +2,7 @@
 title: "Skipparr"
 slug: "skipparr"
 summary: "One Windows desktop window that bundles, wires and updates Radarr, Sonarr and Prowlarr."
+published: "2026-12-22"
 status: "in-development"
 type: "application"
 accent: "brick"
