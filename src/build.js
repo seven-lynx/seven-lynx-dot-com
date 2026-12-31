@@ -63,6 +63,9 @@ import { searchIndex } from './search.js';
 /** The site's own page, which every page title carries the name of. */
 const SITE = 'site.md';
 
+/** The line `src/serve.js` reads to learn the base this tree was built with, instead of parsing a page. */
+const BASE_SENTINEL = '.base';
+
 /** The directory the work is read from: one page per file, and the strip the home page selects from. */
 const PROJECTS = 'projects';
 
@@ -309,11 +312,17 @@ export function buildSite({ contentRoot = 'content', outRoot = 'dist', base = '/
   checkVideos(contentRoot);
   const bundles = bundleFlagship();
 
+  // The base this tree was built with, as one line beside the pages: `src/serve.js` reads it to answer at the
+  // path the links were written with, rather than parsing HTML to recover a value the build already knew.
+  mkdirSync(outRoot, { recursive: true });
+  writeFileSync(join(outRoot, BASE_SENTINEL), `${foldBase(base)}\n`);
+
   for (const { out, text } of rendered) {
     mkdirSync(dirname(out), { recursive: true });
     writeFileSync(out, text);
   }
   return [
+    slash(join(outRoot, BASE_SENTINEL)),
     ...rendered.map(({ out }) => slash(out)),
     ...copyImages(contentRoot, outRoot),
     ...copyVideos(contentRoot, outRoot),
@@ -552,6 +561,18 @@ function origin(value) {
     );
   }
   return value;
+}
+
+/**
+ * The base as one path with a slash at each end, the shape `src/render.js`'s `url()` folds it into: `''` and
+ * `/` are the root, and `seven-lynx-dot-com` is `/seven-lynx-dot-com/`. The sentinel records this fold so a
+ * preview reads back exactly the prefix the links were written with.
+ */
+function foldBase(base) {
+  const value = String(base ?? '').trim();
+  if (value === '' || value === '/') return '/';
+  const lead = value.startsWith('/') ? value : `/${value}`;
+  return lead.endsWith('/') ? lead : `${lead}/`;
 }
 
 /**

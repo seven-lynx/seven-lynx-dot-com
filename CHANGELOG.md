@@ -21,6 +21,7 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Added
 
+- write the base a tree was built with: `buildSite` writes `dist/.base` beside the pages, one line naming the base the build was given, so the preview server reads a value the build knew rather than recovering it from markup.
 - refuse a preview the tree was not built for: `--base` that disagrees with the base `resolveBase` reads refuses by name, printing both paths and the flag, where it used to serve a page whose stylesheet and script 404ed.
 - let the preview server read the base a tree was built with: `resolveBase` takes the prefix the build wrote from `dist/.base` or the page's own links, so `node src/serve.js --root dist` against a tree built for GitHub Pages answers at `/seven-lynx-dot-com/` and serves its stylesheet and script instead of 404ing them, and `--base` still overrides.
 - let a page's head carry its own picture: `renderHead` takes an absolute `image` and prints it as `og:image` beside the rest of the card, and prints no line when it is given none, so a page with no picture keeps a `summary` card.
