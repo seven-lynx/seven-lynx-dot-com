@@ -90,11 +90,15 @@ test('parseArgs reads a root, a port and a base, in both forms, and refuses what
     'the deployed tree previews at the path its links were written with',
   );
   assert.deepEqual(
-    parseArgs(['--root', flat, '--base', '/seven-lynx-dot-com/', '--port', '0']),
-    { root: flat, port: 0, base: '/seven-lynx-dot-com/' },
-    'the flag is read before the tree, so an explicit base is the one the preview answers at',
+    parseArgs(['--root', deployed, '--base', '/seven-lynx-dot-com/', '--port', '0']),
+    { root: deployed, port: 0, base: '/seven-lynx-dot-com/' },
+    'the flag is read before the tree, so an explicit base that agrees is the one the preview answers at',
   );
-  assert.deepEqual(parseArgs(['--root', flat, '--base=seven-lynx-dot-com']), { root: flat, port: 8000, base: 'seven-lynx-dot-com' });
+  assert.deepEqual(parseArgs(['--root', deployed, '--base=seven-lynx-dot-com']), {
+    root: deployed,
+    port: 8000,
+    base: 'seven-lynx-dot-com',
+  });
 
   for (const [argv, message] of [
     [['--root'], /^--root: nothing follows it/],
@@ -141,9 +145,37 @@ test('parseArgs takes the base the tree was built with when no --base was given'
     'a preview of the deployed tree has to answer at the path its links were written with',
   );
   assert.equal(
-    parseArgs(['--root', deployed, '--base', '/']).base,
-    '/',
-    'the flag still wins, because a person overriding it is the one who knows',
+    parseArgs(['--root', deployed, '--base', '/seven-lynx-dot-com/']).base,
+    '/seven-lynx-dot-com/',
+    'the flag still wins when it agrees, because a person overriding it is the one who knows',
+  );
+});
+
+test('a --base that disagrees with the tree it reads refuses, because that preview shows nothing', () => {
+  const deployed = tree({ 'index.html': '<link rel="stylesheet" href="/seven-lynx-dot-com/styles.css">' });
+  assert.throws(
+    () => parseArgs(['--root', deployed, '--base', '/']),
+    { name: 'ServeError', message: /\/seven-lynx-dot-com\// },
+    'a tree built for /seven-lynx-dot-com/ served at / answers every asset with a 404 and shows an unstyled page',
+  );
+  assert.match(
+    String(
+      (() => {
+        try {
+          parseArgs(['--root', deployed, '--base', '/']);
+          return '';
+        } catch (error) {
+          return error.message;
+        }
+      })(),
+    ),
+    /--base/,
+    'the refusal names the flag that settles it, so the person knows what to type',
+  );
+  assert.equal(
+    parseArgs(['--root', deployed, '--base', '/seven-lynx-dot-com/']).base,
+    '/seven-lynx-dot-com/',
+    'a --base that agrees with the tree is the one it previews at',
   );
 });
 

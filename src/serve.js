@@ -123,8 +123,30 @@ export function parseArgs(argv = []) {
   }
   if (args.base === null) {
     args.base = resolveBase(args.root);
+  } else {
+    refuseBlindTree(args.root, args.base);
   }
   return args;
+}
+
+/**
+ * A `--base` the tree was not built for is a preview of nothing: the page loads, and every stylesheet and script
+ * beside it 404s, so the browser shows unstyled text and a person calls the site broken. `resolveBase` already
+ * knows the base the tree was built with, so a flag that disagrees with it is refused here rather than served:
+ * the message names both paths and the flag, because the person overriding it is the one who can settle it.
+ *
+ * A root with no page (a build that has not run, an empty directory) has no base to disagree with, so it is
+ * served at whatever was asked and answers its misses the way it already does.
+ */
+function refuseBlindTree(root, asked) {
+  const built = resolveBase(root);
+  if (prefix(built) === prefix(asked)) return;
+  if (built === AT_ROOT && !existsSync(join(String(root), INDEX)) && !existsSync(join(String(root), SENTINEL))) {
+    return;
+  }
+  throw new ServeError(
+    `--base ${asked}: the tree at ${slash(String(root))} was built for ${built}, so serving it at ${asked} answers every stylesheet and script with a 404 - pass --base ${built}, or the base it was built with`,
+  );
 }
 
 /**
