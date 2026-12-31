@@ -44,6 +44,7 @@ import {
   renderWorkPage,
   url,
 } from '../src/render.js';
+import { FLAGSHIP } from '../src/flagship.js';
 
 /** The plan as one line: a sentence it states is wrapped where the page wraps, and this reads the words. */
 const PLAN_URL = new URL('../docs/plan.md', import.meta.url);
@@ -691,8 +692,7 @@ test('the Work index is the Night Shift floor: one h1, numbered bays, hero slice
   assert.ok(WORK.includes('data-accent="ochre"'), 'a bay lost its fixed accent ink');
   assert.ok(!WORK.includes('data-preview'), 'the retired preview plate markup still prints');
   assert.equal([...WORK.matchAll(/role="group" aria-label="Filter projects"/g)].length, 1, 'the filter chips are not one named group');
-  assert.equal([...WORK.matchAll(/class="filter-chip"/g)].length, 5, 'the index does not print the five filter chips');
-  for (const label of ['All', 'Released', 'In development', 'Application', 'CLI']) {
+  assert.equal([...WORK.matchAll(/class="filter-chip"/g)].length, 5, 'the index does not print the five filter chips');  for (const label of ['All', 'Released', 'In development', 'Application', 'CLI']) {
     assert.ok(WORK.includes(`>${label}</button>`), `the index prints no ${label} filter chip`);
   }
   assert.match(WORK, /<button type="button" class="filter-chip" data-work-filter="all" aria-pressed="true">All<\/button>/);
@@ -714,6 +714,24 @@ test('the Work index is the Night Shift floor: one h1, numbered bays, hero slice
   );
 });
 
+test('the Work index names the two flagship benches, at their own routes, under --base', () => {
+  for (const arm of Object.values(FLAGSHIP)) {
+    assert.ok(
+      WORK.includes(`<a href="${arm.route}">${arm.label}</a>`),
+      `the index prints no link to ${arm.route}, so a reader never meets the bench`,
+    );
+    assert.ok(
+      WORK_SERVED.includes(`<a href="${BASE.slice(0, -1)}${arm.route}">${arm.label}</a>`),
+      `the bench link to ${arm.route} does not move under --base`,
+    );
+  }
+  assert.equal(
+    [...WORK.matchAll(/<nav class="ns-lab" aria-label="Flagship">/g)].length,
+    1,
+    'the bench is not one labelled navigation, so a reader is given two bare words',
+  );
+});
+
 test('every link on the Work index is built under the base', () => {
   assert.deepEqual(
     links(WORK_SERVED),
@@ -731,6 +749,8 @@ test('every link on the Work index is built under the base', () => {
       `${BASE}work/houndmind/`,
       `${BASE}work/roam/`,
       `${BASE}work/skyhook/`,
+      `${BASE}flagship/caustic/`,
+      `${BASE}flagship/caustic-2d/`,
     ],
     'a link on the index is not built by url(), so it is a path that breaks on the first deploy',
   );

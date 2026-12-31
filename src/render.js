@@ -62,6 +62,8 @@
 
 import { Marked } from 'marked';
 
+import { FLAGSHIP } from './flagship.js';
+
 
 /** A page this renderer cannot print. The message carries `file` and the key, because that is the fix. */
 export class RenderError extends Error {
@@ -1672,6 +1674,27 @@ function renderWorkFloorAll(views, projects, base) {
     `<summary>All work <span>${twoDigit(views.length)} projects</span></summary>`,
     `<ol class="ns-all-list">${items}</ol>`,
     '</details>',
+    renderFlagshipLab(base),
+  ].join('\n');
+}
+
+/**
+ * The two flagship benches, as the one block on the Work index that names them. A project bay links a
+ * page whose work is a release; the bench is two pages that render one thing, so it is not a row in the
+ * list and it is not a second project - it is a place the work is demonstrated, and a reader who reaches
+ * `/work/` is told where. Two bare words would be no reason to leave the page, so the block says what the
+ * two pages are. Every address is `url()`, so the block moves with `--base` like every other link.
+ */
+function renderFlagshipLab(base) {
+  const arms = Object.values(FLAGSHIP)
+    .map((arm) => `<li><a href="${escapeHtml(url(arm.route, base))}">${escapeHtml(arm.label)}</a></li>`)
+    .join('');
+  return [
+    '<nav class="ns-lab" aria-label="Flagship">',
+    '<p class="ns-lab-title">Flagship bench</p>',
+    '<p class="ns-lab-note">The same single-ring caustic scene, rendered twice: once in WebGL2 and once as a 2D-canvas control. The pair is the bake-off that chose the WebGL direction.</p>',
+    `<ul class="ns-lab-arms">${arms}</ul>`,
+    '</nav>',
   ].join('\n');
 }
 
