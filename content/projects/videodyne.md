@@ -9,7 +9,7 @@ featured: "true"
 tags: [self-hosted, media, live-tv, on-demand, android-tv, windows, linux]
 links.repository: "https://github.com/seven-lynx/Videodyne"
 links.download: "https://github.com/seven-lynx/Videodyne/releases"
-version: "0.1.7"
+version: "0.8.0"
 stack: [Node.js, Fastify, HLS]
 platforms: [Windows, Linux, Android TV]
 images.1.path: "images/videodyne/hero.webp"
@@ -30,9 +30,10 @@ to run it, not the way.
 
 ## Status
 
-In development. The newest release is `desktop-v0.1.7`, published as a prerelease, and a prerelease
-is not a release: the project is still being built, and the page says so rather than presenting a
-first cut as finished software.
+In development. The newest release is `desktop-v0.8.0`, published on 30 December 2026 at
+https://github.com/seven-lynx/Videodyne/releases/tag/desktop-v0.8.0, and the release page names it
+a release rather than a prerelease. The project is still being built, so the word above the title
+stays `in-development` rather than presenting software mid-flight as finished.
 
 ## What it does
 

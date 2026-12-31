@@ -21,6 +21,8 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Added
 
+- say the release the Videodyne page was owed: `content/projects/videodyne.md` carries `version: "0.8.0"` and a Status paragraph naming `desktop-v0.8.0` as the published release `gh release view` prints, where it described `desktop-v0.1.7` as the newest prerelease.
+
 - (plan, clone-local) record Segment 33 in `docs/plan.md`: the 26 pages and 95,769 words the measurement disagreed with, the module and the rate, the 22 pages restated, and the build and link-check output as each printed.
 - tell the writer `reading_time` is measured: `docs/authoring.md` stops calling the field a number an author states and says the build counts the body at 238 words a minute, so nobody guesses a number the build overwrites.
 
