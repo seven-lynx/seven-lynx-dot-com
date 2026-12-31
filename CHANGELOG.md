@@ -21,6 +21,8 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Added
 
+- hold reachability as a gate: `test/flagship-reachable.test.js` builds the tracked content and fails naming any page that is neither one hop from the home page nor a `<loc>` in the sitemap, which is the defect that left `/flagship/caustic/` and `/flagship/caustic-2d/` reachable only by typing the address.
+
 - name the flagship bench on the Work index: `renderWorkLedger` prints one labelled navigation at the two routes `FLAGSHIP` names, so a reader who reaches `/work/` meets the bench instead of being handed its address, and the block's words say what the two pages are.
 
 - list the two flagship benches in `dist/sitemap.xml`: `src/publish.js` builds each `<loc>` from the route `FLAGSHIP` names, so `/flagship/caustic/` and `/flagship/caustic-2d/` are addresses a crawler is told about instead of two pages only each other linked to.
