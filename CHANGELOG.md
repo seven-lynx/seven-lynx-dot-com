@@ -21,6 +21,9 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Added
 
+- (plan, clone-local) record Segment 33 in `docs/plan.md`: the 26 pages and 95,769 words the measurement disagreed with, the module and the rate, the 22 pages restated, and the build and link-check output as each printed.
+- tell the writer `reading_time` is measured: `docs/authoring.md` stops calling the field a number an author states and says the build counts the body at 238 words a minute, so nobody guesses a number the build overwrites.
+
 - hold the measurement in the suite: `test/content.test.js` refuses a `content/articles/*.md` whose `reading_time` disagrees with the minutes its own body earns, so a page that grows without its number following is a red run naming the file and both numbers.
 
 - restate every article's reading time to the number its text earns: 22 of the 26 pages in `content/articles/` carried a number the measurement disagreed with, and each now states the minutes `readingMinutes` gives its own body.
