@@ -21,6 +21,8 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Added
 
+- re-read the Videodyne row in the plan's inventory: `docs/plan.md:196` cites `desktop-v0.8.0` as the published release read on 2026-12-31 instead of `desktop-v0.1.7` as a prerelease, and the section dates the re-read beside the 2026-12-05 list.
+
 - describe the Android build without claiming it shipped: `content/projects/videodyne.md` says the Android TV, Fire TV and phone build is in preparation for the store, lists what it carries since the last beta, and adds `Fire TV` and `Android` to the platforms line, printing no store link because there is no listing yet.
 
 - say the release the Videodyne page was owed: `content/projects/videodyne.md` carries `version: "0.8.0"` and a Status paragraph naming `desktop-v0.8.0` as the published release `gh release view` prints, where it described `desktop-v0.1.7` as the newest prerelease.
