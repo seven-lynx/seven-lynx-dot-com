@@ -14,10 +14,9 @@
 // through `src/render.js`'s `word` and `list`, so a page this file refuses is refused in the words the
 // renderer would use, naming the file and the key.
 //
-// What is deliberately not here. No `<lastmod>` on a project: a project page carries no date, and a
-// modification time invented for a crawler is a claim no file backs. No 404 in the sitemap: a miss is not
-// a page to index. No full body in the feed: the summary is the sentence the page stands behind, and a
-// second rendering of markdown in the feed would be a second answer to what the page says.
+// What is deliberately not here. No 404 in the sitemap: a miss is not a page to index. No full body in the
+// feed: the summary is the sentence the page stands behind, and a second rendering of markdown in the feed
+// would be a second answer to what the page says.
 
 import { PRIMARY, RenderError, absoluteUrl, escapeHtml, list, word } from './render.js';
 import { FLAGSHIP } from './flagship.js';
@@ -56,13 +55,39 @@ function originOf(origin, what) {
   return value;
 }
 
-/** The date a page last changed, as its own file states it: `updated` when it has one, `published` else. */
-function dated(page) {
+/**
+ * The date a page last changed, as its own file states it: `updated` when it has one, `published` else. A page
+ * carrying neither is refused by name, because a sitemap that writes a `<loc>` with no day is a crawler told
+ * nothing about the page - and the day is the file's, never one read out of a commit. `what` names the caller
+ * the refusal is about, so a build names the file and the field the author has to add.
+ */
+function dated(page, what) {
   for (const key of ['updated', 'published']) {
     const value = page?.fields?.get(key);
-    if (typeof value === 'string' && value !== '') return value;
+    if (typeof value !== 'string') continue;
+    if (!DAY.test(value)) {
+      throw new RenderError(`${page.file}: says \`${key}: ${value}\`, and a day is \`YYYY-MM-DD\``);
+    }
+    return value;
   }
-  return '';
+  throw new RenderError(
+    `${page?.file ?? what}: carries no \`published\` and no \`updated\`, and ${what} dates every page it lists`,
+  );
+}
+
+/**
+ * The day the tree behind a route was written, for the routes no content file stands behind: the home page,
+ * both indexes, the two benches, About and Contact. It is the build's own day - `src/build.js` hands the
+ * module the day it read the clock - and a caller that names none is refused, because a route dated with an
+ * empty string is the half a crawler is told nothing about.
+ */
+function treeDay(built, route) {
+  if (typeof built !== 'string' || !DAY.test(built)) {
+    throw new RenderError(
+      `${route}: is a route no content file stands behind, and the build states no day it wrote the tree as \`${built}\``,
+    );
+  }
+  return built;
 }
 
 /** The route one page is served at, read from the slug its file carries so a feed and a card agree. */
@@ -93,24 +118,28 @@ function entry(path, lastmod, base, origin) {
  * Contact. `/404.html` is not listed, because a miss is not a page to index, and `/search/` is not listed,
  * because `03-discovery/02` decided the site does not serve it.
  *
- * An arm is listed at the route `FLAGSHIP` names rather than at a path written here, so the sitemap and
- * the page that loads the bundle are one address. Neither arm carries a `<lastmod>`: a bench page is a
- * route this build renders, not a file with a day in it, and the date rule below is the same one.
+ * Every route carries a `<lastmod>`. A Work page's and an article's is the day its own file names, through
+ * `dated()`: `updated` when the file has one and `published` when it has not, so a sitemap stating the first
+ * day of a revised page is the defect `37-sitemap-names-the-day-each-page-changed` repaired. A route no
+ * content file stands behind - the home page, both indexes, the two benches, About and Contact - carries
+ * `built`, the day `src/build.js` wrote the tree, because the tree is the only thing that says when that
+ * route changed.
  *
- * `<lastmod>` is an article's `updated` and then its `published`, in the file's own `YYYY-MM-DD`: a sitemap
- * that named the first date of a revised page would be a crawler told the wrong one.
+ * An arm is listed at the route `FLAGSHIP` names rather than at a path written here, so the sitemap and
+ * the page that loads the bundle are one address.
  */
-export function sitemap({ projects = [], articles = [], base = '/', origin = '' } = {}) {
+export function sitemap({ projects = [], articles = [], base = '/', origin = '', built = '' } = {}) {
   const where = originOf(origin, 'sitemap');
+  const day = (route) => treeDay(built, route);
   const urls = [
-    entry('/', '', base, where),
-    entry(WORK, '', base, where),
-    ...projects.map((page) => entry(route(page, 'work'), '', base, where)),
-    ...Object.values(FLAGSHIP).map((arm) => entry(arm.route, '', base, where)),
-    entry(ARTICLES, '', base, where),
-    ...articles.map((page) => entry(route(page, 'articles'), dated(page), base, where)),
-    entry(ABOUT, '', base, where),
-    entry(CONTACT, '', base, where),
+    entry('/', day('/'), base, where),
+    entry(WORK, day(WORK), base, where),
+    ...projects.map((page) => entry(route(page, 'work'), dated(page, 'sitemap'), base, where)),
+    ...Object.values(FLAGSHIP).map((arm) => entry(arm.route, day(arm.route), base, where)),
+    entry(ARTICLES, day(ARTICLES), base, where),
+    ...articles.map((page) => entry(route(page, 'articles'), dated(page, 'sitemap'), base, where)),
+    entry(ABOUT, day(ABOUT), base, where),
+    entry(CONTACT, day(CONTACT), base, where),
   ];
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
@@ -128,7 +157,7 @@ function feedEntry(page, base, origin) {
   const summary = word(page, 'summary', 'the entry says what the page it links to is about');
   const tags = list(page, 'tags', 'the entry files the article by the tags it carries');
   const published = word(page, 'published', 'the entry says when the article was published');
-  const updated = dated(page);
+  const updated = dated(page, 'feed');
   const link = absoluteUrl(route(page, 'articles'), base, origin);
   return [
     '  <entry>',

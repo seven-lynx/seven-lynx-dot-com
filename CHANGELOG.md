@@ -25,11 +25,11 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 - date every Work page from its own files: `content/projects/` states `published` on all eight pages and `updated` on the five whose summary or body a later commit changed, so the sitemap names a day the page's file carries rather than nothing.
 
+- date every route in the sitemap: `src/publish.js`'s `dated()` reads a page's `updated` then its `published` and refuses a page carrying neither by name, a route no content file stands behind takes the day the build wrote the tree (`buildSite`'s new `today`, printed nowhere and defaulting to the clock), and `test/sitemap-dates.test.js` holds all 41 `<loc>` to a `YYYY-MM-DD` `<lastmod>`, seen red naming the 15 undated routes first.
+
 ### Docs
 
 - state the two dated fields on a Work page: `docs/plan.md` section 11 lists `published` and `updated` as a project's fields, section 15 dates every sitemap route from them or from the tree's own file day, section 19 refuses an inferred date rather than a project date, and `docs/authoring.md` tells a writer to add `updated` on the edit that earns it.
-
-### Added
 
 - state the reachability rule where the sitemap is specified: `docs/plan.md` names the two benches among the routes the sitemap lists, says a built page is reachable from a page a reader meets or the suite fails naming it, and quotes the 41-pages-against-39-locations reading that the omission cost.
 
@@ -85,8 +85,6 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 - print a sticky contents rail on project pages from the `##` heading ids, collapsing above the body below 64rem, and style `.contents-rail`, `.media-row`, `.figure-frame`, `.code-panel`, `.metric-strip` and `.recording-frame`.
 - render `images.1` as the full-width 16:9 project hero and a quick-facts strip from `version`, `stack` and `platforms` in `renderProjectPage`, with `.project-hero` and `.quick-facts` styles; a project with no image or new fields renders unchanged.
 
-### Docs
-
 - name Segment 31 in the plan: the preview server reads the base the build wrote, refuses a tree it would serve blind, and is named in the guide, with the commands' output and its date.
 - date the Segment 27 section in `docs/plan.md` as closed on 2026-12-22, the day its last step landed, so the doctor's closed-section check reads the slice as dated.
 - add the GitHub repository setup, workflow, and tips guides.
@@ -110,8 +108,6 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 - hold the word `store` out of the Videodyne page: `test/project-pages.test.js` finds the paragraph about the Android clients by the words that open it - it moved sections once already, so a heading is not a stable anchor - and refuses `store` or `Play` in it, in the source and in the `renderProjectPage` output; seen red on the paragraph `011ddc1` merged, green on the one that replaced it.
 
 - add the project-pages rollout contract test: all eight public product repositories have a page with `version`, `stack`, `platforms`, `images.1.path`, `images.1.alt`, `links.repository` and an Overview section.
-
-### Changed
 
 - name the line each environment variable lives on in the user guide, so its `RUNDOWN_CLI`/`RUNDOWN_ROOT` citation reads `rundown.mjs:9,41` rather than a blank comment line.
 - sharpen the voice across all 26 existing articles: irreverent, combative and absurdist, with mock-serious scrutiny, exaggerated comparisons and punchlines; prose only, front matter, code, commands and links unchanged; style gate 0 hard 0 flags on all 26, npm test 302 passing.
