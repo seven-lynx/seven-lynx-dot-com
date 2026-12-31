@@ -19,10 +19,6 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ## [Unreleased]
 
-### Fixed
-
-- inset the Flagship bench block by the page's gutter: `.ns-lab` carries `margin:0 var(--gutter)`, so the heading and its two links line up with the summary above them instead of reading as a strip against the viewport edge.
-
 ### Added
 
 - state the reachability rule where the sitemap is specified: `docs/plan.md` names the two benches among the routes the sitemap lists, says a built page is reachable from a page a reader meets or the suite fails naming it, and quotes the 41-pages-against-39-locations reading that the omission cost.
@@ -123,6 +119,8 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 - remove the six internal HoundMind reference articles that read as notes instead of standalone articles: `a-complete-guide-to-houndmind`, `houndmind-getting-it-on-the-dog`, `houndmind-proving-it-works`, `houndmind-driving-it`, `houndmind-extending-it`, and `houndmind-reading-the-design`.
 
 ### Fixed
+
+- inset the Flagship bench block by the page's gutter: `.ns-lab` carries `margin:0 var(--gutter)`, so the heading and its two links line up with the summary above them instead of reading as a strip against the viewport edge.
 
 - withdraw the store release the Videodyne page promised: `content/projects/videodyne.md` no longer says the Android TV, Fire TV and phone build is in preparation for the store - there is no listing and none planned, as the sentence `011ddc1` merged had wrong - and says instead that the clients are built and tested as beta builds installed directly, published nowhere, with the six items the latest beta carries kept and `platforms` back to `[Windows, Linux, Android TV]`, the one client seen running; `test/project-pages.test.js` refuses the word `store` in the page's Status section so the sentence cannot come back.
 
