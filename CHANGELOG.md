@@ -21,6 +21,7 @@ that same version, held together by `test/changelog.test.js:175` rather than by 
 
 ### Added
 
+- name the command that previews the deployed tree: `README.md` and `docs/user-guide.md` carry the base-built preview command and the path it answers at, follow four drifted `test/build.test.js` citations to the lines they name, and state the build's file count as measured (81 at the root, 84 with the crawler files).
 - write the base a tree was built with: `buildSite` writes `dist/.base` beside the pages, one line naming the base the build was given, so the preview server reads a value the build knew rather than recovering it from markup.
 - refuse a preview the tree was not built for: `--base` that disagrees with the base `resolveBase` reads refuses by name, printing both paths and the flag, where it used to serve a page whose stylesheet and script 404ed.
 - let the preview server read the base a tree was built with: `resolveBase` takes the prefix the build wrote from `dist/.base` or the page's own links, so `node src/serve.js --root dist` against a tree built for GitHub Pages answers at `/seven-lynx-dot-com/` and serves its stylesheet and script instead of 404ing them, and `--base` still overrides.

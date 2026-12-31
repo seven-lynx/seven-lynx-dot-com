@@ -83,7 +83,7 @@ Build the site, check its links, and preview it (README.md:47-53):
 ```
 node src/build.js      # content/ -> dist/, prints each file then the count
 node src/links.js      # every internal link in dist/ resolves (exit 0 above)
-node src/serve.js      # previews dist/ at http://127.0.0.1:8000/ (Ctrl+C to stop)
+node src/serve.js      # previews dist/ on http://127.0.0.1:8000/ (Ctrl+C to stop)
 ```
 
 The deployed tree (both halves of the address) is built with:
@@ -92,24 +92,34 @@ The deployed tree (both halves of the address) is built with:
 node src/build.js --base /seven-lynx-dot-com/ --origin https://seven-lynx.github.io
 ```
 
+A preview of that tree is the same command with the base it was built for:
+
+```
+node src/serve.js --base /seven-lynx-dot-com/   # previews the deployed tree at http://127.0.0.1:8000/seven-lynx-dot-com/
+```
+
+`src/serve.js` reads the base from `dist/.base`, the line the build writes, so it answers at
+`/seven-lynx-dot-com/` without the flag. A `--base` that disagrees with the tree is refused rather than
+served, because a deployed tree previewed at `/` loads a page whose stylesheet and script both answer 404.
+
 The build is all-or-nothing: every page is rendered before the first file is
 written, so a page the renderer cannot print leaves `dist/` untouched
 (src/build.js:34-38 "Every page is read, parsed and rendered before any file
-is written"; test/build.test.js:530-548).
+is written"; test/build.test.js:509-529).
 
-Build output shape (test/build.test.js:622-636): the no-origin line, then one
+Build output shape (test/build.test.js:646-660): the no-origin line, then one
 line per written file, then the count. The current `content/` yields 80 files
-with no `--origin`: 42 HTML pages plus `styles.css`, `query.js` and `site.js`,
+with no `--origin`: 42 HTML pages plus `.base`, `styles.css`, `query.js` and `site.js`,
 the two flagship bundles, `search-index.json`, 27 pictures under `images/`,
 and 8 videos under `video/`. With `--origin` the build also writes the three
-crawler files, for 83. Counts were measured by running `node src/build.js`
+crawler files, for 84. Counts were measured by running `node src/build.js`
 on 2026-12-31, not assumed.
 
 The build and serve commands were not re-run for this guide because they write
 `dist/` or bind a socket, which the no-writes rule excludes. Their output is
 cited from source and tests.
 
-<!-- measured 2026-12-31: `node src/build.js` printed "80 files written to dist" and, with --origin, "83". -->
+<!-- measured 2026-12-31: `node src/build.js` printed "81 files written to dist" and, with --origin, "84". -->
 
 ## 4. Concepts and data model
 
@@ -412,10 +422,10 @@ test suite (`node --test`) is the regression record for every message.
 | Unknown-flag and bad-value refusals (build --bogus/--help/--origin invalid, serve --bogus/--port abc, links --bogus) all exit 1 | quoted six cases |
 | links check real output: 19 pages, 263 links, none broken, exit 0 | quoted `node src\links.js` |
 | dist has 22 files, 19 HTML pages | `Get-ChildItem -Recurse -File dist` -> 22, 19 |
-| Build prints file list then count | test/build.test.js:622-636 |
+| Build prints file list then count | test/build.test.js:646-660 |
 | Serve prints `http://127.0.0.1:8000/  (dist, Ctrl+C to stop)` | src/serve.js start; test/serve.test.js:307-309 |
-| Build reproducible (same bytes) | test/build.test.js:608-616 |
-| Build all-or-nothing | src/build.js:34-38; test/build.test.js:530-548 |
+| Build reproducible (same bytes) | test/build.test.js:635-644 |
+| Build all-or-nothing | src/build.js:34-38; test/build.test.js:509-529 |
 | Image/video policy types plus 409600 bytes | src/build.js IMAGE_POLICY/VIDEO_POLICY |
 | status/type closed sets | docs/authoring.md "The two closed sets" |
 | Front matter grammar | src/frontmatter.js KEY/LIST/QUOTED, parseFrontMatter |
